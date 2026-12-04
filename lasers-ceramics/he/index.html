@@ -97,6 +97,11 @@ body { max-width: 560px; margin: 0 auto !important; }
 .cvbar a:focus-visible { outline: 2px solid #262422; outline-offset: 2px; }
 @media (hover: hover) { .cvbar a.get:hover { background: repeating-linear-gradient(45deg, #262422 0 2.4px, #4a4642 2.4px 4.8px); } }
 section.pg img[data-full] { cursor: zoom-in; }
+.zoom { position: fixed; inset: 0; z-index: 10; background: #FFFFFF; display: flex; align-items: center; justify-content: center; overflow: auto; touch-action: pinch-zoom; cursor: zoom-out; }
+.zoom[hidden] { display: none; }
+.zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.zoom-x { position: fixed; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border: 1px solid #262422; background: #FFFFFF; color: #262422; font: 400 24px/1 'IBM Plex Mono', ui-monospace, monospace; cursor: pointer; }
+.zoom-x:focus-visible { outline: 2px solid #262422; outline-offset: 2px; }
 /* the PDF's pages follow one another on the web page, a hairline between them */
 section.pg + section.pg { border-top: 1px solid rgba(38, 36, 34, 0.18); }
 </style>
@@ -344,6 +349,29 @@ section.pg + section.pg { border-top: 1px solid rgba(38, 36, 34, 0.18); }
 </div>
 </div></section>
 <nav class="cvbar" aria-label="קישורים"><a href="https://job.yardenamir.com/he/">חזרה לפלייר</a><a class="get" href="../../pdf/lasers-ceramics-he.pdf" download>הורדת <bdi>PDF</bdi></a></nav>
-<script>document.addEventListener('click', function (e) { var i = e.target.closest && e.target.closest('img[data-full]'); if (i) window.open(i.getAttribute('data-full'), '_blank', 'noopener'); });</script>
+<script>
+(function () {
+  var box = document.createElement('div'); box.className = 'zoom'; box.hidden = true;
+  box.innerHTML = '<button type="button" class="zoom-x" aria-label="' + (document.documentElement.lang === 'he' ? 'סגירה' : 'Close') + '">×</button><img alt="">';
+  document.body.appendChild(box);
+  var big = box.querySelector('img'), open = false;
+  function show(i) {
+    big.src = i.getAttribute('data-full'); big.alt = i.alt; box.hidden = false; open = true;
+    document.documentElement.style.overflow = 'hidden'; history.pushState({zoom: 1}, '');
+  }
+  function hide(fromHistory) {
+    if (!open) return; open = false; box.hidden = true; big.removeAttribute('src');
+    document.documentElement.style.overflow = '';
+    if (!fromHistory) history.back();
+  }
+  document.addEventListener('click', function (e) {
+    var i = e.target.closest && e.target.closest('section.pg img[data-full]');
+    if (i) { e.preventDefault(); show(i); }
+  });
+  box.addEventListener('click', function () { hide(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(false); });
+  window.addEventListener('popstate', function () { hide(true); });
+})();
+</script>
 </body>
 </html>
