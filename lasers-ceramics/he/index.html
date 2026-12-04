@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ירדן עמיר — לייזר × קרמיקה</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;family=David+Libre:wght@400;500;700&amp;family=IBM+Plex+Sans+Hebrew:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+@page { margin: 0; }
+html, body { margin: 0; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+section.pg { padding: 30px 22px 34px; }
+section.pg > div { width: auto !important; height: auto !important; min-height: 0 !important; padding: 0 !important;
+  display: flex !important; flex-direction: column !important; gap: 20px !important; background: transparent !important; }
+section.pg table { table-layout: auto !important; width: 100% !important; max-width: 100% !important; }
+section.pg th { font-size: 9px !important; letter-spacing: 0 !important; }
+section.pg td { white-space: nowrap; }
+section.pg img { width: 100%% !important; height: auto !important; max-height: 540px; object-fit: cover; }
+section.pg svg { max-width: 100% !important; height: auto !important; }
+section.pg figure { max-width: 100% !important; min-width: 0 !important; }
+section.pg figure, section.pg img, section.pg tr, section.pg li { break-inside: avoid; }
+section.pg h1, section.pg h2 { break-after: avoid; }
+section.pg table { font-size: 10px !important; }
+section.pg th { white-space: normal !important; vertical-align: bottom; }
+section.pg td, section.pg th { padding-left: 4px !important; padding-right: 4px !important; }
+section.pg a { color: #262422; text-underline-offset: 2px; }
+/* a column whose parts the desktop page spreads apart (space-between) keeps some room between them on a phone */
+section.pg > div [style*="flex-direction: column; justify-content: space-between"] { gap: 28px !important; }
+/* a picture narrower than the column (a plate, a cup) sits in the middle of it, not against one edge */
+section.pg img[style*="display: block"] { margin-left: auto !important; margin-right: auto !important; }
+/* pictures side by side in fixed boxes (contain) start at the top of their box, so their tops line up */
+section.pg figure img[style*="object-fit: contain"] { object-position: 50% 0 !important; }
+/* the first pencil sketch (Parametric objects, page 3) has a blank band over the top 7% of the scan: cropped off, so the
+   drawing starts level with the drawings beside it */
+section.pg figure img[src*="0d00e96f1a56ef21ea175dca0c845d02"] { aspect-ratio: 478 / 926; object-fit: cover !important; object-position: 50% 100% !important; }
+/* Parametric objects, page 8: the tall DXF and the photo of the cut sheets share one line at the same height
+   (their proportions, 141:1000 and 563:1000, fill 376px with a 20px gap at 504px tall); the joint close-up sits centred below */
+section.pg figure:has(img[src*="b0d059bf0cb489b537117a937f7b8b3c"]) { width: 71px !important; }
+section.pg img[src*="b0d059bf0cb489b537117a937f7b8b3c"] { width: 71px !important; height: 504px !important; }
+section.pg figure:has(img[src*="74497b74491d143ea155761bbb13ca66"]) { width: 282px !important; }
+section.pg img[src*="74497b74491d143ea155761bbb13ca66"] { width: 282px !important; height: 500px !important; }
+/* the photo as tall as the panel border drawn in the DXF (500px; the border sits 2px inside the 504px image), a 10px gap, the two centred on each other and on the line */
+section.pg div:has(> figure > img[src*="b0d059bf0cb489b537117a937f7b8b3c"]) { column-gap: 10px !important; justify-content: center !important; align-items: center !important; }
+section.pg figure:has(img[src*="1a13b58771446b62f5eafb3862beb4e4"]) { margin-left: auto !important; margin-right: auto !important; }
+/* Parametric objects, page 9 (installed): on a phone the text runs the full column from its start, the pictures sit
+   centred below it, and the third picture (the screen beside the Infinity wall) is left out */
+section.pg div[style*="justify-content: center; align-items: center; gap: 24px"]:has(img[src*="91f6e09dfa291dba0c72ede27fdca785"]) { flex-direction: column !important; align-items: stretch !important; gap: 28px !important; }
+section.pg div[style*="justify-content: center; align-items: center; gap: 24px"]:has(img[src*="91f6e09dfa291dba0c72ede27fdca785"]) > div:first-child { width: auto !important; }
+section.pg div[style*="justify-content: center; align-items: center; gap: 24px"]:has(img[src*="91f6e09dfa291dba0c72ede27fdca785"]) > div:last-child { justify-content: center !important; }
+section.pg div[style*="justify-content: center; align-items: center; gap: 24px"]:has(img[src*="91f6e09dfa291dba0c72ede27fdca785"]) > div:last-child > div { align-items: center !important; }
+section.pg figure:has(img[src*="8441d5b93624847715058d8b4dc0ba3a"]) { display: none !important; }
+/* the stacked moire panels (page 16) are taller than the 540px cap on phone pictures: shown at full width */
+section.pg img[src*="5e3ee590387f754a500bae98be0412b8"] { max-height: none !important; }
+/* Parametric objects, page 3: the four drawn columns (the sketch's two, the stacked column, the Rhino screen) sit 40px apart
+   (10% tighter than the 44px gap inside the sketch), the three pictures centred on the line */
+section.pg figure:has(img[src*="77ce168cfef3e96504405bf90be10f60"]) { margin-inline-start: 5px !important; }
+section.pg figure:has(img[src*="84522606cda3307b54ef78f845beb06d"]) { margin-inline-start: 11px !important; }
+section.pg div:has(> figure > img[src*="0d00e96f1a56ef21ea175dca0c845d02"]) { justify-content: center !important; }
+/* Aumbry 2.0, page 4: each feature shows its pair side by side, the original on the left (right in Hebrew) and
+   Aumbry 2.0 beside it, captions under each; the down arrow between them goes */
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) { display: grid !important; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 6px; align-items: start; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(1) { grid-column: 1 / -1 !important; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(2) { grid-column: 1 !important; grid-row: 2; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(3) { grid-column: 1 !important; grid-row: 3; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(4) { display: none !important; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(5) { grid-column: 2 !important; grid-row: 2; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(6) { grid-column: 2 !important; grid-row: 3; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(7) { grid-column: 1 / -1 !important; grid-row: 4; }
+section.pg div[style*="gap: 18px; align-items: start"] > div:has(> div > img) > :nth-child(n+8) { grid-column: 1 / -1 !important; }
+/* the phone number never breaks, and reads left to right in Hebrew too */
+section.pg a[href*="wa.me"] { white-space: nowrap; unicode-bidi: isolate; direction: ltr; }
+/* a text column's 40px side padding kept it clear of the picture beside it on the desktop page; on a phone it only
+   leaves a gap at the edge */
+section.pg [style*="padding-right: 40px"] { padding-right: 0 !important; }
+section.pg [style*="padding-left: 40px"] { padding-left: 0 !important; }
+/* Parametric objects, page 2: the photo of the terracotta column is as wide as the close-up under it */
+section.pg figure:has(img[src*="abafa0ce6fde50fc6d9c13d1f4bf7242"]) { width: 100% !important; }
+section.pg img[src*="abafa0ce6fde50fc6d9c13d1f4bf7242"] { width: 100% !important; height: auto !important; max-height: none !important; }
+/* a heading beside its text on the desktop page (a 40px gap between columns) sits right above it on a phone */
+section.pg div[style*="gap: 40px; align-items: end"]:has(> div > h2) { row-gap: 14px !important; }
+/* list numbers sit inside the column at its start (right in Hebrew), not hanging past the edge */
+section.pg ol { padding-left: 0 !important; padding-right: 0 !important; padding-inline-start: 22px !important; }
+/* the weave render (Parametric objects, page 4) is a crop: on a phone it takes its own height and fades out at the top and bottom */
+section.pg img[src*="3f6ac3f4b589a886bd51a7735359b091"] { height: auto !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%); }
+.mob-hide, svg.pencil { display: none !important; }
+section.pg > div > * { flex: none !important; }
+section.pg div[style*="text-align: right"], section.pg span[style*="text-align: right"] { text-align: left !important; }
+section.pg [style*="align-items: flex-end"] { align-items: flex-start !important; }
+section.pg :is(p,li,div,span,figcaption,td){text-wrap:pretty}section.pg :is(h1,h2,h3){text-wrap:balance}
+
+body { max-width: 560px; margin: 0 auto !important; }
+.cvbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 16px 22px; }
+.cvbar a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 14px;
+  border: 1px solid #262422; color: #262422; text-decoration: none; font: 500 13px/1.2 'IBM Plex Mono', 'IBM Plex Sans Hebrew', ui-monospace, Menlo, monospace; }
+.cvbar a.get { background: #262422; color: #FFFFFF; }
+.cvbar a:focus-visible { outline: 2px solid #262422; outline-offset: 2px; }
+@media (hover: hover) { .cvbar a.get:hover { background: repeating-linear-gradient(45deg, #262422 0 2.4px, #4a4642 2.4px 4.8px); } }
+/* the PDF's pages follow one another on the web page, a hairline between them */
+section.pg + section.pg { border-top: 1px solid rgba(38, 36, 34, 0.18); }
+</style>
+</head>
+<body>
+<nav class="cvbar" aria-label="קישורים"><a href="https://job.yardenamir.com/he/">חזרה לפלייר</a><a class="get" href="../../pdf/lasers-ceramics-he.pdf" download>הורדת <bdi>PDF</bdi></a></nav>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: grid; grid-template-columns: 420px minmax(0px, 1fr); gap: 48px;">
+
+<div style="display: flex; flex-direction: column; justify-content: space-between; min-height: 0; background: #FFFFFF; padding: 28px 28px 24px">
+<div style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82);"><span style="white-space: nowrap">תיק עבודות <bdi dir="ltr" style="white-space: nowrap">01 / 03</bdi>&nbsp;·</span> <span style="white-space: nowrap">מחקר חומרי ← חפצים מעוצבים</span></div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0px; font-size: 72px !important; line-height: 0.92; font-weight: 500; letter-spacing: -0.005em;">לייזר&nbsp;×<br>קרמיקה</h1>
+<p style="margin: 0px; font-size: 21px; line-height: 1.35; color: rgb(38, 36, 34); max-width: 100% !important;">זיגוג חימר בלייזר בלי שום תוסף, רק מהחימר עצמו, ומשם השיטה עברה לאריחי קיר, לכלי שולחן, ולסדרה&nbsp;למכירה.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 22px"><div style="display: flex; flex-direction: column; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important;"><div style="display: flex; gap: 14px; padding: 7px 0; border-top: 1px solid rgba(38, 36, 34, 0.18)"><span style="color: #5F5A52; width: 56px; flex: none"><bdi dir="ltr" style="white-space: nowrap">01–04</bdi></span><span>מחקר · שאלה, מטריצת כיול, סוגי&nbsp;חימר</span></div><div style="display: flex; gap: 14px; padding: 7px 0; border-top: 1px solid rgba(38, 36, 34, 0.18); border-bottom: 1px solid rgba(38, 36, 34, 0.18)"><span style="color: #5F5A52; width: 56px; flex: none"><bdi dir="ltr" style="white-space: nowrap">05–09</bdi></span><span>חפצים · אזולז'ו, כלי שולחן, תערוכה, מכירת&nbsp;פסח</span></div></div><div style="display: flex; flex-direction: column; gap: 4px; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; line-height: 1.5; color: rgb(95, 90, 82);"><div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap !important;"><svg width="32.2" height="32.2" viewBox="0 0 32.20 32.20" role="img" aria-label="Yarden Amir test-plate mark" style="display: block; color: #262422"><defs><pattern id="cvcer0" patternUnits="userSpaceOnUse" width="0.598" height="0.598" patternTransform="rotate(45)"><rect width="0.598" height="0.322" fill="currentColor"></rect></pattern><pattern id="cvcer1" patternUnits="userSpaceOnUse" width="0.851" height="0.851" patternTransform="rotate(45)"><rect width="0.851" height="0.322" fill="currentColor"></rect></pattern><pattern id="cvcer2" patternUnits="userSpaceOnUse" width="1.196" height="1.196" patternTransform="rotate(45)"><rect width="1.196" height="0.322" fill="currentColor"></rect></pattern></defs><circle cx="4.60" cy="4.60" r="4.60" fill="url(#cvcer0)" opacity="0.55"></circle><circle cx="4.60" cy="4.60" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="16.10" cy="4.60" r="4.60" fill="url(#cvcer1)" opacity="0.55"></circle><circle cx="16.10" cy="4.60" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="27.60" cy="4.60" r="4.60" fill="url(#cvcer2)" opacity="0.55"></circle><circle cx="27.60" cy="4.60" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="4.60" cy="16.10" r="4.60" fill="url(#cvcer0)" opacity="0.8"></circle><circle cx="4.60" cy="16.10" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="16.10" cy="16.10" r="4.60" fill="url(#cvcer1)" opacity="0.8"></circle><circle cx="16.10" cy="16.10" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="27.60" cy="16.10" r="4.60" fill="url(#cvcer2)" opacity="0.8"></circle><circle cx="27.60" cy="16.10" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="4.60" cy="27.60" r="4.60" fill="url(#cvcer0)" opacity="1"></circle><circle cx="4.60" cy="27.60" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="16.10" cy="27.60" r="4.60" fill="url(#cvcer1)" opacity="1"></circle><circle cx="16.10" cy="27.60" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle><circle cx="27.60" cy="27.60" r="4.60" fill="url(#cvcer2)" opacity="1"></circle><circle cx="27.60" cy="27.60" r="4.60" fill="none" stroke="currentColor" stroke-width="0.230" stroke-opacity=".6"></circle></svg><span style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 22px; font-weight: 500; letter-spacing: -0.005em; color: #262422; line-height: 1">ירדן&nbsp;עמיר</span></div><span>תואר שני בעיצוב תעשייתי&nbsp;·&nbsp;בצלאל</span></div></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; min-height: 0">
+<img loading="lazy" decoding="async" src="/img/eccb84eb79c9abdf3abbe1850363e982.jpg" alt="אריח ניסוי קרמי מרובע, צרוב בדוגמה רדיאלית של מגזרים בגוונים שונים" style="display: block; width: 100%; height: 662px; object-fit: cover; border-radius: 0">
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;"><span style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b>בדיקת גוונים רדיאלית</b>, לאריחי הקיר של שבעת המינים (2023; חימר צרוב&nbsp;בלייזר)</span><span class="mob-hide">01</span></div>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 28px;">
+
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;מחקר</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+
+<div style="flex: 1 1 0%; min-height: 0px; display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 48px; align-items: center; grid-template-rows: none !important; height: auto !important;">
+<div style="display: flex; flex-direction: column; gap: 36px; grid-area: auto !important;">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="align-self: flex-start; display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">01&nbsp;·&nbsp;שאלה</div>
+<h2 style="margin: 0; font-size: 34px; line-height: 1.08; font-weight: 500; letter-spacing: -0.005em">מה קורה כשמחממים חימר נקודתית&nbsp;בלייזר?</h2>
+</div>
+<div style="display: flex; flex-direction: column; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px">
+<div style="font-size: 13.5px !important; color: rgb(95, 90, 82); padding-bottom: 8px;">משתנים&nbsp;שנבדקו</div>
+<div style="display: flex; justify-content: space-between; padding: 9px 0px; border-top: 1px solid rgba(38, 36, 34, 0.18); flex-wrap: wrap !important;"><span>מהירות</span><span style="color: #5F5A52">mm/s</span></div>
+<div style="display: flex; justify-content: space-between; padding: 9px 0px; border-top: 1px solid rgba(38, 36, 34, 0.18); flex-wrap: wrap !important;"><span>עוצמה</span><span style="color: #5F5A52">%</span></div>
+<div style="display: flex; justify-content: space-between; padding: 9px 0px; border-top: 1px solid rgba(38, 36, 34, 0.18); flex-wrap: wrap !important;"><span>מיקוד</span><span style="color: #5F5A52">mm</span></div>
+<div style="display: flex; justify-content: space-between; padding: 9px 0px; border-top: 1px solid rgba(38, 36, 34, 0.18); flex-wrap: wrap !important;"><span>מרווח&nbsp;קווים</span><span style="color: #5F5A52">mm</span></div>
+<div style="display: flex; justify-content: space-between; padding: 9px 0px; border-top: 1px solid rgba(38, 36, 34, 0.18); border-bottom: 1px solid rgba(38, 36, 34, 0.18); flex-wrap: wrap !important;"><span>שלב&nbsp;השריפה</span><span style="color: #5F5A52">לפני / אחרי&nbsp;ביסקוויט</span></div>
+</div>
+</div>
+
+<figure style="margin: 0px; display: flex; flex-direction: column; gap: 10px; grid-area: auto !important;">
+<img loading="lazy" decoding="async" src="/img/029587cf83166afba847e183067210fd.jpg" alt="שש דסקיות ניסוי קטנות מפורצלן, כל אחת מוצמדת לתווית נייר עם טמפרטורת השריפה, מהירות הלייזר, והעוצמה בכתב יד" style="display: block; width: 100%; height: auto; border-radius: 0">
+<figcaption style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; line-height: 1.5; color: rgb(95, 90, 82);">ניסיונות ראשונים · פורצלן שנשרף ב־<bdi dir="ltr" style="white-space: nowrap">1000°</bdi> וב־<bdi dir="ltr" style="white-space: nowrap">1200°</bdi> · <bdi dir="ltr" style="white-space: nowrap">20–60mm/s</bdi> בעוצמה של&nbsp;<bdi dir="ltr" style="white-space: nowrap">30–32%</bdi></figcaption>
+</figure>
+</div>
+
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;" class="mob-hide">
+<span>yardenamir.com</span>
+<span class="mob-hide">02</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 28px;">
+
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;מחקר</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+
+<div style="flex: 1 1 0%; min-height: 0px; display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 40px; grid-template-rows: none !important; height: auto !important;">
+<div style="display: flex; flex-direction: column; gap: 14px; grid-area: auto !important;">
+<div style="align-self: flex-start; display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">02&nbsp;·&nbsp;מטריצה</div>
+<h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">מהירות ×<br>עוצמה&nbsp;×<br>מיקוד</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; line-height: 1.5; color: rgb(95, 90, 82);">
+<span>מטריצה אחת לכל&nbsp;אריח</span>
+<span>צפיפות הקווים משתנה מאריח&nbsp;לאריח</span>
+<span>אותן הגדרות, צריבה לפני השריפה&nbsp;ואחריה</span>
+<span>סוג החימר:&nbsp;SM0.5</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px; min-height: 0px; grid-area: auto !important;">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<figcaption style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82);">לפני&nbsp;השריפה</figcaption>
+<img loading="lazy" decoding="async" src="/img/0c635c5ea7f4a6d814874c89c89d0a5f.jpg" alt="שלושה אריחי ניסוי, כל אחד צרוב ברשת של שלושה על שלושה עיגולים חופפים בהגדרות לייזר שונות, לפני השריפה" style="display: block; width: 100%; height: 266px; object-fit: cover; border-radius: 0">
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<figcaption style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82);">אחרי&nbsp;ביסקוויט</figcaption>
+<img loading="lazy" decoding="async" src="/img/fc52bc54d8fb4187ab4647b21ebf16b6.jpg" alt="אותן שלוש מטריצות, צרובות אחרי שריפת ביסקוויט, בגוונים בהירים ואפורים יותר" style="display: block; width: 100%; height: 266px; object-fit: cover; border-radius: 0">
+</figure>
+</div>
+</div>
+
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;" class="mob-hide">
+<span>yardenamir.com</span>
+<span class="mob-hide">03</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 28px;">
+
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;מחקר</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+
+<div style="flex: 1 1 0%; min-height: 0px; display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 20px; align-items: center; grid-template-rows: none !important; height: auto !important;">
+<figure style="margin: 0px; display: flex; flex-direction: column; gap: 10px; grid-area: auto !important;">
+<img loading="lazy" decoding="async" src="/img/669f310e57accbec5bd54425083bc267.jpg" alt="צלחת ניסוי עגולה מחרס לבן עם רשת אלכסונית של עיגולים צרובים בגווני אפור־ירוק והערות בעיפרון סביב השפה" style="display: block; width: 100%; height: 590px; object-fit: cover; border-radius: 0"><figcaption style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b>צלחת ניסוי</b>, <i>צלחות בעד דמוקרטיה</i> (2023; חרס&nbsp;לבן)</figcaption>
+</figure>
+
+<div style="display: flex; flex-direction: column; gap: 14px; padding-right: 40px; grid-area: auto !important;">
+<div style="align-self: flex-start; display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">03 · חרס&nbsp;לבן</div>
+<h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">אותה שיטה, סוג חימר אחר, לתערוכת&nbsp;פופ־אפ.</h2>
+<div style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; line-height: 1.55; color: rgb(95, 90, 82); margin-top: 6px; padding-top: 12px; border-top: 1px solid rgba(38, 36, 34, 0.18);">בפרויקט הזה לא יכולנו לבחור את החימר. ביקשתי צלחת ניסוי כדי לחקור אותו לפני שהתחייבתי לעיצוב&nbsp;הסופי.</div>
+
+</div>
+</div>
+
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;" class="mob-hide">
+<span>yardenamir.com</span>
+<span class="mob-hide">04</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px;">
+
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;מחקר</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+
+<div style="display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap !important;">
+<div style="display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">04&nbsp;·&nbsp;כיול</div>
+<h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">סוג חימר אחד. פלטת גוונים ל־SM0.5. בלי&nbsp;זיגוג.</h2>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 16px; grid-template-rows: none !important; height: auto !important;">
+<img loading="lazy" decoding="async" src="/img/ed4701bf4c445dd580da7a2ae43b773b.jpg" alt="שלושה אריחי כיול עם הגדרות הלייזר צרובות על פניהם: רשת דקה, שדה ירקרק בהיר, ושדה אפור־כחלחל" style="display: block; width: 100%; height: 184px; object-fit: cover; border-radius: 0px; grid-area: auto !important;">
+<img loading="lazy" decoding="async" src="/img/552fdfbf354741eb879ac8dd858e2cb6.jpg" alt="שלושה אריחי כיול בחום בהיר, חום, ואפור, כל אחד עם הגדרות הלייזר צרובות על פניו" style="display: block; width: 100%; height: 184px; object-fit: cover; border-radius: 0px; grid-area: auto !important;">
+</div>
+
+<table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px">
+<thead>
+<tr style="color: rgb(95, 90, 82); font-size: 13.5px !important; letter-spacing: 0px;">
+<th style="text-align: right; font-weight: 400; padding: 0 0 8px; width: 64px">גוון</th>
+<th style="text-align: right; font-weight: 400; padding: 0 0 8px">מהירות</th>
+<th style="text-align: right; font-weight: 400; padding: 0 0 8px">עוצמה</th>
+<th style="text-align: right; font-weight: 400; padding: 0 0 8px">מיקוד</th>
+<th style="text-align: right; font-weight: 400; padding: 0 0 8px">מרווח&nbsp;קווים</th>
+<th style="text-align: right; font-weight: 400; padding: 0 0 8px">נצרב</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid rgba(38, 36, 34, 0.18)">
+<td style="padding: 7px 0"><span style="display: block; width: 44px; height: 18px; border-radius: 0; background: #EED7C8; box-shadow: inset 0 0 0 1px rgba(38, 36, 34, 0.15)"></span></td>
+<td style="text-align: right">100mm/s</td><td style="text-align: right">40–42%</td><td style="text-align: right">במיקוד</td><td style="text-align: right">3mm</td><td style="text-align: right">לפני&nbsp;השריפה</td>
+</tr>
+<tr style="border-top: 1px solid rgba(38, 36, 34, 0.18)">
+<td style="padding: 7px 0"><span style="display: block; width: 44px; height: 18px; border-radius: 0; background: #F5E9CF; box-shadow: inset 0 0 0 1px rgba(38, 36, 34, 0.15)"></span></td>
+<td style="text-align: right">100mm/s</td><td style="text-align: right">20–22%</td><td style="text-align: right">+30mm</td><td style="text-align: right">0.2mm</td><td style="text-align: right">אחרי&nbsp;השריפה</td>
+</tr>
+<tr style="border-top: 1px solid rgba(38, 36, 34, 0.18)">
+<td style="padding: 7px 0"><span style="display: block; width: 44px; height: 18px; border-radius: 0; background: #A4A3A2"></span></td>
+<td style="text-align: right">60mm/s</td><td style="text-align: right">30–32%</td><td style="text-align: right">+15mm</td><td style="text-align: right">0.1mm</td><td style="text-align: right">אחרי&nbsp;השריפה</td>
+</tr>
+<tr style="border-top: 1px solid rgba(38, 36, 34, 0.18)">
+<td style="padding: 7px 0"><span style="display: block; width: 44px; height: 18px; border-radius: 0; background: #DAA988"></span></td>
+<td style="text-align: right">100mm/s</td><td style="text-align: right">20–22%</td><td style="text-align: right">+15mm</td><td style="text-align: right">0.5mm</td><td style="text-align: right">לפני&nbsp;השריפה</td>
+</tr>
+<tr style="border-top: 1px solid rgba(38, 36, 34, 0.18)">
+<td style="padding: 7px 0"><span style="display: block; width: 44px; height: 18px; border-radius: 0; background: #AB7E67"></span></td>
+<td style="text-align: right">60mm/s</td><td style="text-align: right">20–22%</td><td style="text-align: right">+15mm</td><td style="text-align: right">0.2mm</td><td style="text-align: right">לפני&nbsp;השריפה</td>
+</tr>
+<tr style="border-top: 1px solid rgba(38, 36, 34, 0.18); border-bottom: 1px solid rgba(38, 36, 34, 0.18)">
+<td style="padding: 7px 0"><span style="display: block; width: 44px; height: 18px; border-radius: 0; background: #A39083"></span></td>
+<td style="text-align: right">80mm/s</td><td style="text-align: right">20–22%</td><td style="text-align: right">במיקוד</td><td style="text-align: right">0.1mm</td><td style="text-align: right">אחרי&nbsp;השריפה</td>
+</tr>
+</tbody>
+</table>
+
+<div style="flex: 1"></div>
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+
+<span class="mob-hide">05</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;חפצים</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap !important;"><div style="display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">05&nbsp;·&nbsp;אזולז'ו</div><h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">יישום: אריחי קיר שמציגים מלאכה&nbsp;דיגיטלית</h2></div>
+
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 16px; flex: 1 1 0%; min-height: 0px; grid-template-rows: none !important; height: auto !important;">
+<figure style="margin: 0px; display: flex; flex-direction: column; align-items: center; gap: 8px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/2795ef950eaa34520d5d6ebf9f1efcb0.jpg" alt="קיר אריחים צרובים בלייזר שיוצרים דמות של צעיר מלחים, בכחול, חום בהיר, וחום" style="display: block; width: 360px; height: 469px; border-radius: 0"><figcaption style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b>צעיר עובד עם מלחם</b> (2023; חימר SM0.5) <span style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 12.5px !important; color: rgb(95, 90, 82);">· <bdi dir="ltr" style="white-space: nowrap">64&nbsp;×&nbsp;64cm</bdi></span></figcaption></figure>
+<figure style="margin: 0px; display: flex; flex-direction: column; align-items: center; gap: 8px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/12a89f0081d3f6f46b59fa3e184c4e61.jpg" alt="קיר אריחים צרובים בלייזר שיוצרים דמות של אישה ליד מדפסת תלת־ממד, בחום בהיר ולילך" style="display: block; width: 360px; height: 372px; border-radius: 0"><figcaption style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b>אישה מפעילה מדפסת תלת־ממד</b> (2023; חימר SM0.2) <span style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 12.5px !important; color: rgb(95, 90, 82);">· <bdi dir="ltr" style="white-space: nowrap">64&nbsp;×&nbsp;64cm</bdi></span></figcaption></figure>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; line-height: 1.5; color: rgb(95, 90, 82);"><span>בפורמט אזולז'ו · סצנות של עבודה דיגיטלית שדמיינתי בעזרת AI · כל הגוונים מהחימר עצמו, בלי&nbsp;זיגוג</span></div>
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;" class="mob-hide">
+<span>yardenamir.com</span>
+<span class="mob-hide">06</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;חפצים</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap !important;"><div style="display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">06 · כלי&nbsp;שולחן</div><h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">פורצלן: צרוב, לא&nbsp;מזוגג</h2></div>
+<p style="margin: 0px; font-size: 19px; line-height: 1.4; color: rgb(38, 36, 34); max-width: 100% !important;">בפורצלן בחרתי לא לזגג. צרבתי את המוטיב בחימר לפני השריפה, כדי שהחריצים יספגו את&nbsp;הקובלט.</p></div>
+
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; justify-content: flex-end"><div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap !important;">
+<figure style="margin: 0px; display: flex; flex-direction: column; gap: 8px; width: 100% !important;"><img loading="lazy" decoding="async" src="/img/84965bd0f9461200a1a8da9c308bbd50.jpg" alt="צלחת מרק מפורצלן, צרובה בשדה של שיבולים ונקודות וממולאת בכחול קובלט" style="display: block; width: 100% !important; height: 400px; object-fit: contain; border-radius: 0px;"></figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap !important;"><img loading="lazy" decoding="async" src="/img/dc771fb06e1a88fe53b2b286b78a85a5.jpg" alt="צלחת פורצלן צרובה ברשת כחולה ובריבוע מלא אחד" style="display: block; width: 211px; height: 211px; object-fit: contain; border-radius: 0; margin-bottom: 18px"><img loading="lazy" decoding="async" src="/img/eac1676660ede4d105174b613404f54f.jpg" alt="שתי כוסות פורצלן צרובות בקובלט, אחת עם שיבולים ואחת עם עיגולים חופפים" style="display: block; width: 100% !important; height: 211px; object-fit: contain; border-radius: 0px;"></div></figure>
+</div><figcaption style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b>צלחת מרק, צלחת, וכוסות</b> (2023; פורצלן&nbsp;וקובלט)</figcaption></figure>
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;" class="mob-hide">
+<span>yardenamir.com</span>
+<span class="mob-hide">07</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;חפצים</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap !important;"><div style="display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">07&nbsp;·&nbsp;מקרוב</div><h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">דגמים דיגיטליים שנראים כמו עבודת&nbsp;יד</h2></div>
+
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 16px; flex: 1 1 0%; min-height: 0px; grid-template-rows: none !important; height: auto !important;">
+<figure style="margin: 0px; display: flex; flex-direction: column; gap: 8px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/0db31effc771fe271bad56893cbf286b.jpg" alt="מבט מקרוב על שיבולים לבנות צרובות בלייזר בפורצלן לא מזוגג" style="display: block; width: 100%; height: 470px; object-fit: cover; object-position: center; border-radius: 0"><figcaption style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b>צלחת, פרט</b> (2023; פורצלן לא&nbsp;מזוגג)</figcaption></figure>
+<figure style="margin: 0px; display: flex; flex-direction: column; gap: 8px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/f42be302de447aca02f7e6379a9031b6.jpg" alt="מבט מקרוב על שיבולים ונקודות צרובות בפורצלן וממולאות בכחול קובלט" style="display: block; width: 100%; height: 470px; object-fit: cover; object-position: center; border-radius: 0"><figcaption style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b>צלחת מרק, פרט</b> (2023; פורצלן&nbsp;וקובלט)</figcaption></figure>
+</div>
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;" class="mob-hide">
+<span>yardenamir.com</span>
+<span class="mob-hide">08</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;חפצים</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap !important;"><div style="display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">08&nbsp;·&nbsp;תערוכה</div><h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">הכול יחד, בתערוכת הגמר של התואר&nbsp;השני</h2></div>
+
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 16px; flex: 1 1 0%; min-height: 0px; grid-template-rows: none !important; height: auto !important;">
+<figure style="margin: 0px; display: flex; flex-direction: column; gap: 8px; position: relative; grid-area: auto !important;"><span style="position: absolute; left: 0px; top: 0px; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 11.5px !important; line-height: 1; padding: 4px 6px 3px;">צילום: דור&nbsp;קדמי</span><img loading="lazy" decoding="async" src="/img/d788473d9e195faf778bf7d0788c2fd5.jpg" alt="גלריה עם עמוד גבוה של עציצי טרקוטה צרובים, שני קירות אריחים, ושולחן פורצלן" style="display: block; width: 100%; height: 470px; object-fit: cover; object-position: center; border-radius: 0"><figcaption style="font-family: 'David Libre', 'EB Garamond', Garamond, 'Times New Roman', serif; font-size: 14px; line-height: 1.35; color: #262422"><b><bdi dir="ltr" style="white-space: nowrap">The Craft of Crafting</bdi></b>, תערוכת גמר, בצלאל (2023; טרקוטה, חרס,&nbsp;ופורצלן)</figcaption></figure>
+<figure style="margin: 0px; display: flex; flex-direction: column; gap: 8px; position: relative; grid-area: auto !important;"><span style="position: absolute; left: 0px; top: 0px; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 11.5px !important; line-height: 1; padding: 4px 6px 3px;">צילום: דור&nbsp;קדמי</span><img loading="lazy" decoding="async" src="/img/461d8b97601c95e4f8017fa87dd9279e.jpg" alt="שולחן עם כוסות וצלחות פורצלן צרובות בכחול קובלט" style="display: block; width: 100%; height: 470px; object-fit: cover; object-position: center; border-radius: 0"></figure>
+</div>
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;" class="mob-hide">
+<span>yardenamir.com</span>
+<span class="mob-hide">09</span>
+</div>
+</div></section>
+<section class="pg"><div dir="rtl" lang="he" style="width: 100% !important; height: auto !important; box-sizing: border-box; background: rgb(255, 255, 255); color: rgb(38, 36, 34); font-variant-numeric: oldstyle-nums; font-family: &quot;David Libre&quot;, &quot;EB Garamond&quot;, Garamond, &quot;Times New Roman&quot;, serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span>לייזר × קרמיקה&nbsp;·&nbsp;חפצים</span>
+<span>ירדן&nbsp;עמיר</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0px, 1fr)) !important; gap: 40px; flex: 1 1 0%; min-height: 0px; grid-template-rows: none !important; height: auto !important;">
+<div style="display: flex; flex-direction: column; justify-content: space-between; grid-area: auto !important;">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="align-self: flex-start; display: inline-block; background: #262422; color: #FFFFFF; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; padding: 6px 9px 5px; white-space: nowrap; transform: rotate(-0.6deg)">09 · פסח&nbsp;2024</div>
+<h2 style="margin: 0; font-size: 34px; line-height: 1.05; font-weight: 500; letter-spacing: -0.005em">סדרה מוגבלת של תחתיות לסירים, בהשראת&nbsp;ההגדה</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.4; color: #262422">הזיגוג השקוף והשריפה בחום גבוה נותנים לכל תחתית גוונים רכים&nbsp;וחמים.</p>
+</div>
+<div style="display: flex; flex-direction: column; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: 13px">
+<div style="font-size: 13.5px !important; color: rgb(95, 90, 82); padding-bottom: 8px;">מה העבודה&nbsp;מדגימה</div>
+<div style="padding: 8px 0; border-top: 1px solid rgba(38, 36, 34, 0.18)">בדיקות&nbsp;חומר</div><div style="padding: 8px 0; border-top: 1px solid rgba(38, 36, 34, 0.18)">פיתוח תהליך&nbsp;לייזר</div><div style="padding: 8px 0; border-top: 1px solid rgba(38, 36, 34, 0.18)">מתהליך&nbsp;למוצר</div><div style="padding: 8px 0; border-top: 1px solid rgba(38, 36, 34, 0.18)">ייצור בסדרות&nbsp;קטנות</div><div style="padding: 8px 0; border-top: 1px solid rgba(38, 36, 34, 0.18)">עיצוב&nbsp;דוגמאות</div><div style="padding: 8px 0; border-top: 1px solid rgba(38, 36, 34, 0.18); border-bottom: 1px solid rgba(38, 36, 34, 0.18)">מכירה&nbsp;קמעונאית</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; justify-content: center; grid-area: auto !important;">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)) !important; gap: 12px; grid-template-rows: none !important; height: auto !important;"><img loading="lazy" decoding="async" src="/img/7d0f773b59eb44af681d4c8ef0b954fd.jpg" alt="תחתית לסיר מקרמיקה צרובה בלייזר, ממוסגרת, עם מוטיב פסח מעוטר" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 0px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/78547d513cc9345b930a03f151f9ac40.jpg" alt="תחתית לסיר מקרמיקה צרובה בלייזר, ממוסגרת, עם מוטיב פסח מעוטר" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 0px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/8152d9cf98f4369246251e848c1ee74f.jpg" alt="תחתית לסיר מקרמיקה צרובה בלייזר, ממוסגרת, עם מוטיב פסח מעוטר" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 0px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/0f4e09e9a9a542ec3a68cf88e176ad38.jpg" alt="תחתית לסיר מקרמיקה צרובה בלייזר, ממוסגרת, עם מוטיב פסח מעוטר" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 0px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/5354a3bdcbd770c620144e41adaeddcd.jpg" alt="תחתית לסיר מקרמיקה צרובה בלייזר, ממוסגרת, עם מוטיב פסח מעוטר" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 0px; grid-area: auto !important;"><img loading="lazy" decoding="async" src="/img/6270edf9d8980847dad27dcf5801ba04.jpg" alt="תחתית לסיר מקרמיקה צרובה בלייזר, ממוסגרת, עם מוטיב פסח מעוטר" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 0px; grid-area: auto !important;"></div>
+<div style="font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(38, 36, 34);">← ההמשך בתיק 02: חפצים&nbsp;פרמטריים</div>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between; font-family: &quot;IBM Plex Sans Hebrew&quot;, &quot;IBM Plex Mono&quot;, ui-monospace, Menlo, monospace; font-size: 13.5px !important; color: rgb(95, 90, 82); flex-wrap: wrap !important;">
+<span><a href="mailto:studio@yardenamir.com">studio@yardenamir.com</a> · <a href="https://wa.me/972524251299">+972 52-425-1299</a>&nbsp;·&nbsp;<a href="https://www.instagram.com/yardenamirstudio/">@yardenamirstudio</a></span>
+<span class="mob-hide">10</span>
+</div>
+</div></section>
+<nav class="cvbar" aria-label="קישורים"><a href="https://job.yardenamir.com/he/">חזרה לפלייר</a><a class="get" href="../../pdf/lasers-ceramics-he.pdf" download>הורדת <bdi>PDF</bdi></a></nav>
+</body>
+</html>
