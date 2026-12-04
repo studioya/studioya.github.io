@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1167" height="540" viewBox="0 30 1167 540" font-family="'IBM Plex Mono', ui-monospace, Menlo, monospace" font-size="27" fill="#262422">
+<title>Rib ends, then and now</title>
+<defs>
+<pattern id="h1" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#262422" stroke-width="0.9"/></pattern>
+<pattern id="h2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#262422" stroke-width="0.9"/></pattern>
+<pattern id="h3" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="11" stroke="#5F5A52" stroke-width="0.7"/></pattern>
+</defs>
+<rect width="1167" height="610" fill="#FFFFFF"/>
+<text x="60.0" y="62.0" text-anchor="start" fill="#262422" font-size="27" font-weight="700">First tests: fixed 45° ends</text>
+<rect x="60.0" y="213.0" width="967.4" height="24.0" fill="#FFFFFF" fill-opacity="1" stroke="#262422" stroke-width="1"/>
+<rect x="60.0" y="186.0" width="967.4" height="24.0" fill="#FFFFFF" fill-opacity="1" stroke="#262422" stroke-width="1"/>
+<rect x="180.0" y="163.5" width="263.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="202.5" y="141.0" width="218.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="225.0" y="118.5" width="173.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="631.4" y="163.5" width="276.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="653.9" y="141.0" width="231.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="676.4" y="118.5" width="186.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<text x="1037.4" y="213.0" text-anchor="start" fill="#5F5A52" font-size="27" font-weight="400">skin</text>
+<text x="1037.4" y="156.3" text-anchor="start" fill="#5F5A52" font-size="27" font-weight="400">rib</text>
+<text x="60.0" y="306.0" text-anchor="start" fill="#262422" font-size="27" font-weight="700">Now: a different ramp at every end</text>
+<rect x="60.0" y="473.0" width="967.4" height="24.0" fill="#FFFFFF" fill-opacity="1" stroke="#262422" stroke-width="1"/>
+<rect x="60.0" y="446.0" width="967.4" height="24.0" fill="#FFFFFF" fill-opacity="1" stroke="#262422" stroke-width="1"/>
+<rect x="157.1" y="423.5" width="318.8" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="180.0" y="401.0" width="263.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="202.9" y="378.5" width="207.3" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<g stroke="#262422" stroke-width="0.8"><line x1="145.6" y1="356.5" x2="214.4" y2="356.5"/><line x1="142.6" y1="359.5" x2="148.6" y2="353.5"/><line x1="211.4" y1="359.5" x2="217.4" y2="353.5"/></g><text x="180.0" y="346.0" text-anchor="middle" fill="#262422" font-size="25" font-weight="400">1.15mm</text>
+<g stroke="#262422" stroke-width="0.8"><line x1="393.8" y1="356.5" x2="492.3" y2="356.5"/><line x1="390.8" y1="359.5" x2="396.8" y2="353.5"/><line x1="489.3" y1="359.5" x2="495.3" y2="353.5"/></g><text x="443.0" y="346.0" text-anchor="middle" fill="#262422" font-size="25" font-weight="400">1.64mm</text>
+<rect x="588.1" y="423.5" width="373.6" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="631.4" y="401.0" width="276.0" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<rect x="674.6" y="378.5" width="178.5" height="19.5" fill="#262422" fill-opacity="0.18" stroke="#262422" stroke-width="1"/>
+<g stroke="#262422" stroke-width="0.8"><line x1="566.5" y1="356.5" x2="696.3" y2="356.5"/><line x1="563.5" y1="359.5" x2="569.5" y2="353.5"/><line x1="693.3" y1="359.5" x2="699.3" y2="353.5"/></g><text x="631.4" y="346.0" text-anchor="middle" fill="#262422" font-size="25" font-weight="400">2.16mm</text>
+<g stroke="#262422" stroke-width="0.8"><line x1="826.0" y1="356.5" x2="988.8" y2="356.5"/><line x1="823.0" y1="359.5" x2="829.0" y2="353.5"/><line x1="985.8" y1="359.5" x2="991.8" y2="353.5"/></g><text x="907.4" y="346.0" text-anchor="middle" fill="#262422" font-size="25" font-weight="400">2.71mm</text>
+<g stroke="#262422" stroke-width="0.8"><line x1="443.0" y1="526.0" x2="631.4" y2="526.0"/><line x1="440.0" y1="529.0" x2="446.0" y2="523.0"/><line x1="628.4" y1="529.0" x2="634.4" y2="523.0"/></g><text x="537.2" y="552.0" text-anchor="middle" fill="#262422" font-size="25" font-weight="400">gap 3.14mm</text>
+
+<text x="1037.4" y="473.0" text-anchor="start" fill="#5F5A52" font-size="27" font-weight="400">skin</text>
+<text x="1037.4" y="416.3" text-anchor="start" fill="#5F5A52" font-size="27" font-weight="400">rib</text>
+
+</svg>
