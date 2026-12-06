@@ -124,6 +124,7 @@ h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
 }
 
 
+html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
@@ -164,6 +165,7 @@ h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
 .filters .label { font: 500 12px/1 var(--mono); color: var(--muted); margin-right: 6px; align-self: center; min-width: 72px; }
 .filters .tags { align-items: center; }
 .filters > [role=group] { display: grid; grid-template-columns: 78px 1fr; align-items: start; }   /* the label in its own column, the tags wrapping beside it */
+.filters .tag:disabled { opacity: .35; cursor: default; }   /* nothing to show with the other choices */
 .filters > [role=group] .label { align-self: start; padding-top: 12px; }
 .count { font: 500 13px/1 var(--mono); color: var(--muted); margin: 0 0 20px; }
 .card[hidden] { display: none; }
