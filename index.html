@@ -175,6 +175,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .facts dd { margin: 0; }
 .reads li.whole .ph img { object-fit: contain; background: #fff; }   /* a wide title page, shown whole */
 .about .prose p:first-child { font-size: inherit; line-height: inherit; }   /* About's opening paragraph set like the rest */
+.about figure.glitch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* the corrupted copy, over the photo while the page scrolls */
+.about figure.glitch canvas[hidden] { display: none; }
 .pdf-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 400px; margin-top: 28px; }
 .pdf-thumb { display: block; color: var(--ink); }   /* a portfolio's title page, linked to the portfolio */
 .pdf-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 1287 / 911; object-fit: contain; background: #fff; border: 1px solid var(--ink); }   /* both frames the same size, each page whole inside */
