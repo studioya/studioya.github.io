@@ -177,6 +177,20 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .about .prose p:first-child { font-size: inherit; line-height: inherit; }   /* About's opening paragraph set like the rest */
 .about figure.glitch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* the corrupted copy, over the photo while the page scrolls */
 .about figure.glitch canvas[hidden] { display: none; }
+.gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
+.gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.viewer { position: fixed; inset: 0; z-index: 20; background: #fff; overflow: hidden; touch-action: none; cursor: default; }
+.viewer[hidden] { display: none; }
+.viewer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; user-select: none; -webkit-user-drag: none; }
+.viewer.zoomed img { cursor: grab; }
+.viewer button { position: fixed; z-index: 1; width: 44px; height: 44px; border: 1px solid var(--ink); background: #fff; color: var(--ink); font: 400 24px/1 var(--mono); cursor: pointer; }
+.viewer button:hover { background: repeating-linear-gradient(45deg, var(--ink) 0 2.4px, #4a4642 2.4px 4.8px); color: #fff; }
+.viewer button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.v-x { top: 16px; inset-inline-end: 16px; }
+.v-prev, .v-next { top: 50%; margin-top: -22px; }
+.v-prev { left: 16px; } .v-next { right: 16px; }
+.viewer.single .v-prev, .viewer.single .v-next { display: none; }
+.v-count { position: fixed; bottom: 16px; left: 0; right: 0; margin: 0; text-align: center; font: 400 13px/1 var(--mono); color: var(--muted); pointer-events: none; }
 .pdf-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 400px; margin-top: 28px; }
 .pdf-thumb { display: block; color: var(--ink); }   /* a portfolio's title page, linked to the portfolio */
 .pdf-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 1287 / 911; object-fit: contain; background: #fff; border: 1px solid var(--ink); }   /* both frames the same size, each page whole inside */
