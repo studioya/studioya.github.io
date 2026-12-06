@@ -519,6 +519,9 @@ html, body { background: #FFFFFF; }
      collar, and the threaded barrel above it, at 90% of life size */
   let T = LOOK.nozzle;
   function nozzle(q, live) {
+    /* snap the nozzle to whole device pixels: it glides by fractions of a pixel, and its fine outline and hatch would
+       otherwise land on different sub-pixel positions each frame and shimmer */
+    q = [Math.round(q[0] * dpr) / dpr, Math.round(q[1] * dpr) / dpr];
     const g = g1, s = sc * .9, X = (x) => q[0] + x * s, Y = (z, y) => q[1] - z * s + (y || 0) * s * SQ, sh = Math.max(1, EXW * sc * .18);
     /* a solid of revolution from a profile of [radius, z] pairs, bottom up: its silhouette, then its top face */
     function outline(prof, dy) {   /* the silhouette's path only */
