@@ -198,6 +198,11 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .v-prev { left: 16px; } .v-next { right: 16px; }
 .viewer.single .v-prev, .viewer.single .v-next { display: none; }
 .v-count { position: fixed; bottom: 16px; left: 0; right: 0; margin: 0; text-align: center; font: 400 13px/1 var(--mono); color: var(--muted); pointer-events: none; }
+.peek { position: fixed; z-index: 15; width: 220px; background: #fff; border: 1px solid var(--ink); padding: 8px; pointer-events: none; }   /* the hover card for a link to another work */
+.peek[hidden] { display: none; }
+.peek img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: #ece7df; }
+.peek-t { margin: 8px 0 2px; font: 600 16px/1.25 var(--serif); }
+.peek-l { margin: 0; font: 400 12px/1.4 var(--mono); color: var(--muted); }
 .pdf-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 400px; margin-top: 28px; }
 .pdf-thumb { display: block; color: var(--ink); }   /* a portfolio's title page, linked to the portfolio */
 .pdf-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 1287 / 911; object-fit: contain; background: #fff; border: 1px solid var(--ink); }   /* both frames the same size, each page whole inside */
