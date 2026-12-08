@@ -300,6 +300,11 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
   m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); b.focus(); } });
 });
 
+(function () {   /* a fresh order on every visit: the cards are shuffled before the page first paints */
+  var list = document.querySelector('ul.cards'), li = [].slice.call(list.children);
+  for (var i = li.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = li[i]; li[i] = li[j]; li[j] = t; }
+  li.forEach(function (x) { list.appendChild(x); });
+})();
 (function () {
   var cards = [].slice.call(document.querySelectorAll('.cards .card')), btns = [].slice.call(document.querySelectorAll('.filters [data-k]'));
   var count = document.querySelector('.count'), q = new URLSearchParams(location.search), want = {strand: q.get('strand') || '', material: q.get('strand') ? '' : q.get('material') || '', method: q.get('strand') || q.get('material') ? '' : q.get('method') || ''};
