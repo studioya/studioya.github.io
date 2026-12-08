@@ -186,8 +186,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
   background-color: rgba(255, 255, 255, .55); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .viewer[hidden] { display: none; }
 .viewer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; user-select: none; -webkit-user-drag: none;
-  /* the slightest feather: the picture's edges fade into the ground over 4px */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 4px, #000 calc(100% - 4px), transparent), linear-gradient(to bottom, transparent, #000 4px, #000 calc(100% - 4px), transparent);
+  /* the slightest feather: the picture's edges fade into the ground over 2px */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
   -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 4px, #000 calc(100% - 4px), transparent), linear-gradient(to bottom, transparent, #000 4px, #000 calc(100% - 4px), transparent);
   mask-composite: intersect; }
 .viewer.zoomed img { cursor: grab; }
