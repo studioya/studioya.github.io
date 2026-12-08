@@ -181,8 +181,9 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .about figure.glitch canvas[hidden] { display: none; }
 .gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
 .gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.viewer { position: fixed; inset: 0; z-index: 20; overflow: hidden; touch-action: none; cursor: default;   /* the surface (white) at 80%, a step of the mark's 55/80/100% opacities, with the paper grain */
-  background-color: rgba(255, 255, 255, .8); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.viewer { position: fixed; inset: 0; z-index: 20; overflow: hidden; touch-action: none; cursor: default;   /* frosted: the page behind is blurred, under the surface (white) at 55%, a step of the mark's 55/80/100% opacities, with the paper grain */
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  background-color: rgba(255, 255, 255, .55); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .viewer[hidden] { display: none; }
 .viewer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; user-select: none; -webkit-user-drag: none;
   /* the slightest feather: the picture's edges fade into the ground over 4px */
