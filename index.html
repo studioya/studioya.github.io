@@ -188,7 +188,7 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .viewer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; user-select: none; -webkit-user-drag: none;
   /* the slightest feather: the picture's edges fade into the ground over 2px */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 4px, #000 calc(100% - 4px), transparent), linear-gradient(to bottom, transparent, #000 4px, #000 calc(100% - 4px), transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
   mask-composite: intersect; }
 .viewer.zoomed img { cursor: grab; }
 .viewer button { position: fixed; z-index: 1; width: 44px; height: 44px; border: 1px solid var(--ink); background: #fff; color: var(--ink); font: 400 24px/1 var(--mono); cursor: pointer; }
