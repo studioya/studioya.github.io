@@ -567,7 +567,7 @@ html, body { background: #FFFFFF; }
       const s0 = b.width * .98 / (2 * (R + XY_MM)), t0 = ZMAX + 2 * (R + XY_MM) * SQ;
       stage.style.height = Math.round((t0 + 16) * s0) + 'px'; b = stage.getBoundingClientRect();
     }
-    dpr = Math.min(devicePixelRatio || 1, 2); W = b.width; H = b.height;
+    dpr = Math.min(devicePixelRatio || 1, MOBILE ? 1.75 : 2); W = b.width; H = b.height;   /* phones: a quarter fewer pixels; the recording showed the full bowl dropping to 40fps at 2 */
     for (const c of [c0, c1, c2]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     for (const g of [g0, g1, g2]) if (g) g.setTransform(dpr, 0, 0, dpr, 0, 0);
     hatch = null;
@@ -927,7 +927,8 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      nothing is steering, so a slow change of grip or the sway of walking never adds up to a tilt. Steering ignores
      wobbles smaller than HOLD_DEG, and lets go once the tilt has moved slower than RELEASE_SPEED for RELEASE_MS.
      Speeds come from the smoothed angle, never the gyroscope, which reads every footstep */
-  const T = { ROLL: 20, TIP: 15, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: .5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200 };
+  /* from the first recorded session (11 December): ranges widened to match how far a hand actually tips and rolls, and the rest follows the hand faster */
+  const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200 };
   try { const q = new URLSearchParams(location.search); for (const k in T) if (q.has(k.toLowerCase())) T[k] = +q.get(k.toLowerCase()); } catch (e) {}   /* ?engage_deg=6 and so on, from a tuning session */
   const TUNE = new URLSearchParams(location.search).has('tune');
   /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
@@ -969,7 +970,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
       if (Math.abs(ang - A.rest) > T.ENGAGE_DEG) {   /* held away from rest: take hold once it has stayed there */
         if (!A.pend) A.pend = t;
         if (t - A.pend < T.ENGAGE_MS) return null;
-        A.on = true; A.ref = A.rest; A.held = ang; A.base = cur; A.quiet = t; A.pend = 0;   /* measured from where it rested: the tilt that took hold counts */
+        A.on = true; A.ref = ang; A.held = ang; A.base = cur; A.quiet = t; A.pend = 0;   /* steering carries on from where the print is: nothing is applied at once (the recording showed the old way jumping up to the whole scale in one frame) */
       } else { A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * T.DRIFT); return null; }
     } else if (A.spd < T.RELEASE_SPEED) { if (t - A.quiet > T.RELEASE_MS) { A.on = false; A.rest = ang; return null; } }
     else A.quiet = t;
