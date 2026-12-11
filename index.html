@@ -316,9 +316,9 @@ html, body { background: #FFFFFF; }
    the readout, the lock, and the way into the project. A finger scrolls the page; tilting the phone steers */
 @media (max-width: 700px) {
   .band { display: flex; flex-direction: column; height: auto; min-height: 0; margin-bottom: 40px; cursor: default; overflow: hidden; }
-  .band-in { order: 0; position: static; display: block; padding-top: 8px; padding-bottom: 0; pointer-events: auto; }
+  .band-in { order: 5; position: static; display: block; padding-top: 40px; padding-bottom: 0; pointer-events: auto; }   /* the intro under the muddler: the machine is what the phone opens on */
   .intro { max-width: none; width: auto !important; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-  .tiltbar { order: 1; display: flex; gap: 12px; align-items: center; margin: 36px 16px 0; padding: 10px 0; border-top: 1px solid var(--ink); }
+  .tiltbar { order: 1; display: flex; gap: 12px; align-items: center; margin: 4px 16px 0; padding: 8px 0; }
   .tiltbar .tilt-icon { width: 48px; height: 48px; }
   .tiltbar p { margin: 0; font-size: 15px; line-height: 1.35; }
   .tiltbar .sensor { margin-top: 3px; font: 400 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -329,6 +329,14 @@ html, body { background: #FFFFFF; }
     padding: 16px 18px; text-align: left; font: 400 17px/1.4 var(--serif, 'EB Garamond', serif); color: var(--ink); background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
     border: 1px solid var(--ink); border-radius: 0; cursor: pointer; }
   .tiltask[hidden] { display: none; }
+  /* the tuning panel (?tune): a sheet along the bottom of the screen */
+  .tune { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 52svh; overflow: auto; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.95); border-top: 1px solid var(--ink); font: 400 12px/1.3 var(--mono); color: var(--ink); }
+  .tune.min { max-height: none; } .tune.min label, .tune.min .tune-foot { display: none; }
+  .tune-head, .tune-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tune button { font: 500 12px/1 var(--mono); min-height: 36px; padding: 0 12px; border: 1px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0; }
+  .tune-ro { margin: 8px 0; font: 400 12px/1.4 var(--mono); white-space: pre-wrap; }
+  .tune label { display: block; margin: 8px 0; } .tune label span { display: block; } .tune input { width: 100%; accent-color: #262422; }
+  .tune-msg { word-break: break-all; }
   .tiltask:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .stage { order: 2; position: relative; inset: auto; height: 60vw; }   /* set to the bowl's own height once it loads */
   .gauge { right: 10px; }
@@ -917,7 +925,9 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      nothing is steering, so a slow change of grip or the sway of walking never adds up to a tilt. Steering ignores
      wobbles smaller than HOLD_DEG, and lets go once the tilt has moved slower than RELEASE_SPEED for RELEASE_MS.
      Speeds come from the smoothed angle, never the gyroscope, which reads every footstep */
-  const ROLL = 20, TIP = 15, ENGAGE_DEG = 8, ENGAGE_MS = 300, DRIFT = .5, HOLD_DEG = 1.2, RELEASE_SPEED = 4, RELEASE_MS = 1200;
+  const T = { ROLL: 20, TIP: 15, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: .5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200 };
+  try { const q = new URLSearchParams(location.search); for (const k in T) if (q.has(k.toLowerCase())) T[k] = +q.get(k.toLowerCase()); } catch (e) {}   /* ?engage_deg=6 and so on, from a tuning session */
+  const TUNE = new URLSearchParams(location.search).has('tune');
   /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
      held nearly still is smoothed hard (no shimmer) and a quick tilt comes through with little lag */
   function euro(minCut, beta, dCut) {
@@ -931,13 +941,14 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
       return x;
     };
   }
-  const fb = euro(.5, .02, 1), fg = euro(.5, .02, 1);   /* smoothed harder than before: walking shakes the hand */
+  let fb = euro(T.SMOOTH, .02, 1), fg = euro(T.SMOOTH, .02, 1);   /* smoothed harder than before: walking shakes the hand */
   let b0 = null, sb = 0, sg = 0, got = 0, listening = false, gyro = 0, rTip = 0, rRoll = 0;
   function onTilt(e) {
     if (e.beta == null || e.gamma == null) return;
     const t = performance.now();
     sb = fb(e.beta, t); sg = fg(e.gamma, t);
     if (!got++) b0 = sb;
+    nEv++;
   }
   function onMotion(e) {   /* the gyroscope: degrees a second about the phone's x axis (tip) and y axis (roll), lightly averaged */
     const r = e.rotationRate; if (!r || r.beta == null || r.gamma == null) return;
@@ -952,14 +963,14 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     const fspd = dt > 0 ? Math.abs(ang - A.last) / dt : 0; A.last = ang;
     A.spd += (fspd - A.spd) * Math.min(1, dt * 4);   /* about a quarter second's average */
     if (!A.on) {
-      if (Math.abs(ang - A.rest) > ENGAGE_DEG) {   /* held away from rest: take hold once it has stayed there */
+      if (Math.abs(ang - A.rest) > T.ENGAGE_DEG) {   /* held away from rest: take hold once it has stayed there */
         if (!A.pend) A.pend = t;
-        if (t - A.pend < ENGAGE_MS) return null;
+        if (t - A.pend < T.ENGAGE_MS) return null;
         A.on = true; A.ref = A.rest; A.held = ang; A.base = cur; A.quiet = t; A.pend = 0;   /* measured from where it rested: the tilt that took hold counts */
-      } else { A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * DRIFT); return null; }
-    } else if (A.spd < RELEASE_SPEED) { if (t - A.quiet > RELEASE_MS) { A.on = false; A.rest = ang; return null; } }
+      } else { A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * T.DRIFT); return null; }
+    } else if (A.spd < T.RELEASE_SPEED) { if (t - A.quiet > T.RELEASE_MS) { A.on = false; A.rest = ang; return null; } }
     else A.quiet = t;
-    if (Math.abs(ang - A.held) > HOLD_DEG) A.held = ang;   /* small wobbles leave the print where it is */
+    { const d = ang - A.held; if (Math.abs(d) > T.HOLD_DEG) A.held = ang - Math.sign(d) * T.HOLD_DEG; }   /* small wobbles leave the print where it is; past them it glides, never jumps */
     let v = A.base + (A.held - A.ref) / (2 * range);
     if (v < 0 || v > 1) { v = Math.max(0, Math.min(1, v)); A.base = v; A.ref = A.held; }   /* at an end: turning back moves at once */
     return v;
@@ -976,23 +987,24 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   let lastT = 0, mud = 0, seen = true;
   /* the tilt steers only while most of the machine is on screen; scrolled away, both tilts let go */
   if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { seen = e.intersectionRatio > .4; if (!seen) for (const A of [RA, TA]) { A.on = false; A.rest = null; } }, { threshold: [0, .4, .8] }).observe(stage);
+  let nEv = 0, nFr = 0, driveMs = 0;
   function tick(t) {
-    requestAnimationFrame(tick);
+    requestAnimationFrame(tick); nFr++;
     if (!got || !stage.drive || !stage.state) return;
     const dt = lastT ? (t - lastT) / 1000 : 0; lastT = t;
     const roll = sg, tip = b0 - sb;
-    ph.style.transform = 'rotate(' + (Math.max(-ROLL, Math.min(ROLL, roll)) * 1.2).toFixed(1) + 'deg) scaleY(' + (1 - Math.max(-TIP, Math.min(TIP, tip)) / TIP * .12).toFixed(3) + ')';
+    ph.style.transform = 'rotate(' + (Math.max(-T.ROLL, Math.min(T.ROLL, roll)) * 1.2).toFixed(1) + 'deg) scaleY(' + (1 - Math.max(-T.TIP, Math.min(T.TIP, tip)) / T.TIP * .12).toFixed(3) + ')';
     const s = stage.state();
     if (locked) { out.textContent = 'Locked · tilting does nothing'; return; }
     if (!seen) { out.textContent = 'Watching'; return; }   /* scrolled away: tilting does nothing */
-    const a = clutch(TA, tip, rTip, TIP, s.at, t, dt), jf = clutch(RA, roll, rRoll, ROLL, stage.toF(s.jit), t, dt);   /* as on the desktop: up and down the print, across the jitter */
+    const a = clutch(TA, tip, rTip, T.TIP, s.at, t, dt), jf = clutch(RA, roll, rRoll, T.ROLL, stage.toF(s.jit), t, dt);   /* as on the desktop: up and down the print, across the jitter */
     out.textContent = (RA.on || TA.on ? 'Steering' : 'Watching') + ' · roll ' + roll.toFixed(0) + '° · tip ' + tip.toFixed(0) + '°' + (gyro ? ' · gyro' : '');
     if (a === null && jf === null) return;   /* watching: the print carries on by itself */
     /* the jitter in 200 steps, re-muddled as often as the phone keeps up: never sooner than one and a half times the
        last muddle took, so the print's own motion always gets frames */
     let j = s.jit;
-    if (jf !== null) { const jq = stage.toJ(Math.round(jf * 200) / 200); if (Math.abs(stage.toF(jq) - stage.toF(s.jit)) > 1 / 2000 && t - mud > Math.max(16, s.muddleMs * 1.5)) { j = jq; mud = t; } }
-    stage.drive(a === null ? s.at : a, j, true);
+    if (jf !== null) { const jq = stage.toJ(Math.round(jf * T.JSTEPS) / T.JSTEPS); if (Math.abs(stage.toF(jq) - stage.toF(s.jit)) > 1 / 2000 && t - mud > Math.max(16, s.muddleMs * 1.5)) { j = jq; mud = t; } }
+    const d0 = performance.now(); stage.drive(a === null ? s.at : a, j, true); driveMs += (performance.now() - d0 - driveMs) * .2;
   }
   requestAnimationFrame(tick);
   if (typeof DeviceOrientationEvent === 'undefined') out.textContent = 'No tilt sensors here: the print carries on by itself.';
@@ -1027,6 +1039,35 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   } else {
     listen();
     setTimeout(() => { if (!got) out.textContent = 'No tilt readings: the print carries on by itself.'; }, 2500);
+  }
+  /* the tuning panel (yardenamir.com/?tune): live readings and the settings as sliders, for a session on a real phone.
+     "Copy settings" puts the current values on the clipboard as an address, to send back */
+  if (TUNE) {
+    const SL = [['ENGAGE_DEG', 'Take hold after (°)', 2, 15, .5], ['ENGAGE_MS', 'Held for (ms)', 0, 800, 50], ['HOLD_DEG', 'Ignore wobbles under (°)', 0, 3, .1],
+                ['DRIFT', 'Rest follows the hand (/s)', 0, 2, .1], ['RELEASE_MS', 'Let go after still (ms)', 300, 3000, 100], ['RELEASE_SPEED', 'Still means under (°/s)', 1, 15, .5],
+                ['SMOOTH', 'Smoothing (lower is smoother)', .1, 2, .05], ['TIP', 'Tip for the whole print (° each way)', 5, 40, 1], ['ROLL', 'Roll for the whole jitter (° each way)', 5, 40, 1], ['JSTEPS', 'Jitter steps', 20, 400, 20]];
+    const p = document.createElement('div'); p.className = 'tune';
+    p.innerHTML = '<div class="tune-head"><span class="tape">Tuning</span><button type="button" class="tune-min">Hide</button></div><pre class="tune-ro"></pre>'
+      + SL.map(([k, l, a, z, st]) => '<label><span>' + l + ' <b data-v="' + k + '"></b></span><input type="range" data-k="' + k + '" min="' + a + '" max="' + z + '" step="' + st + '" value="' + T[k] + '"></label>').join('')
+      + '<div class="tune-foot"><button type="button" class="tune-copy">Copy settings</button><span class="tune-msg"></span></div>';
+    document.body.appendChild(p);
+    const show = () => p.querySelectorAll('[data-v]').forEach((e) => { e.textContent = T[e.dataset.v]; });
+    show();
+    p.addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; T[k] = +e.target.value; if (k === 'SMOOTH') { fb = euro(T.SMOOTH, .02, 1); fg = euro(T.SMOOTH, .02, 1); } show(); });
+    p.querySelector('.tune-min').addEventListener('click', (e) => { p.classList.toggle('min'); e.target.textContent = p.classList.contains('min') ? 'Show' : 'Hide'; });
+    p.querySelector('.tune-copy').addEventListener('click', () => {
+      const url = location.origin + '/?tune&' + Object.keys(T).map((k) => k.toLowerCase() + '=' + T[k]).join('&');
+      const msg = p.querySelector('.tune-msg');
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { msg.textContent = 'Copied'; }, () => { msg.textContent = url; });
+    });
+    const ro = p.querySelector('.tune-ro'); let last = performance.now(), e0 = 0, f0 = 0;
+    setInterval(() => {
+      const now = performance.now(), sec = (now - last) / 1000, s = stage.state ? stage.state() : {};
+      ro.textContent = 'sensor ' + Math.round((nEv - e0) / sec) + '/s   frames ' + Math.round((nFr - f0) / sec) + '/s   gyro ' + (gyro ? 'yes' : 'no') + '\n'
+        + 'muddle ' + Math.round(s.muddleMs || 0) + 'ms   draw ' + driveMs.toFixed(1) + 'ms   screen ×' + (devicePixelRatio || 1) + '\n'
+        + 'tip ' + (b0 - sb).toFixed(1) + '°  ' + (TA.on ? 'STEERING' : 'watching') + '   roll ' + sg.toFixed(1) + '°  ' + (RA.on ? 'STEERING' : 'watching');
+      last = now; e0 = nEv; f0 = nFr;
+    }, 500);
   }
 }
 
