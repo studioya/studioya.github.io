@@ -334,7 +334,9 @@ html, body { background: #FFFFFF; }
   .tune.min { max-height: none; } .tune.min label, .tune.min .tune-foot { display: none; }
   .tune-head, .tune-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .tune button { font: 500 12px/1 var(--mono); min-height: 36px; padding: 0 12px; border: 1px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0; }
-  .tune-ro { margin: 8px 0; font: 400 12px/1.4 var(--mono); white-space: pre-wrap; }
+  .tune-ro { margin: 8px 0 6px; font: 400 11px/1.35 var(--mono); white-space: pre; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .tune-cv { display: block; width: 100%; height: 170px; }
+  .tune-head { gap: 6px; } .tune-head .tape { margin-right: auto; }
   .tune label { display: block; margin: 8px 0; } .tune label span { display: block; } .tune input { width: 100%; accent-color: #262422; }
   .tune-msg { word-break: break-all; }
   .tiltask:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -942,11 +944,12 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     };
   }
   let fb = euro(T.SMOOTH, .02, 1), fg = euro(T.SMOOTH, .02, 1);   /* smoothed harder than before: walking shakes the hand */
+  let rawB = 0, rawG = 0;
   let b0 = null, sb = 0, sg = 0, got = 0, listening = false, gyro = 0, rTip = 0, rRoll = 0;
   function onTilt(e) {
     if (e.beta == null || e.gamma == null) return;
     const t = performance.now();
-    sb = fb(e.beta, t); sg = fg(e.gamma, t);
+    rawB = e.beta; rawG = e.gamma; sb = fb(e.beta, t); sg = fg(e.gamma, t);
     if (!got++) b0 = sb;
     nEv++;
   }
@@ -1060,14 +1063,58 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
       const msg = p.querySelector('.tune-msg');
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { msg.textContent = 'Copied'; }, () => { msg.textContent = url; });
     });
-    const ro = p.querySelector('.tune-ro'); let last = performance.now(), e0 = 0, f0 = 0;
-    setInterval(() => {
-      const now = performance.now(), sec = (now - last) / 1000, s = stage.state ? stage.state() : {};
-      ro.textContent = 'sensor ' + Math.round((nEv - e0) / sec) + '/s   frames ' + Math.round((nFr - f0) / sec) + '/s   gyro ' + (gyro ? 'yes' : 'no') + '\n'
-        + 'muddle ' + Math.round(s.muddleMs || 0) + 'ms   draw ' + driveMs.toFixed(1) + 'ms   screen ×' + (devicePixelRatio || 1) + '\n'
-        + 'tip ' + (b0 - sb).toFixed(1) + '°  ' + (TA.on ? 'STEERING' : 'watching') + '   roll ' + sg.toFixed(1) + '°  ' + (RA.on ? 'STEERING' : 'watching');
-      last = now; e0 = nEv; f0 = nFr;
-    }, 500);
+    /* for a screen recording: every frame, a line of numbers and a chart of the last six seconds. Top lane, the tip:
+       raw reading (grey), smoothed (ink), the print's position (red, bottom to top = start to done). Middle lane, the
+       roll and the jitter, the same way. Shading: yellow while that tilt steers, grey while it is about to. Bottom lane:
+       each frame's time (red over 34ms) and a tick for each frame a sensor reading arrived in */
+    p.classList.add('min'); p.querySelector('.tune-min').textContent = 'Show';
+    p.insertAdjacentHTML('beforeend', '');
+    const cv = document.createElement('canvas'); cv.className = 'tune-cv'; p.querySelector('.tune-ro').after(cv);
+    const ro = p.querySelector('.tune-ro'), g = cv.getContext('2d'), LOG = [], WIN = 6000, T0 = performance.now();
+    let lastF = 0, lastEv = 0, secEv = [], secFr = [];
+    const st = (A) => A.on ? 'S' : A.pend ? 'P' : 'W';
+    function rec(now) {
+      requestAnimationFrame(rec);
+      const dt = lastF ? now - lastF : 16; lastF = now;
+      const ev = nEv - lastEv; lastEv = nEv;
+      const s = stage.state ? stage.state() : { at: 0, jit: 0, MAXJ: .01, muddleMs: 0 };
+      const row = { t: now, dt, ev, rt: b0 === null ? 0 : b0 - rawB, ft: b0 === null ? 0 : b0 - sb, rr: rawG, fr: sg, ts: st(TA), rs: st(RA), at: s.at, jf: stage.toF ? stage.toF(s.jit) : 0, jit: s.jit, dr: driveMs, mu: s.muddleMs || 0, rest: [TA.rest, RA.rest] };
+      LOG.push(row); while (LOG.length && LOG[0].t < now - 20000) LOG.shift();
+      secEv.push([now, ev]); secFr.push(now); while (secFr[0] < now - 1000) secFr.shift(); while (secEv[0][0] < now - 1000) secEv.shift();
+      let worst = 0; for (let k = LOG.length - 1; k >= 0 && LOG[k].t > now - 1000; k--) worst = Math.max(worst, LOG[k].dt);
+      ro.textContent = 't ' + ((now - T0) / 1000).toFixed(2) + 's  fps ' + secFr.length + '  worst ' + Math.round(worst) + 'ms  sensor ' + secEv.reduce((a, x) => a + x[1], 0) + '/s  gyro ' + (gyro ? 'y' : 'n') + '\n'
+        + 'TIP  raw' + row.rt.toFixed(1).padStart(6) + ' smooth' + row.ft.toFixed(1).padStart(6) + ' rest ' + (TA.rest == null ? '  –' : (TA.rest).toFixed(1)) + '  ' + row.ts + ' print ' + (row.at * 100).toFixed(1) + '%\n'
+        + 'ROLL raw' + row.rr.toFixed(1).padStart(6) + ' smooth' + row.fr.toFixed(1).padStart(6) + ' rest ' + (RA.rest == null ? '  –' : (RA.rest).toFixed(1)) + '  ' + row.rs + ' jit ' + (row.jit * 100).toFixed(2) + '%\n'
+        + 'draw ' + driveMs.toFixed(1) + 'ms  muddle ' + Math.round(row.mu) + 'ms  screen ×' + (devicePixelRatio || 1) + (locked ? '  LOCKED' : '') + (seen ? '' : '  OFF-SCREEN');
+      /* the chart */
+      const W = cv.clientWidth, H = 170, d = Math.min(2, devicePixelRatio || 1);
+      if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = H * d; }
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      const X = (t) => W - (now - t) / WIN * W, lanes = [[0, 64, 'rt', 'ft', 'ts', 'at', 'TIP / PRINT'], [70, 64, 'rr', 'fr', 'rs', 'jf', 'ROLL / JITTER']];
+      for (const [y0, h, raw, sm, sk, val, label] of lanes) {
+        g.fillStyle = '#ffffff'; g.fillRect(0, y0, W, h);
+        for (const r of LOG) { if (r.t < now - WIN) continue; if (r[sk] !== 'W') { g.fillStyle = r[sk] === 'S' ? 'rgba(242,194,0,.35)' : 'rgba(38,36,34,.10)'; g.fillRect(X(r.t) - 2, y0, 4, h); } }
+        g.strokeStyle = 'rgba(38,36,34,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y0 + h / 2); g.lineTo(W, y0 + h / 2); g.stroke();
+        const Ya = (v) => y0 + h / 2 - Math.max(-1, Math.min(1, v / 20)) * h / 2, Yv = (v) => y0 + h - v * h;
+        for (const [key, col, lw, Y] of [[raw, 'rgba(38,36,34,.35)', 1, Ya], [sm, '#262422', 1.6, Ya], [val, '#E5322B', 1.6, Yv]]) {
+          g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); let on = false;
+          for (const r of LOG) { if (r.t < now - WIN) continue; const x = X(r.t), y = Y(r[key]); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; }
+          g.stroke();
+        }
+        g.fillStyle = '#262422'; g.font = '500 10px IBM Plex Mono, monospace'; g.fillText(label + '  ±20°', 4, y0 + 11);
+        g.strokeStyle = '#262422'; g.strokeRect(.5, y0 + .5, W - 1, h - 1);
+      }
+      const y2 = 140;
+      for (const r of LOG) { if (r.t < now - WIN) continue; const x = X(r.t), hh = Math.min(26, r.dt / 100 * 26); g.fillStyle = r.dt > 34 ? '#E5322B' : '#262422'; g.fillRect(x - 1, y2 + 28 - hh, 2, hh); if (r.ev) { g.fillStyle = '#5F5A52'; g.fillRect(x - .5, y2, 1, 3); } }
+      g.fillStyle = '#262422'; g.fillText('FRAME TIME (0–100ms) · SENSOR TICKS', 4, y2 + 12);
+    }
+    requestAnimationFrame(rec);
+    /* the last twenty seconds as numbers, for pasting into a message */
+    const lb = document.createElement('button'); lb.type = 'button'; lb.textContent = 'Copy log'; p.querySelector('.tune-head').appendChild(lb);
+    lb.addEventListener('click', () => {
+      const txt = 't,dt,ev,rawtip,tip,rawroll,roll,tipstate,rollstate,print,jitter,draw\n' + LOG.map((r) => [Math.round(r.t - T0), Math.round(r.dt), r.ev, r.rt.toFixed(1), r.ft.toFixed(1), r.rr.toFixed(1), r.fr.toFixed(1), r.ts, r.rs, r.at.toFixed(3), (r.jit * 100).toFixed(3), r.dr.toFixed(1)].join(',')).join('\n');
+      const msg = p.querySelector('.tune-msg'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { lb.textContent = 'Copied'; setTimeout(() => { lb.textContent = 'Copy log'; }, 1500); }, () => { msg.textContent = 'Could not copy'; });
+    });
   }
 }
 
