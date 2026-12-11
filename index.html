@@ -299,6 +299,37 @@ html, body { background: #FFFFFF; }
 .btn.whatis { pointer-events: auto; min-height: 36px; padding: 0 14px; font: 500 13px/1 var(--mono); background: #FFFFFF; color: var(--ink); cursor: pointer; }
 @media (hover: hover) { .btn.whatis:hover { background: var(--ink); color: var(--on-ink); } }
 @media (max-width: 900px) { .band { height: auto; min-height: 640px; cursor: default; } .band-in { align-items: flex-end; padding-bottom: 60px; } .gcode { display: none; } }
+
+/* the phone's controls: hidden on the desktop */
+.tiltbar, .bandfoot .lock { display: none; }
+/* the lock: a secondary button, ink outline; pressed, it fills with ink. 44px tall, for a thumb */
+.lock { flex: none; pointer-events: auto; align-items: center; gap: 8px; min-height: 44px; min-width: 104px; justify-content: center; padding: 0 14px; font: 500 13px/1 var(--mono); color: var(--ink); background: #ffffff; border: 1px solid var(--ink); border-radius: 0; cursor: pointer; }
+.lock[aria-pressed="true"] { background: var(--ink); color: #ffffff; }
+.lock:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lock .shackle { transition: transform .15s; }
+.lock[aria-pressed="false"] .shackle { transform: translate(3px, -1px); }
+.tilt-icon { flex: none; color: var(--ink); transition: opacity .2s; }
+.tilt-icon .ph { transform-box: view-box; transform-origin: 32px 30px; }
+.locked .tilt-icon { opacity: .35; }
+/* PHONES (700px and narrower): the same page, stacked. The intro is plain text under the header; below it the machine
+   in its own frame: the tilt strip, the print with the print gauge up its right edge, the jitter gauge under it, then
+   the readout, the lock, and the way into the project. A finger scrolls the page; tilting the phone steers */
+@media (max-width: 700px) {
+  .band { display: flex; flex-direction: column; height: auto; min-height: 0; margin-bottom: 40px; cursor: default; overflow: hidden; }
+  .band-in { order: 0; position: static; display: block; padding-top: 8px; padding-bottom: 0; pointer-events: auto; }
+  .intro { max-width: none; width: auto !important; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  .tiltbar { order: 1; display: flex; gap: 12px; align-items: center; margin: 36px 16px 0; padding: 10px 0; border-top: 1px solid var(--ink); }
+  .tiltbar .tilt-icon { width: 48px; height: 48px; }
+  .tiltbar p { margin: 0; font-size: 15px; line-height: 1.35; }
+  .tiltbar .sensor { margin-top: 3px; font: 400 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stage { order: 2; position: relative; inset: auto; height: min(46svh, 92vw); min-height: 300px; }
+  .gauge { right: 10px; }
+  .hgauge { order: 3; position: relative; left: auto; right: auto; bottom: auto; margin: 6px 16px 0; }
+  .bandfoot { order: 4; position: static; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 0; }
+  .bandfoot .ro { flex: 1 1 100%; font-size: 11px; padding: 0; background: none; }
+  .bandfoot .lock { display: inline-flex; }
+  .bandfoot .tagline { display: none; }
+}
 </style>
 </head>
 <body>
@@ -306,7 +337,7 @@ html, body { background: #FFFFFF; }
 <div id="app">
 <header class="wrap top"><a class="brand" href="/"><svg width="34" height="34" viewBox="0 0 53.20 53.20" role="img" aria-label="Yarden Amir test-plate mark" style="display:block"><defs><pattern id="cvp0" patternUnits="userSpaceOnUse" width="0.988" height="0.988" patternTransform="rotate(45)"><rect width="0.988" height="0.532" fill="currentColor"></rect></pattern><pattern id="cvp1" patternUnits="userSpaceOnUse" width="1.406" height="1.406" patternTransform="rotate(45)"><rect width="1.406" height="0.532" fill="currentColor"></rect></pattern><pattern id="cvp2" patternUnits="userSpaceOnUse" width="1.976" height="1.976" patternTransform="rotate(45)"><rect width="1.976" height="0.532" fill="currentColor"></rect></pattern></defs><circle cx="7.60" cy="7.60" r="7.60" fill="url(#cvp0)" opacity="0.55"></circle><circle cx="7.60" cy="7.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="26.60" cy="7.60" r="7.60" fill="url(#cvp1)" opacity="0.55"></circle><circle cx="26.60" cy="7.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="45.60" cy="7.60" r="7.60" fill="url(#cvp2)" opacity="0.55"></circle><circle cx="45.60" cy="7.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="7.60" cy="26.60" r="7.60" fill="url(#cvp0)" opacity="0.8"></circle><circle cx="7.60" cy="26.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="26.60" cy="26.60" r="7.60" fill="url(#cvp1)" opacity="0.8"></circle><circle cx="26.60" cy="26.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="45.60" cy="26.60" r="7.60" fill="url(#cvp2)" opacity="0.8"></circle><circle cx="45.60" cy="26.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="7.60" cy="45.60" r="7.60" fill="url(#cvp0)" opacity="1"></circle><circle cx="7.60" cy="45.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="26.60" cy="45.60" r="7.60" fill="url(#cvp1)" opacity="1"></circle><circle cx="26.60" cy="45.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle><circle cx="45.60" cy="45.60" r="7.60" fill="url(#cvp2)" opacity="1"></circle><circle cx="45.60" cy="45.60" r="7.60" fill="none" stroke="currentColor" stroke-width="0.380" stroke-opacity=".6"></circle></svg><span>Yarden Amir</span></a><nav class="nav" aria-label="Main"><a href="/work/">Work</a><a href="/research/">Research</a><a href="/teaching/">Teaching</a><a href="/about/">About</a><a href="/documents/">Documents</a><a href="/cv/">CV</a><div class="cmenu"><button type="button" class="contact" aria-expanded="false" aria-controls="cmenu-list">Contact<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg></button><ul class="menu" id="cmenu-list" hidden><li><a href="mailto:studio@yardenamir.com">Email</a></li><li><a href="https://wa.me/972524251299" rel="noopener">WhatsApp</a></li><li><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">Instagram</a></li></ul></div></nav></header>
 <main>
-<section class="band" aria-label="The G-code muddler. Up and down the band, the mouse moves along the print; across, it sets the jitter."><figure class="stage" tabindex="0" data-nozzle="0.4" data-look="line" data-switch="0" data-scale="lin" data-decades="2" data-src="bowl.txt?v=be784541c5" aria-label="The bowl's G-code, muddled and printed. Move the mouse up or down to move along the print and across to set the jitter, or use the arrow keys."><canvas class="c2" aria-hidden="true"></canvas><canvas class="c0" aria-hidden="true"></canvas><canvas class="c1" aria-hidden="true"></canvas></figure><div class="wrap band-in"><div class="intro"><p class="roles"><span>Designer&nbsp;·</span> <span>Making &amp; Fabrication Instructor&nbsp;·</span> <span>Craft Researcher</span></p><h1 class="display">I design and make handmade objects in a digital&nbsp;way.</h1><p class="lead profile">Working in a hybrid space of traditional, industrial, and modern technologies, I observe and research workshop culture, and instruct others in both old and&nbsp;new&nbsp;practices.</p><div class="btns"><a class="btn primary" href="#selected">See selected work</a><a class="btn" href="/cv/">Read the CV</a></div><p class="status"><i aria-hidden="true"></i>Open to work · Tel&nbsp;Aviv</p></div></div><div class="gauge" aria-hidden="true"><span class="cap">Print</span><div class="rule"><i class="mk"></i><span>Done</span><span>Halfway</span><span>Start</span></div><output>100%</output></div><div class="hgauge" aria-hidden="true"><span class="cap">Jitter</span><div class="rule"><i class="mk"></i><span>0%</span><span>0.5%</span><span>1%</span></div><output>0.50%</output></div><div class="bandfoot"><span class="ro">READY</span><span class="what"><span class="tagline"><b>G-code muddler</b> (3D print)</span><a class="btn whatis" href="/work/g-code-muddler/">What is this? →</a></span></div></section><div class="wrap"><section class="section"><span class="tape">01 What I do</span><ul class="doors"><li><a href="/research/"><div class="ph"><img style="object-fit:contain;background:#fff" src="/img/crop/matrix-3x3.jpg" alt="Research" loading="lazy" decoding="async"></div><h3>Research</h3><p>The Craft of Crafting: what makes a digital piece crafted, and a laser that glazes&nbsp;clay.</p></a></li><li><a href="/work/"><div class="ph"><img style="object-position:50% 90%" src="/img/site/F1449674439073329986522645989334.jpg" width="977" height="1458" alt="Making" loading="lazy" decoding="async"></div><h3>Making</h3><p>Furniture, objects, spaces, and code, made for clients, shows,&nbsp;and&nbsp;myself.</p></a></li><li><a href="/teaching/"><div class="ph"><img style="object-position:50% 50%" src="/img/site/B1522832785249822702999753918422.jpg" width="1920" height="1200" alt="Teaching" loading="lazy" decoding="async"></div><h3>Teaching</h3><p>Workshops and courses, from the digital file to&nbsp;the&nbsp;machine.</p></a></li></ul></section><section class="section" id="selected"><div class="section-head"><div><span class="tape r">02 Selected work</span><h2>Six projects</h2></div><a href="/work/" style="font:500 14px/1 var(--mono)">All work</a></div><ul class="cards three"><li class="card" data-strand="research" data-tags="clay" data-methods="laser ai"><a href="/work/laser-glazed-tiles/"><div class="ph"><img src="/img/site/Z1449692872738662147814189893590.jpg" width="1920" height="1440" alt="Laser-glazed tiles" loading="lazy" decoding="async"></div><h3>Laser-glazed&nbsp;tiles</h3><p class="caption cap">(2023; ceramic tiles, laser glazing)</p></a></li>
+<section class="band" aria-label="The G-code muddler. Up and down the band, the mouse moves along the print; across, it sets the jitter."><figure class="stage" tabindex="0" data-nozzle="0.4" data-look="line" data-switch="0" data-scale="lin" data-decades="2" data-src="bowl.txt?v=be784541c5" aria-label="The bowl's G-code, muddled and printed. Move the mouse up or down to move along the print and across to set the jitter, or use the arrow keys."><canvas class="c2" aria-hidden="true"></canvas><canvas class="c0" aria-hidden="true"></canvas><canvas class="c1" aria-hidden="true"></canvas></figure><div class="wrap band-in"><div class="intro"><p class="roles"><span>Designer&nbsp;·</span> <span>Making &amp; Fabrication Instructor&nbsp;·</span> <span>Craft Researcher</span></p><h1 class="display">I design and make handmade objects in a digital&nbsp;way.</h1><p class="lead profile">Working in a hybrid space of traditional, industrial, and modern technologies, I observe and research workshop culture, and instruct others in both old and&nbsp;new&nbsp;practices.</p><div class="btns"><a class="btn primary" href="#selected">See selected work</a><a class="btn" href="/cv/">Read the CV</a></div><p class="status"><i aria-hidden="true"></i>Open to work · Tel&nbsp;Aviv</p></div></div><div class="tiltbar"><svg class="tilt-icon" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><g class="ph"><rect x="23" y="14" width="18" height="32" /><path d="M29 18h6" /><path d="M30 42h4" /></g><path d="M14 50 Q32 60 50 50" /><path d="M14 50l1-6M14 50l6 1" /><path d="M50 50l-1-6M50 50l-6 1" /><path d="M54 14v18" /><path d="M50 18l4-4 4 4" /><path d="M50 28l4 4 4-4" /></svg><div class="txt"><p class="how">Tip the phone for the print, roll it for the jitter.</p><p class="sensor" aria-live="polite">Looking for the tilt sensors…</p></div></div><div class="gauge" aria-hidden="true"><span class="cap">Print</span><div class="rule"><i class="mk"></i><span>Done</span><span>Halfway</span><span>Start</span></div><output>100%</output></div><div class="hgauge" aria-hidden="true"><span class="cap">Jitter</span><div class="rule"><i class="mk"></i><span>0%</span><span>0.5%</span><span>1%</span></div><output>0.50%</output></div><div class="bandfoot"><span class="ro">READY</span><button type="button" class="lock" aria-pressed="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><rect x="4" y="9" width="12" height="9" /><path class="shackle" d="M7 9V6a3 3 0 0 1 6 0v3" /></svg><span>Lock</span></button><span class="what"><span class="tagline"><b>G-code muddler</b> (3D print)</span><a class="btn whatis" href="/work/g-code-muddler/">What is this? →</a></span></div></section><div class="wrap"><section class="section"><span class="tape">01 What I do</span><ul class="doors"><li><a href="/research/"><div class="ph"><img style="object-fit:contain;background:#fff" src="/img/crop/matrix-3x3.jpg" alt="Research" loading="lazy" decoding="async"></div><h3>Research</h3><p>The Craft of Crafting: what makes a digital piece crafted, and a laser that glazes&nbsp;clay.</p></a></li><li><a href="/work/"><div class="ph"><img style="object-position:50% 90%" src="/img/site/F1449674439073329986522645989334.jpg" width="977" height="1458" alt="Making" loading="lazy" decoding="async"></div><h3>Making</h3><p>Furniture, objects, spaces, and code, made for clients, shows,&nbsp;and&nbsp;myself.</p></a></li><li><a href="/teaching/"><div class="ph"><img style="object-position:50% 50%" src="/img/site/B1522832785249822702999753918422.jpg" width="1920" height="1200" alt="Teaching" loading="lazy" decoding="async"></div><h3>Teaching</h3><p>Workshops and courses, from the digital file to&nbsp;the&nbsp;machine.</p></a></li></ul></section><section class="section" id="selected"><div class="section-head"><div><span class="tape r">02 Selected work</span><h2>Six projects</h2></div><a href="/work/" style="font:500 14px/1 var(--mono)">All work</a></div><ul class="cards three"><li class="card" data-strand="research" data-tags="clay" data-methods="laser ai"><a href="/work/laser-glazed-tiles/"><div class="ph"><img src="/img/site/Z1449692872738662147814189893590.jpg" width="1920" height="1440" alt="Laser-glazed tiles" loading="lazy" decoding="async"></div><h3>Laser-glazed&nbsp;tiles</h3><p class="caption cap">(2023; ceramic tiles, laser glazing)</p></a></li>
 <li class="card" data-strand="research" data-tags="wood" data-methods="cnc video"><a href="/work/what-makes-you-think-this-shit-is-easy/"><div class="ph"><img src="/img/site/G1475195462128068369897253439446.jpg" width="1440" height="1080" alt="What makes you think this shit is easy" loading="lazy" decoding="async"></div><h3>What makes you think this shit&nbsp;is&nbsp;easy</h3><p class="caption cap">(plywood, CNC)</p></a></li>
 <li class="card" data-strand="code" data-tags="plastic" data-methods="3d-printing parametric"><a href="/work/g-code-muddler/"><div class="ph"><img src="/img/crop/muddler-frame.jpg" alt="G-code muddler" loading="lazy" decoding="async"></div><h3>G-code&nbsp;muddler</h3><p class="caption cap">(3D print, G-code programming, 3D printing)</p></a></li>
 <li class="card" data-strand="code" data-tags="wood digital" data-methods=""><a href="/aumbry-2.0/"><div class="ph"><img src="/img/crop/aumbry-card.jpg" alt="Aumbry 2.0" loading="lazy" decoding="async"></div><h3>Aumbry&nbsp;2.0</h3><p class="caption cap">(2025; three-ply oak &amp; anodised aluminium T-tracks)</p></a></li>
@@ -331,7 +362,7 @@ html, body { background: #FFFFFF; }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const UP = '#1F4FA0', DOWN = '#B4593A', INK = '38,36,34';
   /* the nozzle comes from the page (data-nozzle): 0.4 for his Cura file, 0.8 for the re-slice */
-  const MOBILE = stage.dataset.mobile === '1';
+  const MOBILE = stage.dataset.mobile === '1' || matchMedia('(max-width: 700px)').matches;   /* the test page, or a phone */
   const NOZZLE = +(stage.dataset.nozzle || .8), EXW = NOZZLE * 1.1, MAXJ = .01, XY_MM = 3;
   /* the jitter scale: linear (the gauge's height is the jitter), or log over data-decades decades: with 2, the gauge's
      lower half runs 0.01% to 0.1% and its upper half 0.1% to 1%, with 0% snapped at the bottom */
@@ -519,7 +550,8 @@ html, body { background: #FFFFFF; }
     hatch = null;
     /* as large as the band allows, across the whole width; the intro panel sits over it */
     const wide = 2 * (R + XY_MM), tall = ZMAX + 2 * (R + XY_MM) * SQ, narrow = W < 900 && !MOBILE;
-    sc = Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
+    /* on the phone the bowl keeps clear of the print gauge along the right edge */
+    sc = Math.min((MOBILE ? W - 84 : W * .97) / wide, H * (narrow ? .6 : .95) / tall); cx = MOBILE ? (W - 64) / 2 : W / 2;
     base = (narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
   }
   const P = (x, y, z) => [cx + x * sc, base - z * sc + y * sc * SQ];
@@ -733,9 +765,9 @@ html, body { background: #FFFFFF; }
   function gauge(j) { hout.textContent = pct(j); hmark.style.left = toF(j) * 100 + '%'; }
   /* the jitter gauge starts level with the top of the intro panel, and ends level with its bottom */
   function placeGauge() {
-    if (MOBILE) {   /* on the phone: from under the panel to just above the print gauge */
-      const b = band.getBoundingClientRect(), p = intro.getBoundingClientRect(), hg = hmark.closest('.hgauge').getBoundingClientRect(), gg = mark.closest('.gauge');
-      gg.style.top = (p.bottom - b.top + 20) + 'px'; gg.style.bottom = (b.bottom - hg.top + 28) + 'px'; return;
+    if (MOBILE) {   /* on the phone: the height of the picture, a little inside it */
+      const b = band.getBoundingClientRect(), p = stage.getBoundingClientRect(), gg = mark.closest('.gauge');
+      gg.style.top = (p.top - b.top + 8) + 'px'; gg.style.bottom = (b.bottom - p.bottom + 8) + 'px'; return;
     }
     const b = band.getBoundingClientRect(), p = intro.getBoundingClientRect(), gg = mark.closest('.gauge');
     gg.style.top = (p.top - b.top) + 'px'; gg.style.bottom = (b.bottom - p.bottom) + 'px';
@@ -765,7 +797,7 @@ html, body { background: #FFFFFF; }
   let pend = 0, settle = 0, rough = false;
   function follow(e) {
     still = performance.now() + IDLE;
-    if (MOBILE && e.target.closest('.intro')) return;   /* on the phone, taps on the panel are for its button */
+    if (MOBILE && e.pointerType !== 'mouse') return;   /* on the phone a finger scrolls the page; the tilt steers */
     if (!layers) return;   /* over the buttons too: the gauges follow the mouse everywhere in the band, and a click still goes to the button */
     const r = mark.parentElement.getBoundingClientRect(), h = hmark.parentElement.getBoundingClientRect();
     let f = (e.clientX - h.left) / h.width; f = f < .04 ? 0 : f > .96 ? 1 : (f - .04) / .92;   /* the jitter gauge's ends snap to exactly 0% and 1% */
@@ -848,6 +880,125 @@ html, body { background: #FFFFFF; }
     let lo = a, hi = NP - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (QT[m] <= T) lo = m; else hi = m; }   /* the move that time falls in */
     const len = QT[lo + 1] - QT[lo], nq = T >= QT[NP - 1] ? NP - 1 : lo + (len > 0 ? (T - QT[lo]) / len : 1);
     at = Math.min(1, nq / (NP - 1)); hgauge(at); go();
+  }
+}
+
+if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-width: 700px)').matches) { /* tilt, on phones. Like the mouse on the desktop: the phone's roll is the print's position, from start (leaning
+     left) to done (leaning right), and tipping its top away from you raises the jitter, towards you lowers it, from
+     how it was held when the page opened. The whole range sits within angles the screen stays easy to read at: 20
+     degrees of roll either way, 15 of tip. Readings are smoothed; while the phone is held still the print carries
+     on slowly by itself, as on the desktop. iPhones only give the sensors after a tap, so there the first tap anywhere
+     asks */
+  const stage = document.querySelector('.stage'), out = document.querySelector('.sensor'), ph = document.querySelector('.tilt-icon .ph');
+  /* Steering with a clutch, each tilt on its own. Watching: small movements are ignored, so the print can be watched
+     while it carries on by itself. A tilt takes hold when the phone turns on purpose: faster than ENGAGE_SPEED degrees
+     a second, or more than ENGAGE_DEG from where it came to rest. While held it follows every movement, pauses
+     included; it only lets go, and sticks again, once the phone has been steady (slower than RELEASE_SPEED) for two
+     seconds. While held, it steers relative to where it took hold, so nothing jumps: ROLL
+     degrees each way cover the whole print, TIP the whole jitter. The turning speed comes from the gyroscope
+     (devicemotion's rotation rate) where the phone gives it, else from the change in the filtered angle */
+  const ROLL = 20, TIP = 15, ENGAGE_SPEED = 18, ENGAGE_DEG = 3, RELEASE_SPEED = 6, RELEASE_MS = 2000;
+  /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
+     held nearly still is smoothed hard (no shimmer) and a quick tilt comes through with little lag */
+  function euro(minCut, beta, dCut) {
+    let x = null, dx = 0, last = 0;
+    const al = (c, dt) => 1 / (1 + 1 / (2 * Math.PI * c * dt));
+    return (v, t) => {
+      if (x === null) { x = v; last = t; return x; }
+      const dt = Math.max(1e-3, (t - last) / 1000); last = t;
+      dx += al(dCut, dt) * ((v - x) / dt - dx);
+      x += al(minCut + beta * Math.abs(dx), dt) * (v - x);
+      return x;
+    };
+  }
+  const fb = euro(.8, .04, 1), fg = euro(.8, .04, 1);
+  let b0 = null, sb = 0, sg = 0, got = 0, listening = false, gyro = 0, rTip = 0, rRoll = 0;
+  function onTilt(e) {
+    if (e.beta == null || e.gamma == null) return;
+    const t = performance.now();
+    sb = fb(e.beta, t); sg = fg(e.gamma, t);
+    if (!got++) b0 = sb;
+  }
+  function onMotion(e) {   /* the gyroscope: degrees a second about the phone's x axis (tip) and y axis (roll), lightly averaged */
+    const r = e.rotationRate; if (!r || r.beta == null || r.gamma == null) return;
+    gyro++; rTip += (Math.abs(r.beta) - rTip) * .3; rRoll += (Math.abs(r.gamma) - rRoll) * .3;
+  }
+  function listen() { if (!listening) { listening = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); } }
+  const axis = () => ({ on: false, ref: 0, base: 0, quiet: 0, rest: null, last: null, spd: 0 });
+  const RA = axis(), TA = axis();
+  /* one tilt's clutch: returns its new value (0–1), or null while it is not steering */
+  function clutch(A, ang, gspd, range, cur, t, dt) {
+    if (A.rest === null) { A.rest = ang; A.last = ang; }
+    const fspd = dt > 0 ? Math.abs(ang - A.last) / dt : 0; A.last = ang;
+    A.spd += ((gyro ? gspd : fspd) - A.spd) * (gyro ? 1 : .3);
+    if (!A.on) {
+      if (A.spd > ENGAGE_SPEED || Math.abs(ang - A.rest) > ENGAGE_DEG) { A.on = true; A.ref = ang; A.base = cur; A.quiet = t; }
+      else return null;
+    } else if (A.spd < RELEASE_SPEED) { if (t - A.quiet > RELEASE_MS) { A.on = false; A.rest = ang; return null; } }
+    else A.quiet = t;
+    let v = A.base + (ang - A.ref) / (2 * range);
+    if (v < 0 || v > 1) { v = Math.max(0, Math.min(1, v)); A.base = v; A.ref = ang; }   /* at an end: turning back moves at once */
+    return v;
+  }
+  /* the lock: tilting does nothing while it is on, and the print carries on by itself. Unlocked, both tilts start
+     out watching from wherever the phone is held, so nothing jumps */
+  const lockBtn = document.querySelector('.lock'), app = document.querySelector('.band');
+  let locked = false;
+  lockBtn.addEventListener('click', () => {
+    locked = !locked; lockBtn.setAttribute('aria-pressed', locked); lockBtn.querySelector('span').textContent = locked ? 'Locked' : 'Lock';
+    app.classList.toggle('locked', locked);
+    for (const A of [RA, TA]) { A.on = false; A.rest = null; }
+  });
+  let lastT = 0, mud = 0, seen = true;
+  /* the tilt steers only while most of the machine is on screen; scrolled away, both tilts let go */
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { seen = e.intersectionRatio > .4; if (!seen) for (const A of [RA, TA]) { A.on = false; A.rest = null; } }, { threshold: [0, .4, .8] }).observe(stage);
+  function tick(t) {
+    requestAnimationFrame(tick);
+    if (!got || !stage.drive || !stage.state) return;
+    const dt = lastT ? (t - lastT) / 1000 : 0; lastT = t;
+    const roll = sg, tip = b0 - sb;
+    ph.style.transform = 'rotate(' + (Math.max(-ROLL, Math.min(ROLL, roll)) * 1.2).toFixed(1) + 'deg) scaleY(' + (1 - Math.max(-TIP, Math.min(TIP, tip)) / TIP * .12).toFixed(3) + ')';
+    const s = stage.state();
+    if (locked) { out.textContent = 'Locked · tilting does nothing'; return; }
+    if (!seen) { out.textContent = 'Watching'; return; }   /* scrolled away: tilting does nothing */
+    const a = clutch(TA, tip, rTip, TIP, s.at, t, dt), jf = clutch(RA, roll, rRoll, ROLL, stage.toF(s.jit), t, dt);   /* as on the desktop: up and down the print, across the jitter */
+    out.textContent = (RA.on || TA.on ? 'Steering' : 'Watching') + ' · roll ' + roll.toFixed(0) + '° · tip ' + tip.toFixed(0) + '°' + (gyro ? ' · gyro' : '');
+    if (a === null && jf === null) return;   /* watching: the print carries on by itself */
+    /* the jitter in 200 steps, re-muddled as often as the phone keeps up: never sooner than one and a half times the
+       last muddle took, so the print's own motion always gets frames */
+    let j = s.jit;
+    if (jf !== null) { const jq = stage.toJ(Math.round(jf * 200) / 200); if (Math.abs(stage.toF(jq) - stage.toF(s.jit)) > 1 / 2000 && t - mud > Math.max(16, s.muddleMs * 1.5)) { j = jq; mud = t; } }
+    stage.drive(a === null ? s.at : a, j, true);
+  }
+  requestAnimationFrame(tick);
+  if (typeof DeviceOrientationEvent === 'undefined') out.textContent = 'No tilt sensors here: the print carries on by itself.';
+  else if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    /* iPhone: motion access is only given in answer to a touch. Safari sends no click for a tap on plain content, so
+       ask at the end of any touch (or a click, for a mouse), and ask for orientation and motion in the same moment:
+       a second request made after waiting for the first is no longer counted as part of the touch */
+    listen();   /* in case it is already allowed */
+    setTimeout(() => { if (!got) out.textContent = 'Tap the print to steer it by tilting.'; }, 400);
+    let asking = false;
+    const ask = () => {
+      if (asking || got) return; asking = true;
+      const reqs = [DeviceOrientationEvent.requestPermission()];
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') reqs.push(DeviceMotionEvent.requestPermission());
+      Promise.allSettled(reqs).then((rs) => {
+        const r = rs[0].status === 'fulfilled' ? rs[0].value : 'error';
+        if (r !== 'granted') {
+          asking = false;
+          out.textContent = r === 'denied' ? 'Tilt was refused. To allow it, close this tab and open the page again.' : 'Tilt could not be switched on (' + (rs[0].reason && rs[0].reason.name || r) + '). Tap again.';
+          return;
+        }
+        tapArea.removeEventListener('touchend', ask); tapArea.removeEventListener('click', ask); listen();
+        out.textContent = 'Tilt on.';
+        setTimeout(() => { if (!got) out.textContent = 'Tilt is allowed but no readings arrive: the print carries on by itself.'; }, 2500);
+      });
+    };
+    const tapArea = document.querySelector('.band'); tapArea.addEventListener('touchend', ask); tapArea.addEventListener('click', ask);   /* only taps on the machine ask, never a link elsewhere */
+  } else {
+    listen();
+    setTimeout(() => { if (!got) out.textContent = 'No tilt readings: the print carries on by itself.'; }, 2500);
   }
 }
 
