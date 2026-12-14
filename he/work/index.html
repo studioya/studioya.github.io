@@ -184,6 +184,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .about figure.glitch canvas[hidden] { display: none; }
 .gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
 .gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.video { position: relative; width: 100%; margin: 0 0 8px; background: #000; }   /* a Vimeo player, as wide as the gallery under it */
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .viewer { position: fixed; inset: 0; z-index: 20; overflow: hidden; touch-action: none; cursor: default;   /* frosted: the page behind is blurred, under the surface (white) at 35% (Yarden's pick from a swatch, December 2026), with the paper grain */
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   background-color: rgba(255, 255, 255, .35); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
