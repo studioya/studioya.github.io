@@ -182,7 +182,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .about figure.glitch canvas[hidden] { display: none; }
 .gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
 .gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.video { position: relative; width: 100%; margin: 0 0 8px; background: #000; }   /* a Vimeo player, as wide as the gallery under it */
+.video { position: relative; width: 100%; max-width: 680px; background: #000; }   /* a Vimeo player under the text, in the text's column and no wider than its lines */
+.vrow > .video { grid-column: 2; }
 .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .viewer { position: fixed; inset: 0; z-index: 20; overflow: hidden; touch-action: none; cursor: default;   /* frosted: the page behind is blurred, under the surface (white) at 35% (Yarden's pick from a swatch, December 2026), with the paper grain */
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
@@ -236,6 +237,7 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
   .cards.three { grid-template-columns: 1fr 1fr; }
   .reads li { grid-template-columns: 1fr; gap: 10px; }
   .two { grid-template-columns: 1fr; gap: 20px; }
+  .vrow > .video { grid-column: auto; }
   .ptitle { font-size: 30px; } .ptitle span { font-size: 22px; }
   .nav .contact { padding: 4px 8px; }
   .pager { display: grid; grid-template-columns: 1fr; gap: 12px; }
