@@ -16,9 +16,9 @@ The pages are generated, not written by hand. The scripts live here, in `_tools/
 
 - `site2_data.py` reads the old site's content into one record per project.
 - `site2_build.py` writes the pages (with `site_build.py`, the old site's parser, and `archived.json`, the projects archived on the review page).
-- `site2_nest.py` adds the homepage animation, and `site2_motion.py` the motion version of it.
+- `site2_nest.py` adds the homepage animation (`site2_motion.py` was its prototype page).
 - `site2_he.py`, `site2_he_cards.py`, `site2_he_strings.py` and `he_strings.py` make the Hebrew pages under `he/`.
-- `slice_bowl.py` and `gcode_to_moves.py` make the homepage toolpath (`bowl.txt`).
+- `slice_bowl.py` and `gcode_to_moves.py` turn the muddler bowl into the moves the homepage animation draws.
 - `site2_deploy.py` copies the build into this repo, dropping the test copy's `noindex`. It only adds and overwrites files, so `_tools/` is left alone.
 
 Each script's first lines say what it takes. To rebuild, run the build steps, then `python3 _tools/site2_deploy.py <build folder> .`, and commit.
