@@ -1,36 +1,37 @@
 /* The G-code muddler's bench. The file is read and muddled in a worker with the U1 viewer's own engine
-   (muddle-engine.js), drawn here as a line drawing you can turn, and saved straight from the browser. */
+   (muddle-engine.js), drawn here as a line drawing or as printed beads you can turn, and saved straight from the browser. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const SITE = { jitter: 0.3, top: 0.3, shift: 3, reach: 1, seed: 7, dir: 'diagonal', extrude: 'flow', skirt: false, prog: false };   // the website's settings, as in the viewer
   const fmt = (v, nd) => (+v).toFixed(nd);
-  const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, busy: false, again: false, seq: 0, drag: null };
+  const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
   const cv = $('cv'), ctx = cv.getContext('2d');
   let worker = null;
 
   // ---------- the worker ----------
   function start() {
     if (worker) worker.terminate();
-    worker = new Worker('bench-worker.js');
+    worker = new Worker('bench-worker.js?v=2');
     worker.onmessage = (ev) => {
       const m = ev.data;
       if (m.error) { S.busy = false; say('warn', 'Can’t muddle this file: ' + m.error); status(); return; }
       if (m.clean) {
-        S.clean = m.clean; S.layers = m.layers; S.moves = m.moves; fit();
+        S.clean = m.clean; S.layers = m.layers; S.moves = m.moves; S.slicer = m.slicer; S.notes = m.notes; S.sl = m.sliced; fit(); $('pNozzle').value = 'as'; beadLists(); beadWords();
         $('lay').max = S.layers; $('lay').value = S.layers; $('drop').hidden = true; $('bOther').hidden = false;
         document.querySelectorAll('.needs-file').forEach((e) => { e.disabled = false; });
         S.busy = false; request(); return;
       }
       if (m.id !== S.seq) return;                  // an older answer: a newer one is on its way
       S.mud = m.mud; S.text = m.text; S.rep = m.rep; S.busy = false;
-      say(m.inside ? '' : 'warn', m.inside ? '' : 'The muddle takes moves off the bed. Lower the shift or the jitter before printing.');
+      const note = S.notes.join('; ');
+      say(m.inside ? '' : 'warn', m.inside ? (note ? 'Read as ' + (S.slicer || 'plain G-code') + ': ' + note + '.' : '') : 'The muddle takes moves off the bed. Lower the shift or the jitter before printing.');
       numbers(); status(); draw();
       if (S.again) { S.again = false; request(); }
     };
     worker.onerror = (e) => { S.busy = false; say('warn', 'The muddler stopped: ' + (e.message || 'unknown error')); status(); };
   }
   function open(name, text) {
-    S.name = name; S.show = 'mud'; S.clean = S.mud = null; S.text = ''; S.rep = null; S.busy = true; say('', ''); numbers(); status(); draw();
+    S.name = name; S.show = 'mud'; S.clean = S.mud = null; S.sl = null; S.slicer = ''; S.notes = []; S.text = ''; S.rep = null; S.busy = true; say('', ''); numbers(); status(); draw();
     start(); worker.postMessage({ id: ++S.seq, text });
   }
   function opts() {
@@ -59,7 +60,9 @@
   function status() {
     const r = $('readout'); r.classList.toggle('busy', S.busy);
     const state = S.busy ? (S.clean ? 'MUDDLING' : 'READING') : S.clean ? 'READY' : 'NO FILE';
-    $('readText').textContent = state + (S.clean ? '\n' + S.name + '\n' + S.moves.toLocaleString('en') + ' moves · ' + (S.show === 'mud' ? 'muddled' : 'clean') : '');
+    const b = bead();
+    $('readText').textContent = state + (S.clean ? '\n' + S.name + '\n' + S.moves.toLocaleString('en') + ' moves · ' + (S.show === 'mud' ? 'muddled' : 'clean')
+      + (S.slicer ? '\n' + S.slicer : '') + (b ? '\nbead ' + mm(b.w) + ' × ' + mm(b.h) + 'mm' : '') : '');
     $('bSave').disabled = !S.text || S.busy;
   }
   function say(kind, text) { const m = $('msg'); m.hidden = !text; m.className = 'msg' + (kind ? ' ' + kind : ''); m.textContent = text; }
@@ -71,11 +74,43 @@
       + row('Moves run dry', '0', (+m.moves_dry).toLocaleString('en'));
   }
 
+  // ---------- the printed bead: a preview of the same moves at a nozzle and layer height, as in Reel Studio's settings ----------
+  const NOZZLES = [0.2, 0.4, 0.6, 0.8], mm = (v) => String(+(+v).toFixed(2));
+  const BEAD = { shadow: '#4c463f', body: '#a0988c', light: 'rgba(255,255,255,.72)' };   // Reel Studio's flat bands
+  function nozzleOf() {      // the nozzle the layer heights are listed for
+    if ($('pNozzle').value !== 'as') return +$('pNozzle').value;
+    if (S.sl && S.sl.nozzle) return S.sl.nozzle;
+    return Math.max(0.2, Math.min(0.8, Math.round((S.sl ? S.sl.width : 0.4) / 0.2) * 0.2));
+  }
+  function beadLists(keep) {   // layer heights run from a fifth to seven tenths of the nozzle, in twentieths; half is the slicers' standard
+    const n = $('pNozzle'), l = $('pLayer'), was = keep ? l.value : 'as', d = nozzleOf();
+    n.options[0].textContent = 'As sliced' + (S.sl && S.sl.nozzle ? ' (' + mm(S.sl.nozzle) + 'mm)' : '');
+    l.innerHTML = '<option value="as">As sliced' + (S.sl ? ' (' + mm(S.sl.layer) + 'mm)' : '') + '</option>';
+    for (let i = 4; i <= 14; i++) { const o = document.createElement('option'); o.value = mm(d * i / 20); o.textContent = mm(d * i / 20) + 'mm' + (i === 10 ? ' (standard)' : ''); l.appendChild(o); }
+    l.value = was; if (l.selectedIndex < 0) l.value = $('pNozzle').value === 'as' ? 'as' : mm(d / 2);
+  }
+  function bead() {
+    if (!S.sl || $('pShow').value !== 'beads') return null;
+    const w = $('pNozzle').value === 'as' ? S.sl.width : +$('pNozzle').value + 0.02, h = $('pLayer').value === 'as' ? S.sl.layer : +$('pLayer').value;
+    return { w, h, every: Math.max(1, Math.round(h / S.sl.layer)) };
+  }
+  const nth = (k) => k === 2 ? 'second' : k === 3 ? 'third' : k + 'th';
+  function beadWords() {
+    const b = bead(), on = !!b; $('pNozzle').disabled = $('pLayer').disabled = !on;
+    let t = '';
+    if (on) {
+      t = 'A preview only: the file isn’t sliced again, and the saved G\u2011code keeps its own bead.';
+      if (b.every > 1) t += ' Layers this thick are shown by drawing every ' + nth(b.every) + ' layer.';
+      else if (b.h < S.sl.layer - 1e-6) t += ' Thinner layers leave gaps between the file’s own layers.';
+    }
+    $('pHint').textContent = t.replace(/ (\S+) (\S+)$/, '\u00a0$1\u00a0$2'); $('pHint').hidden = !t;
+  }
+
   // ---------- the drawing ----------
   function fit() {
     const a = S.clean.xyz; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < S.clean.n; i++) { const x = a[i * 5 + 2], y = a[i * 5 + 3], z = a[i * 5 + 4]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    S.cx = (x0 + x1) / 2; S.cy = (y0 + y1) / 2; S.cz = (z0 + z1) / 2; S.r = Math.max(1, Math.hypot(x1 - x0, y1 - y0) / 2 * 0.75, (z1 - z0) / 2); S.zoom = 1;
+    S.cx = (x0 + x1) / 2; S.cy = (y0 + y1) / 2; S.cz = (z0 + z1) / 2; S.r = Math.max(1, Math.hypot(x1 - x0, y1 - y0) / 2 * 0.75, (z1 - z0) / 2); S.zoom = 1; S.px = S.py = 0;
   }
   function size() {
     const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
@@ -89,6 +124,28 @@
     const P = S.show === 'mud' && S.mud ? S.mud : S.clean; if (!P) return;
     const a = P.xyz, lay = P.lay, top = +$('lay').value - 1, k = Math.min(W, H) * 0.44 / S.r * S.zoom;
     const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+    const X0 = W / 2 - S.px * k, Y0 = H / 2 + S.py * k, B = bead();
+    if (B && !(rough && P.n > 25000)) {   // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight)
+      if (!P.at) { P.at = [0]; for (let i = 1; i < P.n; i++) if (lay[i] !== lay[i - 1]) P.at.push(i); P.at.push(P.n); }
+      const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp));
+      const bands = [[BEAD.shadow, bw, 0.18 * bw], [BEAD.body, 0.86 * bw, 0], [BEAD.light, 0.28 * bw, -0.2 * bw]];
+      ctx.lineCap = ctx.lineJoin = 'round';
+      for (let s = 0; s + 1 < P.at.length; s++) {
+        const i0 = P.at[s], i1 = P.at[s + 1], L = lay[i0]; if (L > top) break; if (L % B.every) continue;
+        for (const [colour, width, off] of bands) {
+          if (width < 0.6) continue;
+          ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.beginPath(); let lx = NaN, ly = NaN;
+          for (let i = i0; i < i1; i++) {
+            const z = a[i * 5 + 4] - S.cz, xa = a[i * 5] - S.cx, ya = a[i * 5 + 1] - S.cy, xb = a[i * 5 + 2] - S.cx, yb = a[i * 5 + 3] - S.cy;
+            const ax = X0 + (xa * cy - ya * sy) * k, ay = Y0 - (z * sp + (xa * sy + ya * cy) * cp) * k + off;
+            if (ax !== lx || ay !== ly) ctx.moveTo(ax, ay);
+            lx = X0 + (xb * cy - yb * sy) * k; ly = Y0 - (z * sp + (xb * sy + yb * cy) * cp) * k + off; ctx.lineTo(lx, ly);
+          }
+          ctx.stroke();
+        }
+      }
+      return;
+    }
     const step = rough ? Math.max(1, Math.ceil(P.n / 40000)) : 1;
     const dense = Math.min(1, 9000 / Math.max(1, P.n / step) * Math.sqrt(S.zoom));   // many moves: finer, lighter lines, so the drawing stays a drawing
     ctx.lineWidth = (0.35 + 0.35 * dense) * d; ctx.strokeStyle = 'rgba(38,36,34,' + (0.22 + 0.5 * dense).toFixed(3) + ')'; ctx.lineCap = 'round';
@@ -96,20 +153,34 @@
     for (let i = 0; i < P.n; i += step) {
       if (lay[i] > top) continue;
       const z = a[i * 5 + 4] - S.cz, xa = a[i * 5] - S.cx, ya = a[i * 5 + 1] - S.cy, xb = a[i * 5 + 2] - S.cx, yb = a[i * 5 + 3] - S.cy;
-      ctx.moveTo(W / 2 + (xa * cy - ya * sy) * k, H / 2 - (z * sp + (xa * sy + ya * cy) * cp) * k);
-      ctx.lineTo(W / 2 + (xb * cy - yb * sy) * k, H / 2 - (z * sp + (xb * sy + yb * cy) * cp) * k);
+      ctx.moveTo(X0 + (xa * cy - ya * sy) * k, Y0 - (z * sp + (xa * sy + ya * cy) * cp) * k);
+      ctx.lineTo(X0 + (xb * cy - yb * sy) * k, Y0 - (z * sp + (xb * sy + yb * cy) * cp) * k);
       if (++n === 5000) { ctx.stroke(); ctx.beginPath(); n = 0; }
     }
     ctx.stroke();
   }
-  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); S.drag = { x: e.clientX, y: e.clientY }; });
+  function zoomAt(e, f) {    // zoom about the point under the pointer, so a bead can be looked at closely
+    const r = cv.getBoundingClientRect(), d = cv.width / r.width, base = Math.min(cv.width, cv.height) * 0.44 / S.r, k0 = base * S.zoom;
+    const ux = ((e.clientX - r.left) * d - cv.width / 2) / k0 + S.px, uy = S.py - ((e.clientY - r.top) * d - cv.height / 2) / k0;
+    S.zoom = Math.max(0.3, Math.min(80, S.zoom * f)); const k1 = base * S.zoom;
+    S.px = ux - ((e.clientX - r.left) * d - cv.width / 2) / k1; S.py = uy + ((e.clientY - r.top) * d - cv.height / 2) / k1;
+    if (S.zoom <= 1) S.px = S.py = 0;
+  }
+  const touch = new Map(); let pinch = 0;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, e); pinch = 0; S.drag = touch.size === 1 ? { x: e.clientX, y: e.clientY } : null; });
   cv.addEventListener('pointermove', (e) => {
+    if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, e);
+    if (touch.size === 2 && S.clean) {
+      const [p, q] = [...touch.values()], dist = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) || 1;
+      if (pinch) zoomAt({ clientX: (p.clientX + q.clientX) / 2, clientY: (p.clientY + q.clientY) / 2 }, dist / pinch);
+      pinch = dist; draw(true); return;
+    }
     if (!S.drag) return;
     S.yaw += (e.clientX - S.drag.x) * 0.01; S.pitch = Math.max(0.05, Math.min(1.5, S.pitch - (e.clientY - S.drag.y) * 0.01)); S.drag = { x: e.clientX, y: e.clientY }; draw(true);
   });
-  const up = () => { if (S.drag) { S.drag = null; draw(); } };
+  const up = (e) => { touch.delete(e.pointerId); pinch = 0; S.drag = null; draw(); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', (e) => { if (!S.clean) return; e.preventDefault(); S.zoom = Math.max(0.3, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(true); clearTimeout(cv._t); cv._t = setTimeout(() => draw(), 120); }, { passive: false });
+  cv.addEventListener('wheel', (e) => { if (!S.clean) return; e.preventDefault(); zoomAt(e, Math.exp(-e.deltaY * 0.0015)); draw(true); clearTimeout(cv._t); cv._t = setTimeout(() => draw(), 120); }, { passive: false });
   cv.addEventListener('keydown', (e) => {
     const k = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (!k) return;
     e.preventDefault(); S.yaw += k[0]; S.pitch = Math.max(0.05, Math.min(1.5, S.pitch + k[1])); draw();
@@ -168,6 +239,9 @@
   $('mSeedNew').addEventListener('click', () => { $('mSeed').value = 1 + Math.floor(Math.random() * 99998); request(); });
   $('bReset').addEventListener('click', () => { set(SITE); request(); });
   $('lay').addEventListener('input', () => { labels(); draw(); });
+  $('pShow').addEventListener('change', () => { beadWords(); status(); draw(); });
+  $('pNozzle').addEventListener('change', () => { beadLists(); $('pLayer').value = $('pNozzle').value === 'as' ? 'as' : mm(nozzleOf() / 2); beadWords(); status(); draw(); });
+  $('pLayer').addEventListener('change', () => { beadWords(); status(); draw(); });
   $('bView').addEventListener('click', () => { S.show = S.show === 'mud' ? 'clean' : 'mud'; labels(); status(); draw(); });
-  set(SITE); status();
+  set(SITE); beadLists(); beadWords(); status();
 })();

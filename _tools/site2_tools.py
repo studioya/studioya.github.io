@@ -7,7 +7,7 @@ link is added to the main nav of every English page that does not have it yet. R
 
 TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without is shown as being built.
 
-The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js) is kept by
+The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
 hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
 
 Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's index.html>]"""
@@ -94,10 +94,16 @@ def muddler():
              '<input type="file" id="fOpen" accept=".gcode,.gco,.g,text/plain" hidden></div>'
              '<div class="under"><button class="btn small needs-file" type="button" id="bView" disabled>Show clean</button>'
              '<input type="range" id="lay" class="needs-file" min="1" max="1" step="1" value="1" aria-label="Layers shown" disabled><output id="layOut" for="lay"></output></div>'
+             '<div class="preview"><div class="field"><label class="lab" for="pShow">Show as</label><select id="pShow" class="needs-file" disabled>'
+             '<option value="lines">Line drawing</option><option value="beads">Printed bead</option></select></div>'
+             '<div class="field"><label class="lab" for="pNozzle">Nozzle</label><select id="pNozzle" disabled><option value="as">As sliced</option>'
+             '<option value="0.2">0.2mm</option><option value="0.4">0.4mm</option><option value="0.6">0.6mm</option><option value="0.8">0.8mm</option></select></div>'
+             '<div class="field"><label class="lab" for="pLayer">Layer height</label><select id="pLayer" disabled></select></div></div>'
+             '<p class="hint" id="pHint" hidden></p>'
              '<div class="row" style="margin-top:14px"><button class="btn small" type="button" id="bOther" hidden>Open another file</button></div>') % glue('Drop a sliced G-code file here.')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
-        glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Slice with Orca, Prusa, or Cura, without arc fitting; the muddled file prints on the same machine.'),
+        glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Takes G\u2011code from Orca, Bambu Studio, PrusaSlicer, Cura, and most other slicers; the muddled file prints on the same machine.'),
         stage, panel)
 
 
@@ -143,5 +149,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=1">', '<script src="bench.js?v=1"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=2">', '<script src="bench.js?v=2"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
