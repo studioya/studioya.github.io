@@ -714,7 +714,7 @@ def card(p):
 
 
 def shell(title, body, current='', desc='', script=''):
-    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research', 'research'), ('/teaching/', 'Teaching', 'teaching'), ('/about/', 'About', 'about'), ('/documents/', 'Documents', 'documents'), ('/cv/', 'CV', 'cv')]
+    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research', 'research'), ('/teaching/', 'Teaching', 'teaching'), ('/tools/', 'Digital Tools', 'tools'), ('/about/', 'About', 'about'), ('/documents/', 'Documents', 'documents'), ('/cv/', 'CV', 'cv')]
     navh = ''.join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if k == current else '', t) for u, t, k in nav)
     navh += ('<a class="lang" href="/he/" lang="he" hreflang="he">עב</a>'
              '<div class="cmenu"><button type="button" class="contact" aria-expanded="false" aria-controls="cmenu-list">Contact'
