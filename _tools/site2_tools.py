@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Website 2.0: the Digital Tools section, /tools/, where Yarden's scripts run in the browser.
+
+It works on the repo itself, after site2_deploy.py: the page shell (head, styles, header, footer, scripts) is taken
+from the repo's own Documents page, so the tools pages always wear the site's current skin, and the Digital Tools
+link is added to the main nav of every English page that does not have it yet. Running it twice changes nothing.
+
+TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without is shown as being built.
+
+The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js) is kept by
+hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
+
+Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's index.html>]"""
+import html, os, re, sys
+
+REPO = sys.argv[1]
+NAV_AFTER = '<a href="/teaching/">Teaching</a>'            # the link goes after Teaching (also when Teaching is the current page)
+NAV_AFTER_CUR = '<a href="/teaching/" aria-current="page">Teaching</a>'
+LINK = '<a href="/tools/">Digital Tools</a>'
+LINK_CUR = '<a href="/tools/" aria-current="page">Digital Tools</a>'
+SKIP = {'he', '_tools', '.git', 'cv', 'lasers-ceramics', 'parametric-objects', 'aumbry-2.0', 'pdf', 'img'}   # Hebrew review site, and pages with their own header
+
+TOOLS = [
+    dict(slug='muddler', title='G-code muddler', img='crop/muddler-frame.jpg', alt='Line drawing of a nozzle printing the muddled bowl',
+         line='Shifts the coordinates of a sliced print and jitters their order, layer by layer, until a simple bowl resembles a bird’s nest.',
+         takes='Sliced G-code', gives='Muddled G-code', work=('/work/g-code-muddler/', 'The project'), page=True),
+    dict(slug='dovetail-encoder', title='Handmade Encoder: dovetail', img='site/H1521430464244954648802353940438.jpg',
+         alt='3D-printed dovetail joint in white and red, the word HANDMADE along its base',
+         line='Encodes a message of your own into a dovetail joint, cut so that the two halves can be 3D printed and fitted together.',
+         takes='A message', gives='Two halves to print', work=('/work/creative-research/', 'The project'), page=False),
+    dict(slug='weaving-encoder', title='Handmade Encoder: weave', img='3f6ac3f4b589a886bd51a7735359b091.jpg', whole=True,
+         alt='Render of a weave in pine, the word HANDMADE woven into the pattern',
+         line='Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.',
+         takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=False),
+]
+
+# the only styles the section adds to the site's own: the "takes / gives" line of a tool, and its status
+CSS = ('\n/* digital tools */\n'
+       '.tools .io { margin: 8px 0 0; font: 500 13px/1.5 var(--mono); color: var(--muted); }\n'
+       '.tools .io b { font-weight: 500; color: var(--ink); }\n'
+       '.tools .links { flex-direction: column; align-items: flex-start; gap: 12px; }\n'
+       '.tools .soon { color: var(--muted); }\n'
+       '@media (max-width: 800px) { .tools .links { flex-direction: row; align-items: baseline; gap: 20px; } }\n')
+
+
+def glue(s):
+    """the site's no-orphans rule, as its build does it: the last three words of a line stay together"""
+    w = s.split(' ')
+    return html.escape(s, quote=False) if len(w) < 4 else html.escape(' '.join(w[:-3]), quote=False) + ' ' + '&nbsp;'.join(html.escape(x, quote=False) for x in w[-3:])
+
+
+def index():
+    rows = ''
+    for t in TOOLS:
+        go = '<a href="/tools/%s/">Open the tool</a>' % t['slug'] if t['page'] else '<span class="soon">Being built</span>'
+        rows += ('<li%s><div class="ph"><img src="/img/%s" alt="%s" loading="lazy" decoding="async"></div><h3>%s</h3>'
+                 '<div><p class="meta" style="margin:0;color:var(--muted)">%s</p><p class="io"><b>In</b> %s · <b>Out</b>&nbsp;%s</p></div>'
+                 '<span class="links">%s<a href="%s">%s</a></span></li>') % (
+            ' class="whole"' if t.get('whole') else '', t['img'], html.escape(t['alt']), html.escape(t['title']).replace('-', '&#8209;'), glue(t['line']),
+            html.escape(t['takes']), html.escape(t['gives']).replace(' ', '&nbsp;'), go, t['work'][0], t['work'][1])
+    return ('<div class="wrap"><section class="page-head"><div><span class="tape">Digital Tools</span><h1>Digital Tools</h1></div>'
+            '<div class="prose"><p>%s</p></div></section>'
+            '<section class="section" style="padding-top:16px"><span class="tape r">01 Tools</span><ul class="reads tools">%s</ul></section></div>') % (
+        glue('Three of my Grasshopper scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.'), rows)
+
+
+def muddler():
+    """the muddler's bench: the stage on the left, the viewer's Muddle controls on the right"""
+    f = lambda lab, out, inp, hint='': '<label class="field"><span><span id="%sLab">%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
+        inp[0], lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
+    panel = ('<span class="tape r">Settings</span>'
+             + '<label class="tick"><input type="checkbox" id="mProg"> <span>Progressive: the jitter changes evenly with height</span></label>'
+             + f('Jitter: how messy', '', ('mJitter', 0, 1, 0.01, 0.3), '<p class="hint">0 is the clean print. 1% is the top of the homepage’s gauge.</p>')
+             + '<div id="mTopField" hidden>' + f('Jitter at the top layer', '', ('mTop', 0, 1, 0.01, 0.3)) + '</div>'
+             + f('Shift at full jitter', '', ('mShift', 0, 10, 0.1, 3), '<p class="hint" id="mShiftHint"></p>')
+             + f('Reach', '', ('mReach', 0, 5, 0.1, 1), '<p class="hint">How far along the path a move can swap places. 1 is the homepage’s.</p>')
+             + '<div class="grid2"><div class="field"><label class="lab" for="mSeed">Seed</label><div class="row"><input type="number" id="mSeed" min="1" max="2147483646" step="1" value="7">'
+               '<button class="btn small" type="button" id="mSeedNew">New</button></div></div>'
+               '<div class="field"><label class="lab" for="mDir">Direction</label><select id="mDir"><option value="diagonal">Diagonal (homepage)</option>'
+               '<option value="gh">Diagonal (Grasshopper)</option><option value="random">Each move its own way</option></select></div></div>'
+             + '<div class="field"><label class="lab" for="mExtrude">Plastic</label><select id="mExtrude"><option value="flow">Full bead along each new move</option>'
+               '<option value="keep">Each move keeps its own plastic (thinner)</option></select></div>'
+             + '<label class="tick"><input type="checkbox" id="mSkirt"> <span>Muddle the skirt or brim too</span></label>'
+             + '<div class="rule"></div>'
+             + '<p class="msg" id="msg" role="status" hidden></p>'
+             + '<table class="numbers" id="numbers" hidden><thead><tr><th></th><th>Clean</th><th>Muddled</th></tr></thead><tbody></tbody></table>'
+             + '<div class="row"><button class="btn primary needs-file" type="button" id="bSave" disabled>Save muddled G-code</button>'
+               '<button class="btn" type="button" id="bReset">Homepage settings</button></div>'
+             + '<p class="private">%s</p>' % glue('The file is read and muddled in your browser. Nothing is uploaded.'))
+    stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The print, drawn move by move. Drag to turn it, scroll to zoom."></canvas>'
+             '<p class="readout" id="readout"><span class="dot"></span><span id="readText">NO FILE</span></p>'
+             '<div class="drop" id="drop"><p>%s</p><div class="btns"><button class="btn primary" type="button" id="bOpen">Open G-code</button>'
+             '<button class="btn" type="button" id="bBowl">Try the bowl</button></div></div>'
+             '<input type="file" id="fOpen" accept=".gcode,.gco,.g,text/plain" hidden></div>'
+             '<div class="under"><button class="btn small needs-file" type="button" id="bView" disabled>Show clean</button>'
+             '<input type="range" id="lay" class="needs-file" min="1" max="1" step="1" value="1" aria-label="Layers shown" disabled><output id="layOut" for="lay"></output></div>'
+             '<div class="row" style="margin-top:14px"><button class="btn small" type="button" id="bOther" hidden>Open another file</button></div>') % glue('Drop a sliced G-code file here.')
+    return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
+            '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
+        glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Slice with Orca, Prusa, or Cura, without arc fitting; the muddled file prints on the same machine.'),
+        stage, panel)
+
+
+def shell(title, desc, body, head='', script=''):
+    h = open(os.path.join(REPO, 'documents', 'index.html'), encoding='utf-8').read()
+    h = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % html.escape(title), h, count=1)
+    h = re.sub(r'<meta name="description" content="[^"]*">', lambda m: '<meta name="description" content="%s">' % html.escape(desc), h, count=1)
+    h = h.replace('<a href="/documents/" aria-current="page">Documents</a>', '<a href="/documents/">Documents</a>')
+    h = h.replace(LINK_CUR, LINK).replace(LINK, '')                      # then put the link back as the current page
+    h = h.replace(NAV_AFTER, NAV_AFTER + LINK_CUR, 1)
+    h = re.sub(r'<main>[\s\S]*?</main>', lambda m: '<main>\n%s\n</main>' % body, h, count=1)
+    h = h.replace('</style>', CSS + '</style>' + head, 1)
+    return h.replace('</body>', script + '</body>', 1)
+
+
+def add_nav():
+    n = 0
+    for root, dirs, files in os.walk(REPO):
+        dirs[:] = [d for d in dirs if not (root == REPO and d in SKIP) and d != '.git']
+        if os.path.relpath(root, REPO).split(os.sep)[0] == 'tools': continue
+        for f in files:
+            if not f.endswith('.html'): continue
+            p = os.path.join(root, f)
+            h = open(p, encoding='utf-8').read()
+            if '<nav class="nav"' not in h or 'href="/tools/"' in h: continue
+            h2 = h.replace(NAV_AFTER, NAV_AFTER + LINK, 1) if NAV_AFTER in h else h.replace(NAV_AFTER_CUR, NAV_AFTER_CUR + LINK, 1)
+            if h2 != h:
+                open(p, 'w', encoding='utf-8').write(h2); n += 1
+    return n
+
+
+if __name__ == '__main__':
+    n = add_nav()                                                        # first, so the shell below already carries the link
+    os.makedirs(os.path.join(REPO, 'tools'), exist_ok=True)
+    open(os.path.join(REPO, 'tools', 'index.html'), 'w', encoding='utf-8').write(
+        shell('Digital Tools — Yarden Amir', 'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler and the two Handmade Encoders.', index()))
+    if '--engine' in sys.argv:                                           # the muddler's engine, as the U1 viewer has it now
+        v = open(sys.argv[sys.argv.index('--engine') + 1], encoding='utf-8').read()
+        src = re.search(r'<script type="text/plain" id="muddle-src">\n([\s\S]*?)\n</script>', v).group(1)
+        open(os.path.join(REPO, 'tools', 'muddler', 'muddle-engine.js'), 'w', encoding='utf-8').write(
+            '/* The G-code muddler\'s engine, copied unchanged from the U1 viewer (index.html, the #muddle-src block).\n'
+            '   Do not edit it here: copy it again with _tools/site2_tools.py <repo> --engine <the viewer\'s index.html>. */\n' + src + '\n')
+    os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
+    open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
+        shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=1">', '<script src="bench.js?v=1"></script>\n'))
+    print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
