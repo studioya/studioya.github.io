@@ -19,7 +19,7 @@ The pages are generated, not written by hand. The scripts live here, in `_tools/
 - `site2_nest.py` adds the homepage animation (`site2_motion.py` was its prototype page).
 - `site2_he.py`, `site2_he_cards.py`, `site2_he_strings.py` and `he_strings.py` make the Hebrew pages under `he/`.
 - `slice_bowl.py` and `gcode_to_moves.py` turn the muddler bowl into the moves the homepage animation draws.
-- `site2_tools.py` makes the Digital Tools section (`tools/`) and adds its link to the nav of every English page. It works on this repo itself, after the deploy, borrowing the page shell from the Documents page; its `TOOLS` list says which tools are shown and which are open.
+- `site2_tools.py` makes the Digital Tools section (`tools/`) and adds its link to the nav of every English page. It works on this repo itself, after the deploy, borrowing the page shell from the Documents page; its `TOOLS` list says which tools are shown and which are open. It also writes the muddler's page, `tools/muddler/`: the bench there (`bench.css`, `bench.js`, `bench-worker.js`) is kept by hand, and `muddle-engine.js` is the U1 viewer's own muddler, copied unchanged with `--engine <the viewer's index.html>` whenever the viewer's changes.
 - `site2_deploy.py` copies the build into this repo, dropping the test copy's `noindex`. It only adds and overwrites files, so `_tools/` is left alone.
 
 Each script's first lines say what it takes. To rebuild, run the build steps, then `python3 _tools/site2_deploy.py <build folder> .`, then `python3 _tools/site2_tools.py .`, and commit.
