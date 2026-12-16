@@ -76,7 +76,7 @@
 
   // ---------- the printed bead: a preview of the same moves at a nozzle and layer height, as in Reel Studio's settings ----------
   const NOZZLES = [0.2, 0.4, 0.6, 0.8], mm = (v) => String(+(+v).toFixed(2));
-  const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' };   // the stage behind them is a light graphite (bench.css)
+  const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' };
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), mix = (c, to, t) => '#' + hex(c).map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');
   function beadColours() {   // Reel Studio's flat bands, from the filament: a shadow, the body, and a highlight
     const body = FILAMENT[$('pColour').value] || FILAMENT.grey; return { shadow: mix(body, [20, 18, 16], 0.62), body, lit: mix(body, [255, 255, 255], 0.72) };
@@ -101,7 +101,7 @@
   const nth = (k) => k === 2 ? 'second' : k === 3 ? 'third' : k + 'th';
   function beadWords() {
     const b = bead(), on = !!b; $('pNozzle').disabled = $('pLayer').disabled = $('pColour').disabled = !on;
-    $('stage').classList.toggle('dark', on);
+
     let t = '';
     if (on && ($('pNozzle').value !== 'as' || $('pLayer').value !== 'as')) {
       t = 'A preview only: the file isn’t sliced again, and the saved G\u2011code keeps its own bead.';
