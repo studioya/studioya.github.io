@@ -2,20 +2,22 @@
    (muddle-engine.js), drawn here as a line drawing or as printed beads you can turn, and saved straight from the browser. */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const SITE = { jitter: 0.3, top: 0.3, shift: 3, reach: 1, seed: 7, dir: 'random', extrude: 'flow', skirt: false, prog: false };   // the settings the page opens with: the homepage's, but shifting each move its own way
+  const SITE = { jitter: 0.3, shift: 3, reach: 1, seed: 7, dir: 'random', extrude: 'flow', skirt: false, prog: false };   // the settings the page opens with: the homepage's, but shifting each move its own way
   const fmt = (v, nd) => (+v).toFixed(nd);
-  const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', colour: 'clay', yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
+  const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', colour: 'clay', pts: [], arcFound: null, yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
   const cv = $('cv'), G = glStart(cv), ctx = G ? null : cv.getContext('2d');   // drawn on the graphics card; the 2D canvas is the fallback
   let worker = null;
 
   // ---------- the worker ----------
   function start() {
     if (worker) worker.terminate();
-    worker = new Worker('bench-worker.js?v=14');
+    worker = new Worker('bench-worker.js?v=25');
     worker.onmessage = (ev) => {
       const m = ev.data;
       if (m.error) { S.busy = false; say('warn', 'Can’t muddle this file: ' + m.error); status(); return; }
+      if (m.arcs) { S.busy = false; S.arcFound = m.arcs; arcShow(); status(); return; }   // the file draws curves as arcs: ask before converting them
       if (m.clean) {
+        $('arcs').hidden = true; S.arcFound = null; ptsFit();
         S.clean = m.clean; S.layers = m.layers; S.moves = m.moves; S.slicer = m.slicer; S.notes = m.notes; S.sl = m.sliced; fit(); $('pNozzle').value = 'as'; beadLists(); beadWords();
         $('lay').max = S.layers; $('lay').value = S.layers; $('drop').hidden = true; $('bOther').hidden = false; $('pColour').hidden = false; $('bClean').hidden = false;
         document.querySelectorAll('.needs-file').forEach((e) => { e.disabled = false; });
@@ -42,7 +44,7 @@
   function opts() {
     const seed = Math.max(1, Math.min(2147483646, Math.round(+$('mSeed').value) || 7)), prog = $('mProg').checked;
     return { name: S.name, jitter: +$('mJitter').value, shift: +$('mShift').value, reach: +$('mReach').value, seed, direction: $('mDir').value,
-      extrude: $('mExtrude').value, skirt: $('mSkirt').checked, ramp: prog ? [[1, +$('mJitter').value], [Math.max(2, S.layers), +$('mTop').value]] : [] };
+      extrude: $('mExtrude').value, skirt: $('mSkirt').checked, ramp: prog ? S.pts.map((q) => [q[0], q[1]]) : [] };
   }
   function request(quick) {
     labels();
@@ -55,10 +57,10 @@
 
   // ---------- words and numbers ----------
   function labels() {
-    const prog = $('mProg').checked, j = +$('mJitter').value, t = +$('mTop').value, hi = prog ? Math.max(j, t) : j, sh = +$('mShift').value;
-    $('mJitterOut').textContent = fmt(j, 2) + '%'; $('mTopOut').textContent = fmt(t, 2) + '%';
-    $('mJitterLab').textContent = prog ? 'Jitter at the first layer' : 'Jitter: how messy';
-    $('mTopField').hidden = !prog;
+    const prog = $('mProg').checked, j = +$('mJitter').value, hi = prog ? Math.max(0, ...S.pts.map((q) => q[1])) : j, sh = +$('mShift').value;
+    $('mJitterOut').textContent = fmt(j, 2) + '%';
+    $('mJitter').closest('.field').hidden = prog; $('mPtsField').hidden = !prog;
+    for (const row of $('mPts').children) row.querySelector('output').textContent = fmt(+row.querySelector('input[type=range]').value, 2) + '%';
     $('mShiftOut').textContent = fmt(sh, 1) + 'mm'; $('mReachOut').textContent = fmt(+$('mReach').value, 1);
     $('mShiftHint').textContent = hi > 0 ? 'At ' + (prog ? 'the highest' : 'this') + ' jitter, moves slide up to ' + fmt(sh * hi, 2) + 'mm.' : 'At 0 jitter nothing moves.';
     $('layOut').textContent = S.layers ? 'layer ' + $('lay').value + ' of ' + S.layers : '';
@@ -394,7 +396,7 @@
   });
   $('bSave').addEventListener('click', () => {
     if (!S.text) return;
-    const m = S.rep, tag = (m.ramp ? 'ramp' : 'j' + m.jitter_pct) + ' s' + m.seed;
+    const m = S.rep, tag = (m.ramp ? m.ramp.split(' ').map((q) => 'L' + q.replace(':', 'j')).join(' ') : 'j' + m.jitter_pct) + ' s' + m.seed;   // named as the skill names it
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.text], { type: 'text/plain' }));
     a.download = S.name.replace(/\.(gcode|gco|g)$/i, '') + ' muddled ' + tag + '.gcode'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -402,16 +404,70 @@
 
   // ---------- the controls ----------
   function set(p) {
-    $('mJitter').value = p.jitter; $('mTop').value = p.top; $('mShift').value = p.shift; $('mReach').value = p.reach; $('mSeed').value = p.seed;
+    $('mJitter').value = p.jitter; S.pts = []; $('mShift').value = p.shift; $('mReach').value = p.reach; $('mSeed').value = p.seed;
     $('mDir').value = p.dir; $('mExtrude').value = p.extrude; $('mSkirt').checked = p.skirt; $('mProg').checked = p.prog; labels();
   }
   const soon = () => { labels(); request(true); };
-  ['mJitter', 'mTop', 'mShift', 'mReach'].forEach((id) => $(id).addEventListener('input', soon));
+  ['mJitter', 'mShift', 'mReach'].forEach((id) => $(id).addEventListener('input', soon));
   ['mSeed', 'mDir', 'mExtrude', 'mSkirt'].forEach((id) => $(id).addEventListener('change', () => request()));
-  $('mProg').addEventListener('change', () => {   // on: a clean first layer, rising to the jitter that was set; off: the higher of the two everywhere
-    const j = +$('mJitter').value, t = +$('mTop').value;
-    if ($('mProg').checked) { $('mTop').value = j; $('mJitter').value = 0; } else $('mJitter').value = Math.max(j, t);
-    request();
+  // ---------- progressive: the jitter at chosen layers, changing evenly between them (the skill's --ramp) ----------
+  function ptsDraw() {
+    const box = $('mPts'); box.textContent = '';
+    S.pts.forEach((q, i) => {
+      const row = document.createElement('div'); row.className = 'pt';
+      row.innerHTML = '<label>Layer <input type="number" min="1" step="1" aria-label="Layer of point ' + (i + 1) + '"></label>'
+        + '<input type="range" min="0" max="1" step="0.01" aria-label="Jitter at that layer"><output></output>'
+        + '<button class="btn small" type="button" aria-label="Remove point ' + (i + 1) + '" title="Remove this point">×</button>';
+      const [L, J, X] = row.querySelectorAll('input, button'); L.value = q[0]; L.max = Math.max(1, S.layers); J.value = q[1]; X.disabled = S.pts.length < 3;
+      L.addEventListener('change', () => { q[0] = Math.max(1, Math.min(Math.max(1, S.layers), Math.round(+L.value) || 1)); S.pts.sort((a, b) => a[0] - b[0]); ptsDraw(); request(); });
+      J.addEventListener('input', () => { q[1] = +J.value; labels(); request(true); });
+      X.addEventListener('click', () => { S.pts.splice(i, 1); ptsDraw(); request(); });
+      box.appendChild(row);
+    });
+    labels();
+  }
+  function ptsFit() {      // a new file: the points stay inside its layers
+    const top = Math.max(2, S.layers); for (const q of S.pts) q[0] = Math.min(q[0], top);
+    if ($('mProg').checked) ptsDraw();
+  }
+  $('mProg').addEventListener('change', () => {   // on: a clean first layer, rising to the jitter that was set; off: the highest point's jitter everywhere
+    if ($('mProg').checked) S.pts = [[1, 0], [Math.max(2, S.layers), +$('mJitter').value]]; else if (S.pts.length) $('mJitter').value = Math.max(...S.pts.map((q) => q[1]));
+    ptsDraw(); request();
+  });
+  $('mPtAdd').addEventListener('click', () => {   // a new point at the layer being looked at, or halfway up the widest gap if one is there already
+    let L = +$('lay').value || 1; const has = (v) => S.pts.some((q) => q[0] === v);
+    if (has(L)) { let gap = 0; S.pts.forEach((q, i) => { if (i && q[0] - S.pts[i - 1][0] > gap) { gap = q[0] - S.pts[i - 1][0]; L = Math.round((q[0] + S.pts[i - 1][0]) / 2); } }); }
+    if (has(L)) return;
+    const o = opts().ramp.sort((a, b) => a[0] - b[0]); let k = -1; o.forEach((q, i) => { if (q[0] <= L) k = i; });
+    const j = k < 0 ? o[0][1] : k === o.length - 1 ? o[k][1] : o[k][1] + (o[k + 1][1] - o[k][1]) * (L - o[k][0]) / (o[k + 1][0] - o[k][0]);
+    S.pts.push([L, Math.round(j * 100) / 100]); S.pts.sort((a, b) => a[0] - b[0]); ptsDraw(); request();
+  });
+
+  // ---------- arcs: asked about before any is converted, with the skill's two settings ----------
+  const arcSet = () => ({ tol: +$('arcTol').value, len: +$('arcLen').value >= 5 ? Infinity : +$('arcLen').value });
+  function arcLabels() {
+    const p = arcSet(), f = S.arcFound; $('arcTolOut').textContent = p.tol.toFixed(3) + 'mm'; $('arcLenOut').textContent = p.len === Infinity ? 'no limit' : fmt(p.len, 2) + 'mm';
+    for (const r of $('arcs').querySelectorAll('input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100).toFixed(1) + '%');
+    if (!f) return;
+    const lens = []; let moves = 0;
+    for (let i = 0; i < f.length; i += 2) {     // as the engine splits them
+      const k = Math.max(1, Math.ceil(f[i + 1] / Math.min(f[i] > p.tol ? 2 * Math.acos(1 - p.tol / f[i]) : Math.PI / 2, p.len / f[i]) - 1e-6)); moves += k; lens.push([f[i] * f[i + 1] / k, k]);
+    }
+    lens.sort((a, b) => a[0] - b[0]); let half = moves / 2, typical = 0; for (const [l, k] of lens) { typical = l; half -= k; if (half <= 0) break; }
+    $('arcStat').textContent = moves.toLocaleString('en') + ' straight moves, typically ' + fmt(typical, 2) + 'mm long.';
+  }
+  function arcShow() {
+    const n = S.arcFound.length / 2;
+    $('arcWhy').textContent = S.name + ' draws its curves with ' + n.toLocaleString('en') + ' arc move' + (n === 1 ? '' : 's') + '. The muddler shuffles straight moves, so the arcs have to be converted first.';
+    $('arcTol').value = 0.006; $('arcLen').value = 5; $('arcGo').disabled = false; $('drop').hidden = true; $('bOther').hidden = $('pColour').hidden = $('bClean').hidden = true; $('arcs').hidden = false; arcLabels(); $('arcGo').focus();
+  }
+  $('arcTol').addEventListener('input', arcLabels); $('arcLen').addEventListener('input', arcLabels);
+  $('arcs').addEventListener('submit', (e) => {
+    e.preventDefault(); if (!S.arcFound || S.busy) return;
+    S.busy = true; $('arcGo').disabled = true; $('arcStat').textContent = 'Converting…'; status(); worker.postMessage({ id: ++S.seq, arc: arcSet() });
+  });
+  $('arcCancel').addEventListener('click', () => {      // nothing is converted and nothing is kept: back to the empty bench
+    if (worker) worker.terminate(); worker = null; S.arcFound = null; S.name = ''; S.busy = false; $('arcs').hidden = true; $('drop').hidden = false; status();
   });
   $('mSeedNew').addEventListener('click', () => { $('mSeed').value = 1 + Math.floor(Math.random() * 99998); request(); });
   $('bReset').addEventListener('click', () => { set(SITE); request(); });

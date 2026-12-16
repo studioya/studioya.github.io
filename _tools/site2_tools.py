@@ -77,7 +77,9 @@ def muddler():
     panel = ('<div class="col"><span class="tape r">Settings</span>'
              + '<label class="tick"><input type="checkbox" id="mProg"> <span>Progressive: the jitter changes evenly with height</span></label>'
              + f('Jitter: how messy', '', ('mJitter', 0, 1, 0.01, 0.3), '<p class="hint">0 is the clean print. 1% is the top of the homepage’s gauge.</p>')
-             + '<div id="mTopField" hidden>' + f('Jitter at the top layer', '', ('mTop', 0, 1, 0.01, 0.3)) + '</div>'
+             + '<div id="mPtsField" hidden><div id="mPts" role="group" aria-label="Jitter at each layer"></div>'
+               '<div class="row"><button class="btn small" type="button" id="mPtAdd">Add point</button></div>'
+               '<p class="hint">%s</p></div>' % glue('Each point sets the jitter at one layer. Between two points it changes evenly.')
              + f('Shift at full jitter', '', ('mShift', 0, 10, 0.1, 3), '<p class="hint" id="mShiftHint"></p>')
              + f('Reach', '', ('mReach', 0, 5, 0.1, 1), '<p class="hint">How far along the path a move can swap places. 1 is the homepage’s.</p>')
              + VIEW + '</div><div class="col"><span class="tape">Details</span>'
@@ -108,10 +110,19 @@ def muddler():
              + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
                        % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
                            (('clay', 'Clay', '#b4593a'), ('grey', 'Grey', '#a0988c'), ('oak', 'Oak', '#c79a5b'), ('white', 'White', '#ece8e1')))) + '</div>'
+             '<form class="arcs" id="arcs" hidden><h2 id="arcTitle">Convert arcs to muddle?</h2><p class="hint" id="arcWhy"></p>'
+             '<label class="field"><span>Distance from the true curve <output id="arcTolOut" for="arcTol"></output></span>'
+             '<input type="range" id="arcTol" min="0.002" max="0.1" step="0.002" value="0.006"></label>'
+             '<label class="field"><span>Longest move <output id="arcLenOut" for="arcLen"></output></span>'
+             '<input type="range" id="arcLen" min="0.2" max="5" step="0.05" value="5"></label>'
+             '<p class="msg" id="arcStat" role="status"></p>'
+             '<p class="hint">%s</p>'
+             '<div class="row"><button class="btn primary" type="submit" id="arcGo">Convert and muddle</button>'
+             '<button class="btn" type="button" id="arcCancel">Cancel</button></div></form>'
              '<input type="file" id="fOpen" accept=".gcode,.gco,.g,text/plain" hidden></div>'
              '<div class="under">'
              '<input type="range" id="lay" class="needs-file" min="1" max="1" step="1" value="1" aria-label="Layers shown" disabled><output id="layOut" for="lay"></output></div>'
-             ) % glue('Drop a sliced G-code file here.')
+             ) % (glue('Drop a sliced G-code file here.'), glue('Shorter moves make a messier muddle at the same jitter, and it uses more plastic. Your file stays as it is.'))
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
         glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Takes G\u2011code from Orca, Bambu Studio, PrusaSlicer, Cura, and most other slicers; the muddled file prints on the same machine.'),
@@ -160,5 +171,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=24">', '<script src="bench.js?v=24"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=25">', '<script src="bench.js?v=25"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
