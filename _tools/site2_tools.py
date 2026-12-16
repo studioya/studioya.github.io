@@ -7,7 +7,7 @@ link is added to the main nav of every English page that does not have it yet. R
 
 TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without is shown as being built.
 
-The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js) is kept by
+The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
 hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
 
 Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's index.html>]"""
@@ -68,36 +68,62 @@ def muddler():
     """the muddler's bench: the stage on the left, the viewer's Muddle controls on the right"""
     f = lambda lab, out, inp, hint='': '<label class="field"><span><span id="%sLab">%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
         inp[0], lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
-    panel = ('<span class="tape r">Settings</span>'
+    VIEW = ('<div class="rule"></div><span class="tape view">View</span>'
+            '<div class="preview">'
+            '<div class="field"><label class="lab" for="pNozzle">Nozzle</label><select id="pNozzle" disabled><option value="as">As sliced</option>'
+            '<option value="0.2">0.2mm</option><option value="0.4">0.4mm</option><option value="0.6">0.6mm</option><option value="0.8">0.8mm</option></select></div>'
+            '<div class="field"><label class="lab" for="pLayer">Layer height</label><select id="pLayer" disabled></select></div></div>'
+            '<p class="hint" id="pHint" hidden></p>')
+    panel = ('<div class="col"><span class="tape r">Settings</span>'
              + '<label class="tick"><input type="checkbox" id="mProg"> <span>Progressive: the jitter changes evenly with height</span></label>'
              + f('Jitter: how messy', '', ('mJitter', 0, 1, 0.01, 0.3), '<p class="hint">0 is the clean print. 1% is the top of the homepage’s gauge.</p>')
-             + '<div id="mTopField" hidden>' + f('Jitter at the top layer', '', ('mTop', 0, 1, 0.01, 0.3)) + '</div>'
+             + '<div id="mPtsField" hidden><div id="mPts"></div></div>'
              + f('Shift at full jitter', '', ('mShift', 0, 10, 0.1, 3), '<p class="hint" id="mShiftHint"></p>')
              + f('Reach', '', ('mReach', 0, 5, 0.1, 1), '<p class="hint">How far along the path a move can swap places. 1 is the homepage’s.</p>')
+             + VIEW + '</div><div class="col"><span class="tape">Details</span>'
              + '<div class="grid2"><div class="field"><label class="lab" for="mSeed">Seed</label><div class="row"><input type="number" id="mSeed" min="1" max="2147483646" step="1" value="7">'
                '<button class="btn small" type="button" id="mSeedNew">New</button></div></div>'
-               '<div class="field"><label class="lab" for="mDir">Direction</label><select id="mDir"><option value="diagonal">Diagonal (homepage)</option>'
-               '<option value="gh">Diagonal (Grasshopper)</option><option value="random">Each move its own way</option></select></div></div>'
+               '<div class="field"><label class="lab" for="mDir">Direction</label><select id="mDir"><option value="random">Uniform</option>'
+               '<option value="diagonal">Diagonal</option></select></div></div>'
              + '<div class="field"><label class="lab" for="mExtrude">Plastic</label><select id="mExtrude"><option value="flow">Full bead along each new move</option>'
                '<option value="keep">Each move keeps its own plastic (thinner)</option></select></div>'
              + '<label class="tick"><input type="checkbox" id="mSkirt"> <span>Muddle the skirt or brim too</span></label>'
-             + '<div class="rule"></div>'
+             + '<div class="rule"></div><span class="tape r">Result</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<table class="numbers" id="numbers" hidden><thead><tr><th></th><th>Clean</th><th>Muddled</th></tr></thead><tbody></tbody></table>'
              + '<div class="row"><button class="btn primary needs-file" type="button" id="bSave" disabled>Save muddled G-code</button>'
-               '<button class="btn" type="button" id="bReset">Homepage settings</button></div>'
-             + '<p class="private">%s</p>' % glue('The file is read and muddled in your browser. Nothing is uploaded.'))
-    stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The print, drawn move by move. Drag to turn it, scroll to zoom."></canvas>'
+               '<button class="btn" type="button" id="bReset">Reset settings</button></div>'
+             + '<p class="private">%s</p></div>' % glue('The file is read and muddled in your browser. Nothing is uploaded.'))
+    stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The print, drawn move by move. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout" id="readout"><span class="dot"></span><span id="readText">NO FILE</span></p>'
              '<div class="drop" id="drop"><p>%s</p><div class="btns"><button class="btn primary" type="button" id="bOpen">Open G-code</button>'
              '<button class="btn" type="button" id="bBowl">Try the bowl</button></div></div>'
+             '<button class="hold needs-file" type="button" id="bClean" title="Hold down to see the clean print" aria-label="Hold down to see the clean print" hidden disabled>'
+             '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
+             '<path d="M13 2.5a10.5 10.5 0 1 1-7.4 3"/><path d="M13 6.5a6.5 6.5 0 1 1-4.6 1.9"/><path d="M13 10.5a2.5 2.5 0 1 1-1.8 .7"/></svg></button>'
+             '<button class="hold load" type="button" id="bOther" title="Load another file" aria-label="Load another file" hidden>'
+             '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
+             '<path d="M13 17V4"/><path d="M7.5 9.5 13 4l5.5 5.5"/><path d="M4 15.5V22h18v-6.5"/></svg></button>'
+             '<div class="shades" id="pColour" role="radiogroup" aria-label="Filament colour" hidden>'
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
+                       % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
+                           (('clay', 'Clay', '#b4593a'), ('grey', 'Grey', '#a0988c'), ('oak', 'Oak', '#c79a5b'), ('white', 'White', '#ece8e1')))) + '</div>'
+             '<form class="arcs" id="arcs" hidden><h2 id="arcTitle">Convert arcs to muddle?</h2><p class="hint" id="arcWhy"></p>'
+             '<label class="field"><span>Distance from the true curve <output id="arcTolOut" for="arcTol"></output></span>'
+             '<input type="range" id="arcTol" min="0.002" max="0.1" step="0.002" value="0.006"></label>'
+             '<label class="field"><span>Longest move <output id="arcLenOut" for="arcLen"></output></span>'
+             '<input type="range" id="arcLen" min="0.2" max="5" step="0.05" value="5"></label>'
+             '<p class="msg" id="arcStat" role="status"></p>'
+             '<p class="hint">%s</p>'
+             '<div class="row"><button class="btn primary" type="submit" id="arcGo">Convert and muddle</button>'
+             '<button class="btn" type="button" id="arcCancel">Cancel</button></div></form>'
              '<input type="file" id="fOpen" accept=".gcode,.gco,.g,text/plain" hidden></div>'
-             '<div class="under"><button class="btn small needs-file" type="button" id="bView" disabled>Show clean</button>'
+             '<div class="under">'
              '<input type="range" id="lay" class="needs-file" min="1" max="1" step="1" value="1" aria-label="Layers shown" disabled><output id="layOut" for="lay"></output></div>'
-             '<div class="row" style="margin-top:14px"><button class="btn small" type="button" id="bOther" hidden>Open another file</button></div>') % glue('Drop a sliced G-code file here.')
+             ) % (glue('Drop a sliced G-code file here.'), glue('Shorter moves make a messier muddle at the same jitter, and it uses more plastic. Your file stays as it is.'))
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
-        glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Slice with Orca, Prusa, or Cura, without arc fitting; the muddled file prints on the same machine.'),
+        glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Takes G\u2011code from Orca, Bambu Studio, PrusaSlicer, Cura, and most other slicers; the muddled file prints on the same machine. The comprehensive tool I built also takes progressive moves with several points.'),
         stage, panel)
 
 
@@ -143,5 +169,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=1">', '<script src="bench.js?v=1"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=30">', '<script src="bench.js?v=30"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
