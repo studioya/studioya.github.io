@@ -77,8 +77,8 @@ def muddler():
              + '<span class="tape">Details</span>'
              + '<div class="grid2"><div class="field"><label class="lab" for="mSeed">Seed</label><div class="row"><input type="number" id="mSeed" min="1" max="2147483646" step="1" value="7">'
                '<button class="btn small" type="button" id="mSeedNew">New</button></div></div>'
-               '<div class="field"><label class="lab" for="mDir">Direction</label><select id="mDir"><option value="diagonal">Diagonal</option>'
-               '<option value="random">Uniform</option></select></div></div>'
+               '<div class="field"><label class="lab" for="mDir">Direction</label><select id="mDir"><option value="random">Uniform</option>'
+               '<option value="diagonal">Diagonal</option></select></div></div>'
              + '<div class="field"><label class="lab" for="mExtrude">Plastic</label><select id="mExtrude"><option value="flow">Full bead along each new move</option>'
                '<option value="keep">Each move keeps its own plastic (thinner)</option></select></div>'
              + '<label class="tick"><input type="checkbox" id="mSkirt"> <span>Muddle the skirt or brim too</span></label>'
@@ -86,7 +86,7 @@ def muddler():
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<table class="numbers" id="numbers" hidden><thead><tr><th></th><th>Clean</th><th>Muddled</th></tr></thead><tbody></tbody></table>'
              + '<div class="row"><button class="btn primary needs-file" type="button" id="bSave" disabled>Save muddled G-code</button>'
-               '<button class="btn" type="button" id="bReset">Homepage settings</button></div>'
+               '<button class="btn" type="button" id="bReset">Reset settings</button></div>'
              + '<p class="private">%s</p>' % glue('The file is read and muddled in your browser. Nothing is uploaded.'))
     stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The print, drawn move by move. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout" id="readout"><span class="dot"></span><span id="readText">NO FILE</span></p>'
@@ -155,5 +155,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=10">', '<script src="bench.js?v=10"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=11">', '<script src="bench.js?v=11"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

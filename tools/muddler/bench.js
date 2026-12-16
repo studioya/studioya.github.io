@@ -2,7 +2,7 @@
    (muddle-engine.js), drawn here as a line drawing or as printed beads you can turn, and saved straight from the browser. */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const SITE = { jitter: 0.3, top: 0.3, shift: 3, reach: 1, seed: 7, dir: 'diagonal', extrude: 'flow', skirt: false, prog: false };   // the website's settings, as in the viewer
+  const SITE = { jitter: 0.3, top: 0.3, shift: 3, reach: 1, seed: 7, dir: 'random', extrude: 'flow', skirt: false, prog: false };   // the settings the page opens with: the homepage's, but shifting each move its own way
   const fmt = (v, nd) => (+v).toFixed(nd);
   const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
   const cv = $('cv'), G = glStart(cv), ctx = G ? null : cv.getContext('2d');   // drawn on the graphics card; the 2D canvas is the fallback
