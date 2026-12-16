@@ -1,10 +1,9 @@
 /* Slicer adapter for the muddler's bench. The engine (muddle-engine.js, the U1 viewer's own) reads what Orca, Prusa and
-   Cura write: ";LAYER_CHANGE" or ";LAYER:n" at each layer, ";TYPE:" for the skirt, straight moves only. This file reads a
+   Cura write: ";LAYER_CHANGE" or ";LAYER:n" at each layer, ";TYPE:" for the skirt. Arcs (G2/G3) are left alone: the engine straightens them itself, after the page has asked. This file reads a
    G-code file before the engine does and, only where it has to, adds what the engine needs:
      - a ";LAYER_CHANGE" line at each layer, from the slicer's own layer comments (Bambu Studio, Simplify3D, KISSlicer,
        Kiri:Moto and other "; layer n" styles), or, with no comments at all (Slic3r), from where printing starts at a new Z;
      - a ";TYPE:" line beside "; FEATURE:" and "; feature" comments, so the skirt and brim are known;
-     - straight G1 moves in place of G2/G3 arcs (arc fitting), with the same plastic spread along them;
      - a "; printable_area" line from Prusa's and Slic3r's "; bed_shape", so the bed check works.
    A file that needs none of this passes through untouched, byte for byte. It also reports the slicer's name and the
    nozzle, layer height and line width the file was sliced for, where the file says. */
@@ -49,16 +48,15 @@
   function adaptSlicer(text) {
     const slicer = nameOf(text), dims = dimsOf(text), notes = [];
     const native = /^;LAYER_CHANGE|^;LAYER:/m.test(text);
-    const arcs = /^G0?[23](?!\d)[^;\n]*[XY]-?[\d.]/m.test(text);
     const features = !/^;TYPE:/m.test(text) && /^;\s*feature\b/mi.test(text);
     const bed = !/^; printable_area = /m.test(text) && /^;\s*bed_shape\s*=\s*(\S+)/m.exec(text);
     let style = null;
     if (!native) for (const s of LAYER_STYLES) if (s[1].test(text)) { style = s; break; }
-    if (native && !arcs && !features && !bed) return { text, slicer, dims, notes, changed: false };   // nothing to add
+    if (native && !features && !bed) return { text, slicer, dims, notes, changed: false };   // nothing to add
 
     const lines = text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) || [], out = [];
     const lineRe = style ? new RegExp(style[1].source, style[1].flags.replace('m', '')) : null;
-    let x = 0, y = 0, z = 0, eReg = 0, rel = false, layers = 0, nArcs = 0;
+    let x = 0, y = 0, z = 0, eReg = 0, rel = false, layers = 0;
     const stepZ = dims.layer || 0.2; let baseZ = 0;
     let layerZ = null, zAt = null;        // the Z fallback: the layer being printed, and where in `out` the nozzle last moved in Z
     const mark = (at, eol) => { layers++; if (at === null || at >= out.length) out.push(';LAYER_CHANGE' + eol); else out.splice(at, 0, ';LAYER_CHANGE' + eol); };
@@ -90,34 +88,12 @@
           zAt = null;
         }
       }
-      if ((g[1] === '2' || g[1] === '3') && hasXY) {   // an arc: the same path as short straight moves
-        let cx, cy;
-        if ('I' in w || 'J' in w) { cx = x + (w.I || 0); cy = y + (w.J || 0); }
-        else if ('R' in w) {
-          const dx = nx - x, dy = ny - y, d = Math.hypot(dx, dy), r = Math.abs(w.R), h = Math.sqrt(Math.max(0, r * r - d * d / 4)) / (d || 1);
-          const s = ((g[1] === '2') === (w.R > 0)) ? 1 : -1; cx = x + dx / 2 + s * h * dy; cy = y + dy / 2 - s * h * dx;
-        }
-        if (cx === undefined) { out.push(raw); } else {
-          const r = Math.hypot(x - cx, y - cy), a0 = Math.atan2(y - cy, x - cx); let da = Math.atan2(ny - cy, nx - cx) - a0;
-          if (g[1] === '2') { if (da >= -1e-9) da -= 2 * Math.PI; } else if (da <= 1e-9) da += 2 * Math.PI;
-          const n = Math.max(2, Math.min(720, Math.ceil(Math.max(Math.abs(da) * r / 0.5, Math.abs(da) / (Math.PI / 18)))));
-          for (let i = 1; i <= n; i++) {
-            const a = a0 + da * i / n, px = i === n ? nx : cx + r * Math.cos(a), py = i === n ? ny : cy + r * Math.sin(a);
-            let s = 'G1 X' + f3(px) + ' Y' + f3(py);
-            if ('Z' in w) s += ' Z' + f3(z + (nz - z) * i / n);
-            if ('E' in w) s += ' E' + f5(rel ? de / n : eReg + de * i / n);
-            if (i === 1 && 'F' in w) s += ' F' + f3(w.F);
-            out.push(s + (i === 1 ? ' ; arc, as straight moves' : '') + eol);
-          }
-          nArcs++;
-        }
-      } else out.push(raw);
+      out.push(raw);   // arcs (G2/G3) stay as they are: the engine straightens them, once the person has agreed to it
       x = nx; y = ny; z = nz; if ('E' in w && !rel) eReg = w.E;
     }
     if (bed) out.push((out.length && !/[\r\n]$/.test(out[out.length - 1]) ? '\n' : '') + '; printable_area = ' + bed[1] + '\n');
     if (style) notes.push('layers read from ' + (style[0] === 'layer comments' ? 'the file’s' : style[0] + '-style') + ' layer comments');
     else if (!native) notes.push('no layer comments in the file, so layers were found from where printing starts at a new height');
-    if (nArcs) notes.push(nArcs.toLocaleString('en') + ' arc moves written as straight moves');
     return { text: out.join(''), slicer, dims, notes, changed: true, layersAdded: layers };
   }
   root.adaptSlicer = adaptSlicer;

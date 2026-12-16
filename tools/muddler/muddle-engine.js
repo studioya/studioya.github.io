@@ -7,6 +7,7 @@
 const MUDDLE_MOD = 2147483647, KEEP_CAP = 1.5;
 const PACK_NUM = /([XYZE])(-?\d*\.?\d+)/g, WORD = /([A-Za-z])(-?[\d.]*)/g;
 const MOVE = /^G0?[01](?!\d)/, ARC = /^G0?[23](?!\d)/;
+const ARC_WORD = /([XYZEFIJ])(-?\d*\.?\d+)/g, ARC_TOL = .006;  // mm a straight move may stray from its arc
 class MuddleFail extends Error {}
 const jround = (v) => Math.floor(v + 0.5);
 // Python's f'{v:.{nd}f}': correctly rounded, ties to even
@@ -27,14 +28,64 @@ const findall = (re, s) => { re.lastIndex = 0; const out = []; let m; while ((m 
 const eolOf = (raw) => raw.endsWith('\r\n') ? '\r\n' : '\n';
 const pyStrip = (s) => s.replace(/^[\s]+|[\s]+$/g, '');
 
+// the print's arcs (G2/G3 with X or Y, centre given by I and J) as short straight G1 moves, and how many arcs
+// tol: how far a move may stray from its arc, longest: the longest move (both mm); seen: filled with each arc's radius and angle
+function unarc(lines, tol = ARC_TOL, longest = Infinity, seen = null) {
+  const out = [], to5 = (v) => jround(v * 1e5) / 1e5;
+  let n = 0, x = 0, y = 0, z = 0, e = 0, rel = false, started = false;
+  for (const raw of lines) {
+    if (raw.startsWith(';LAYER_CHANGE') || raw.startsWith(';LAYER:')) started = true;
+    const sc = raw.indexOf(';'), line = pyStrip(sc >= 0 ? raw.slice(0, sc) : raw), arc = ARC.test(line);
+    if (line.startsWith('M82')) rel = false;
+    else if (line.startsWith('M83')) rel = true;
+    else if (line.startsWith('G92')) { const m = /E(-?\d*\.?\d+)/.exec(line); if (m) e = parseFloat(m[1]); }
+    else if (arc || MOVE.test(line)) {
+      const d = {}; for (const [L, v] of findall(ARC_WORD, line)) d[L] = v;
+      const x0 = x, y0 = y, z0 = z, e0 = rel ? 0 : e;
+      if ('X' in d) x = parseFloat(d.X);
+      if ('Y' in d) y = parseFloat(d.Y);
+      if ('Z' in d) z = parseFloat(d.Z);
+      if ('E' in d) e = parseFloat(d.E);
+      if (started && arc && ('X' in d || 'Y' in d) && ('I' in d || 'J' in d)) {
+        n++;
+        const cx = x0 + parseFloat(d.I || 0), cy = y0 + parseFloat(d.J || 0), ccw = line.startsWith('G3') || line.startsWith('G03');
+        const a0 = Math.atan2(y0 - cy, x0 - cx); let sweep = Math.atan2(y - cy, x - cx) - a0;
+        if (ccw && sweep <= 1e-9) sweep += 2 * Math.PI;
+        if (!ccw && sweep >= -1e-9) sweep -= 2 * Math.PI;
+        const r0 = Math.sqrt((x0 - cx) * (x0 - cx) + (y0 - cy) * (y0 - cy)), r1 = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+        const rm = Math.max(r0, r1), step = Math.min(rm > tol ? 2 * Math.acos(1 - tol / rm) : Math.PI / 2, longest / rm);
+        if (seen) { seen.push(rm, Math.abs(sweep)); out.push(raw); continue; }
+        const k = Math.max(1, Math.ceil(Math.abs(sweep) / step - 1e-6)), eol = eolOf(raw), comment = sc >= 0 ? pyStrip(raw.slice(sc + 1)) : '';
+        let laid = to5(e0);
+        for (let i = 1; i <= k; i++) {
+          const t = i / k, a = a0 + sweep * t, r = r0 + (r1 - r0) * t;
+          let w = 'G1 X' + num(i === k ? x : cx + r * Math.cos(a), 3) + ' Y' + num(i === k ? y : cy + r * Math.sin(a), 3);
+          if ('Z' in d) w += ' Z' + num(z0 + (z - z0) * t, 3);
+          if ('E' in d) { const at = to5(e0 + (e - e0) * t); w += ' E' + num(rel ? at - laid : at, 5); laid = at; }
+          if (i === 1 && 'F' in d) w += ' F' + d.F;
+          if (i === 1 && comment) w += ' ;' + comment;
+          out.push(w + eol);
+        }
+        continue;
+      }
+    }
+    out.push(raw);
+  }
+  return { lines: out, n };
+}
+
 function parseG(text) {
-  const lines = text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) || [];
+  const { lines, n: straightened } = unarc(text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) || []);
   let x = 0, y = 0, z = 0, eReg = 0, rel = false, layer = -1, started = false, feat = 0, feed = 0;
   let first = null, arcs = 0, sim = false, area = null;
-  const recs = [], N = lines.length, relAt = new Array(N + 1), eregAt = new Float64Array(N + 1), deOf = new Map(), prevOf = new Map();
+  const N = lines.length, relAt = new Uint8Array(N + 1), eregAt = new Float64Array(N + 1);
+  // one number per line: its E, and where the nozzle was before it (has: 1 it has an E, 2 an X or Y)
+  const deOf = new Float64Array(N), prevX = new Float64Array(N), prevY = new Float64Array(N), has = new Uint8Array(N);
+  // the moves as columns (r.x[q] is move q's x), not an object each: a fine conversion makes millions of them
+  const F = () => new Float64Array(N), r = { n: 0, li: new Int32Array(N), l: new Int32Array(N), k: new Uint8Array(N), f: new Uint8Array(N), hz: new Uint8Array(N), x: F(), y: F(), z: F(), de: F(), olen: F(), rate: F(), fd: F() };
   for (let li = 0; li < N; li++) {
     const raw = lines[li];
-    relAt[li] = rel; eregAt[li] = eReg;
+    relAt[li] = rel ? 1 : 0; eregAt[li] = eReg;
     if (li < 5 && raw.includes('Reel Studio') && raw.includes('SIMULATED')) sim = true;
     if (raw.startsWith('; printable_area = ')) {
       const pts = raw.split('=').slice(1).join('=').trim().split(',').filter(p => p.includes('x')).map(p => p.split('x').map(parseFloat));
@@ -55,19 +106,21 @@ function parseG(text) {
     if ('Y' in d) y = parseFloat(d.Y);
     if ('Z' in d) z = parseFloat(d.Z);
     const fm = /F(\d*\.?\d+)/.exec(line); if (fm) feed = parseFloat(fm[1]);
-    if ('X' in d || 'Y' in d) prevOf.set(li, [ox, oy]);
+    if ('X' in d || 'Y' in d) { prevX[li] = ox; prevY[li] = oy; has[li] |= 2; }
     let de = 0;
-    if ('E' in d) { const v = parseFloat(d.E); if (rel) de = v; else { de = v - eReg; eReg = v; } deOf.set(li, de); }
+    if ('E' in d) { const v = parseFloat(d.E); if (rel) de = v; else { de = v - eReg; eReg = v; } deOf[li] = de; has[li] |= 1; }
     if (!started) continue;
     if (!('X' in d) && !('Y' in d)) continue;
     const kind = (line.startsWith('G1') && de > 0) ? 1 : (line.startsWith('G1') ? 2 : 0);
     const olen = Math.hypot(x - ox, y - oy);
-    recs.push({ li, x, y, z, l: Math.max(layer, 0), k: kind, f: feat, hz: 'Z' in d, de, olen, rate: (kind === 1 && olen > 1e-4) ? de / olen : 0, fd: feed });
+    const q = r.n++;
+    r.li[q] = li; r.x[q] = x; r.y[q] = y; r.z[q] = z; r.l[q] = Math.max(layer, 0); r.k[q] = kind; r.f[q] = feat; r.hz[q] = 'Z' in d ? 1 : 0;
+    r.de[q] = de; r.olen[q] = olen; r.rate[q] = (kind === 1 && olen > 1e-4) ? de / olen : 0; r.fd[q] = feed;
   }
-  relAt[N] = rel; eregAt[N] = eReg;
-  while (recs.length && recs[recs.length - 1].k !== 1) recs.pop();
-  if (first === null || !recs.length) throw new MuddleFail('no layer markers (;LAYER_CHANGE or ;LAYER:) or no printing moves after them: slice it with Orca, Prusa or Cura');
-  return { lines, recs, first, last: recs[recs.length - 1].li, arcs, sim, area, relAt, eregAt, deOf, prevOf, layers: layer + 1 };
+  relAt[N] = rel ? 1 : 0; eregAt[N] = eReg;
+  while (r.n && r.k[r.n - 1] !== 1) r.n--;
+  if (first === null || !r.n) throw new MuddleFail('no layer markers (;LAYER_CHANGE or ;LAYER:) or no printing moves after them: slice it with Orca, Prusa or Cura');
+  return { lines, recs: r, first, last: r.li[r.n - 1], arcs, straightened, sim, area, relAt, eregAt, deOf, prevX, prevY, has, layers: layer + 1 };
 }
 
 // j: the jitter, or a function of the layer (counted from 0) giving each layer's jitter (a progressive muddle)
@@ -76,38 +129,37 @@ function muddleMoves(mp, jArg, maxJ, XY, reach, seed, direction) {
   let s = Math.trunc(seed) || 7, s2 = ((Math.trunc(seed) || 7) * 48271 + 12345) % MUDDLE_MOD || 1;
   const rnd = () => { s = s * 16807 % MUDDLE_MOD; return s / MUDDLE_MOD; };
   const rnd2 = () => { s2 = s2 * 16807 % MUDDLE_MOD; return s2 / MUDDLE_MOD; };
-  const order = [], nAll = mp.length;
-  let i = 0;
+  const nAll = mp.n, { l: lay, k: kind, x, y, nx, ny, ext, order } = mp;
+  let i = 0, at = 0;
   while (i < nAll) {
-    const l = mp[i].l, j = jl(l), A = XY * j / maxJ; let jj = i;
-    while (jj < nAll && mp[jj].l === l) jj++;
+    const l = lay[i], j = jl(l), A = XY * j / maxJ; let jj = i;
+    while (jj < nAll && lay[jj] === l) jj++;
     const n = jj - i; let g = 0;
-    const K = new Float64Array(n), R = new Float64Array(n), G = new Float64Array(n), DX = new Float64Array(n), DY = new Float64Array(n);
+    const K = new Float64Array(n), R = new Float64Array(n), G = new Int32Array(n), DX = new Float64Array(n), DY = new Float64Array(n);
     for (let t = 0; t < n; t++) {
-      const p = mp[i + t];
       K[t] = Math.fround(rnd() * 2 - 1); R[t] = Math.fround(rnd() * 2 - 1);
-      if (p.k !== 1) { g++; G[t] = g; g++; } else G[t] = g;
+      if (kind[i + t] !== 1) { g++; G[t] = g; g++; } else G[t] = g;
       if (direction === 'random') { const a = rnd2() * Math.PI; DX[t] = Math.fround(Math.sqrt(2) * Math.cos(a)); DY[t] = Math.fround(Math.sqrt(2) * Math.sin(a)); }
       else { DX[t] = 1; DY[t] = 1; }
     }
-    const idx = Array.from({ length: n }, (_, t) => t);
+    const idx = Int32Array.from({ length: n }, (_, t) => t);
     if (j > 0) {
       const fk = j / maxJ * .01, kk = new Float64Array(n);
       for (let t = 0; t < n; t++) kk[t] = t + K[t] * fk * n * reach;
-      idx.sort((a, b) => (G[a] - G[b]) || (kk[a] - kk[b]));
+      idx.sort((a, b) => (G[a] - G[b]) || (kk[a] - kk[b]) || (a - b));
     }
-    for (const t of idx) {
-      const p = mp[i + t], d = jround(R[t] * A * 1000) / 1000;
-      p.nx = p.xo + d * DX[t];
-      p.ny = direction === 'gh' ? p.yo + d * DY[t] : p.yo - d * DY[t];
-      p.d = d; order.push(i + t);
+    for (let u = 0; u < n; u++) {
+      const t = idx[u], q = i + t, d = jround(R[t] * A * 1000) / 1000;
+      nx[q] = x[q] + d * DX[t];
+      ny[q] = direction === 'gh' ? y[q] + d * DY[t] : y[q] - d * DY[t];
+      order[at++] = q;
     }
     i = jj;
   }
   let le = -1, prev = false;
-  for (const q of order) {
-    const p = mp[q];
-    if (p.k === 1) { p.ext = q > le && prev; le = q; } else p.ext = false;
+  for (let u = 0; u < nAll; u++) {
+    const q = order[u];
+    if (kind[q] === 1) { ext[q] = q > le && prev ? 1 : 0; le = q; } else ext[q] = 0;
     prev = true;
   }
   return order;
@@ -131,28 +183,32 @@ function rewriteW(words, comment, eol, repl) {
 function staticOf(D, skirt) {
   const key = skirt ? 'stSkirt' : 'st';
   if (D[key]) return D[key];
-  if (!D.pre) {
-    D.pre = D.lines.map(raw => {
-      const body = raw.replace(/[\r\n]+$/, ''), sc = body.indexOf(';');
-      const code = pyStrip(sc >= 0 ? body.slice(0, sc) : body), words = code ? findall(WORD, code) : [];
-      const P = { eol: eolOf(raw), code, comment: sc >= 0 ? pyStrip(body.slice(sc + 1)) : '', isMove: MOVE.test(code), m82: code.startsWith('M82'), words };
-      for (const [L, v] of words) {
-        if (v === '' || v === '-' || v === '.') continue;
-        const U = L.toUpperCase();
-        if (U === 'X') P.tx = parseFloat(v); if (U === 'Y') P.ty = parseFloat(v); if (U === 'F') P.tf = parseFloat(v);
-      }
-      if (P.fw === undefined) { const f = words.find(([L]) => L.toUpperCase() === 'F'); if (f) P.fw = f[1]; }
-      return P;
-    });
+  const r = D.recs;
+  let n = 0; for (let q = 0; q < r.n; q++) if (skirt || !r.f[q]) n++;
+  let mp = r;
+  if (n !== r.n) {
+    mp = { n }; for (const c of ['li', 'l', 'k', 'f', 'hz', 'x', 'y', 'z', 'de', 'olen', 'rate', 'fd']) { const A = r[c], B = new A.constructor(n); let u = 0; for (let q = 0; q < r.n; q++) if (!r.f[q]) B[u++] = A[q]; mp[c] = B; }
+  } else mp = Object.assign({}, r);
+  mp.nx = new Float64Array(n); mp.ny = new Float64Array(n); mp.ext = new Uint8Array(n); mp.order = new Int32Array(n);
+  const slotAt = new Int32Array(D.lines.length); let eClean = 0, lenClean = 0, np = 0;  // slotAt: which move a line holds, counted from 1
+  for (let q = 0; q < n; q++) { slotAt[mp.li[q]] = q + 1; if (mp.k[q] === 1) { eClean += mp.de[q]; lenClean += mp.olen[q]; np++; } }
+  const clean = new Float64Array(np); np = 0; for (let q = 0; q < n; q++) if (mp.k[q] === 1) clean[np++] = mp.olen[q];
+  return (D[key] = { mp, slotAt, eClean, lenClean, clean: clean.sort() });
+}
+// a line's words, read when first needed: the printing moves, nearly all of the lines, never need theirs
+function preOf(D, li) {
+  if (!D.pre) D.pre = new Map();
+  let P = D.pre.get(li); if (P) return P;
+  const raw = D.lines[li], body = raw.replace(/[\r\n]+$/, ''), sc = body.indexOf(';');
+  const code = pyStrip(sc >= 0 ? body.slice(0, sc) : body), words = code ? findall(WORD, code) : [];
+  P = { comment: sc >= 0 ? pyStrip(body.slice(sc + 1)) : '', isMove: MOVE.test(code), m82: code.startsWith('M82'), words };
+  for (const [L, v] of words) {
+    if (v === '' || v === '-' || v === '.') continue;
+    const U = L.toUpperCase();
+    if (U === 'X') P.tx = parseFloat(v); if (U === 'Y') P.ty = parseFloat(v); if (U === 'F') P.tf = parseFloat(v);
   }
-  const pts = D.recs.filter(r => skirt || !r.f);
-  const mp = pts.map(p => Object.assign({}, p, { src: p, xo: p.x, yo: p.y, zo: p.z }));
-  const slots = new Map();
-  mp.forEach((p, q) => { const a = slots.get(p.src.li); if (a) a.push(q); else slots.set(p.src.li, [q]); });
-  let eClean = 0, lenClean = 0;
-  for (const p of pts) if (p.k === 1) { eClean += p.de; lenClean += p.olen; }
-  return (D[key] = { pre: D.pre, pts, mp, ownLines: new Set(pts.map(r => r.li)), slots, eClean, lenClean,
-    clean: pts.filter(p => p.k === 1).map(p => p.olen).sort((a, b) => a - b) });
+  D.pre.set(li, P);
+  return P;
 }
 
 // opts: {name, jitter (percent), shift, reach, seed, direction, extrude, skirt, ramp}; ramp: a progressive muddle,
@@ -185,82 +241,81 @@ function muddleGcode(src, o) {
   }
   const D = typeof src === 'string' ? parseG(src) : src;
   if (D.sim) throw new MuddleFail('this file was sliced for a SIMULATED nozzle (Reel Studio, for the video only): the U1 has no such nozzle. Slice the STL again for 0.8 or 0.4 and muddle that.');
-  if (D.arcs) throw new MuddleFail(`${D.arcs} arc moves (G2/G3 with X or Y) in the print: turn off arc fitting in the slicer and slice again`);
-  const S0 = staticOf(D, !!o.skirt), { pre, pts, mp, ownLines, slots } = S0;
+  if (D.arcs) throw new MuddleFail(`${D.arcs} arc moves (G2/G3) in the print give no centre (I, J), so they cannot be straightened: turn off arc fitting in the slicer and slice again`);
+  const S0 = staticOf(D, !!o.skirt), { mp, slotAt } = S0;
   const order = muddleMoves(mp, ramp ? ramp.jitOf : jit, maxJ, +o.shift, +o.reach, o.seed, dirName);
-  const { lines, first, last, relAt, eregAt, deOf, prevOf } = D;
-  const out = new Array(lines.length + 8); let n = 0, cx = 0, cy = 0, cf = 0;
-  const st = { print: 0, dry: 0, travel: 0, eClean: S0.eClean, eNew: 0, lenClean: S0.lenClean, lenNew: 0, longest: 0, strands: [], xmin: 1e9, xmax: -1e9, ymin: 1e9, ymax: -1e9, maxratio: 0 };
+  const { lines, first, last, relAt, eregAt, deOf, prevX, prevY, has } = D;
+  // the text goes out in blocks, so the lines don't all have to be kept until the end
+  const parts = []; let out = [], cx = 0, cy = 0, cf = 0, headAt = null;
+  const put = (t) => { out.push(t); if (out.length >= 65536) { parts.push(out.join('')); out = []; } };
+  const strands = new Float64Array(mp.n);
+  const st = { print: 0, dry: 0, travel: 0, eClean: S0.eClean, eNew: 0, lenClean: S0.lenClean, lenNew: 0, longest: 0, xmin: 1e9, xmax: -1e9, ymin: 1e9, ymax: -1e9, maxratio: 0 };
   const track = (P) => { if (P.tx !== undefined) cx = P.tx; if (P.ty !== undefined) cy = P.ty; if (P.tf !== undefined) cf = P.tf; };
   const head = `; G-code muddler: jitter ${ramp ? 'up to ' : ''}${num(jit * 100, 4)}% (${num(shareEff, 3)} of the ${num(maxJ * 100, 3)}% gauge)`
     + `${ramp ? ' changing with the layers: ' + rampTxt : ''}, shift up to `
     + `${num(+o.shift * shareEff, 3)}mm, reach ${num(+o.reach, 3)}, seed ${o.seed}, ${dirName}, spacing as sliced, extrude ${extrude}; from ${o.name}\n`
     + '; The time and filament estimates in the header are the clean print\'s.\n';
-  const bodyRel = relAt[first]; let headAt = null;
+  const bodyRel = relAt[first];
   for (let li = 0; li < lines.length; li++) {
-    const raw = lines[li], P = pre[li], eol = P.eol;
+    const raw = lines[li];
     if (li < first || li > last) {
-      if (li === last + 1 && !relAt[li]) out[n++] = `G92 E${num(eregAt[li], 5)}${eol}M82${eol}`;
-      out[n++] = raw;
-      if (P.isMove) track(P);
+      if (li === last + 1 && !relAt[li]) { const eol = eolOf(raw); put(`G92 E${num(eregAt[li], 5)}${eol}M82${eol}`); }
+      put(raw);
+      const P = preOf(D, li); if (P.isMove) track(P);
       continue;
     }
     if (li === first) {
-      out[n++] = head.replace(/\n/g, eol); headAt = n; out[n++] = raw;
-      if (!bodyRel) out[n++] = 'M83 ; the muddled print is written in relative E' + eol;
+      const eol = eolOf(raw);
+      put(head.replace(/\n/g, eol)); parts.push(out.join('')); out = []; headAt = parts.length; put(raw);
+      if (!bodyRel) put('M83 ; the muddled print is written in relative E' + eol);
       continue;
     }
-    if (P.m82) continue;
-    const sl = slots.get(li);
-    if (sl) {
-      for (const q of sl) {
-        const p = mp[order[q]], nx = p.nx, ny = p.ny;
-        if (nx < st.xmin) st.xmin = nx; if (nx > st.xmax) st.xmax = nx; if (ny < st.ymin) st.ymin = ny; if (ny > st.ymax) st.ymax = ny;
-        if (p.k !== 1) {
-          const repl = { X: num(nx, 3), Y: num(ny, 3) };
-          if (deOf.has(li) && !relAt[li]) repl.E = num(deOf.get(li), 5);
-          out[n++] = rewriteW(P.words, P.comment, eol, repl); st.travel++;
-          track(P);
-        } else {
-          const ln = Math.hypot(nx - cx, ny - cy); let amt = 0;
-          if (p.ext && ln > 1e-3) amt = extrude === 'flow' ? p.rate * ln * thinF : Math.min(p.de, p.rate * ln * KEEP_CAP);
-          let w = 'G1 X' + num(nx, 3) + ' Y' + num(ny, 3);
-          if (p.hz) w += ' Z' + num(p.zo, 3);
-          if (amt >= 5e-6) {
-            w += ' E' + num(amt, 5); st.print++; st.eNew += amt; st.lenNew += ln;
-            if (ln > st.longest) st.longest = ln; st.strands.push(ln);
-            if (p.rate > 0) st.maxratio = Math.max(st.maxratio, amt / ln / p.rate);
-          } else st.dry++;
-          if (p.fd > 0 && Math.abs(p.fd - cf) > 1e-6) { w += ' F' + num(p.fd, 3); cf = p.fd; }
-          out[n++] = w + eol;
-        }
-        cx = nx; cy = ny;
+    const slot = slotAt[li];
+    if (slot) {
+      const p = order[slot - 1], nx = mp.nx[p], ny = mp.ny[p], eol = eolOf(raw);
+      if (nx < st.xmin) st.xmin = nx; if (nx > st.xmax) st.xmax = nx; if (ny < st.ymin) st.ymin = ny; if (ny > st.ymax) st.ymax = ny;
+      if (mp.k[p] !== 1) {
+        const P = preOf(D, li), repl = { X: num(nx, 3), Y: num(ny, 3) };
+        if (has[li] & 1 && !relAt[li]) repl.E = num(deOf[li], 5);
+        put(rewriteW(P.words, P.comment, eol, repl)); st.travel++;
+        track(P);
+      } else {
+        const ln = Math.hypot(nx - cx, ny - cy), rate = mp.rate[p], fd = mp.fd[p]; let amt = 0;
+        if (mp.ext[p] && ln > 1e-3) amt = extrude === 'flow' ? rate * ln * thinF : Math.min(mp.de[p], rate * ln * KEEP_CAP);
+        let w = 'G1 X' + num(nx, 3) + ' Y' + num(ny, 3);
+        if (mp.hz[p]) w += ' Z' + num(mp.z[p], 3);
+        if (amt >= 5e-6) {
+          w += ' E' + num(amt, 5); st.eNew += amt; st.lenNew += ln;
+          if (ln > st.longest) st.longest = ln; strands[st.print++] = ln;
+          if (rate > 0) st.maxratio = Math.max(st.maxratio, amt / ln / rate);
+        } else st.dry++;
+        if (fd > 0 && Math.abs(fd - cf) > 1e-6) { w += ' F' + num(fd, 3); cf = fd; }
+        put(w + eol);
       }
+      cx = nx; cy = ny;
       continue;
     }
-    if (ownLines.has(li)) {
-      if (P.fw !== undefined) { out[n++] = 'G1 F' + P.fw + eol; cf = parseFloat(P.fw); }
-      continue;
-    }
+    const P = preOf(D, li);
+    if (P.m82) continue;
     if (P.isMove) {
-      const pv = prevOf.get(li);
-      if (pv && (deOf.get(li) || 0) > 0 && Math.hypot(cx - pv[0], cy - pv[1]) > .01) out[n++] = `G0 X${num(pv[0], 3)} Y${num(pv[1], 3)}${eol}`;
-      if (deOf.has(li) && !relAt[li]) out[n++] = rewriteW(P.words, P.comment, eol, { E: num(deOf.get(li), 5) });
-      else out[n++] = raw;
+      const eol = eolOf(raw), de = has[li] & 1 ? deOf[li] : 0;
+      if (has[li] & 2 && de > 0 && Math.hypot(cx - prevX[li], cy - prevY[li]) > .01) put(`G0 X${num(prevX[li], 3)} Y${num(prevY[li], 3)}${eol}`);
+      if (has[li] & 1 && !relAt[li]) put(rewriteW(P.words, P.comment, eol, { E: num(de, 5) }));
+      else put(raw);
       track(P);
       continue;
     }
-    out[n++] = raw;
+    put(raw);
   }
-  out.length = n;
+  parts.push(out.join('')); out = null;
   const area = D.area; let inside = true;
   if (area) inside = area[0] <= st.xmin && st.xmax <= area[1] && area[2] <= st.ymin && st.ymax <= area[3];
-  const S = st.strands.slice().sort((a, b) => a - b), med = S.length ? S[S.length >> 1] : 0;
+  const S = strands.subarray(0, st.print).sort(), med = S.length ? S[S.length >> 1] : 0;
   const clean = S0.clean;
   const rep = { jitter_pct: num(jit * 100, 4), gauge_share: num(shareEff, 3), gauge_top_pct: num(maxJ * 100, 3),
     shift_mm: num(+o.shift * shareEff, 3), shift_top_mm: num(+o.shift, 3), reach: num(+o.reach, 3), seed: String(o.seed), direction: dirName,
     spacing_mm: num(spacing, 3), extrude, thinner_pct: num((1 - thinF) * 100, 1), skirt: o.skirt ? 'muddled' : 'as sliced', source: o.name,
-    moves_muddled: String(mp.length), moves_print: String(st.print), moves_dry: String(st.dry), moves_travel: String(st.travel),
+    moves_muddled: String(mp.n), moves_print: String(st.print), moves_dry: String(st.dry), moves_travel: String(st.travel),
     strand_longest_mm: pyFixed(st.longest, 1), strand_median_mm: pyFixed(med, 2),
     clean_strand_longest_mm: pyFixed(clean.length ? clean[clean.length - 1] : 0, 1), clean_strand_median_mm: pyFixed(clean.length ? clean[clean.length >> 1] : 0, 2),
     filament_clean_mm: pyFixed(st.eClean, 0), filament_mm: pyFixed(st.eNew, 0), path_clean_mm: pyFixed(st.lenClean, 0), path_mm: pyFixed(st.lenNew, 0),
@@ -268,11 +323,12 @@ function muddleGcode(src, o) {
     bed_check: area ? (inside ? 'inside' : 'off the bed') : 'no printable area in the file',
     printable_area: area ? `${pyG(area[0])} ${pyG(area[1])} ${pyG(area[2])} ${pyG(area[3])}` : '' };
   if (ramp) rep.ramp = ramp.pts.map(([L, jj]) => `${L}:${num(jj * 100, 4)}`).join(' ');
+  if (D.straightened) rep.arcs_straightened = String(D.straightened);
   if (headAt !== null) {
     const e0 = eolOf(lines[first]);
-    out.splice(headAt, 0, Object.entries(rep).map(([k, v]) => `; muddle_${k} = ${v}${e0}`).join(''));
+    parts.splice(headAt, 0, Object.entries(rep).map(([k, v]) => `; muddle_${k} = ${v}${e0}`).join(''));
   }
-  return { text: out.join(''), rep, inside, jit };
+  return { text: parts.join(''), rep, inside, jit };
 }
 if (typeof self !== 'undefined' && typeof window === 'undefined') {
   let cache = { key: null, D: null };  // the file read once; each change of settings muddles it again
