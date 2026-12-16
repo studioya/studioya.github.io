@@ -36,16 +36,19 @@
     for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
   }
 
-  // ---------- the message, set on a canvas: ink(x, y) is true inside a letter ----------
+  // ---------- the message, set on a canvas: mask.a is the letters' alpha, one byte a pixel ----------
   const tc = document.createElement('canvas'), tx = tc.getContext('2d', { willReadFrequently: true });
+  let inkKey = '', inkMask = null;
   async function inker(o) {
     if (!o.text) { S.warn = ''; return null; }
+    const c = E.counts(o), key = [o.text, o.size, o.angle, o.weight, o.L, c.n].join('|');
+    if (key === inkKey) return inkMask;                      // the letters only change with these
     const fam = '"Rubik", "IBM Plex Sans Hebrew", sans-serif', sc = Math.min(3, 1500 / o.L);
     try { await document.fonts.load(o.weight + ' 100px Rubik', o.text); } catch (e) { /* the fallback font draws instead */ }
     const W = Math.ceil(o.L * sc);
     tc.width = tc.height = W;
     tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, W, W);
-    const c = E.counts(o), cx = o.L / 2, cy = (c.n - 1) * c.s / 2, a = o.angle * Math.PI / 180;
+    const cx = o.L / 2, cy = (c.n - 1) * c.s / 2, a = o.angle * Math.PI / 180;
     tx.translate(cx * sc, (o.L - cy) * sc); tx.rotate(-a);
     tx.font = o.weight + ' ' + (o.size / 0.7 * sc) + 'px ' + fam; tx.textAlign = 'center'; tx.textBaseline = 'alphabetic'; tx.fillStyle = '#000';
     tx.fillText(o.text, 0, o.size * sc / 2);
@@ -56,28 +59,46 @@
       const x = cx + u * Math.cos(a) - v * Math.sin(a), y = cy + u * Math.sin(a) + v * Math.cos(a);
       return x < -2 || y < -2 || x > o.L + 2 || y > o.L + 2;
     }) ? 'The message runs past the edge of the weave: make the letters smaller or the weave larger.' : '';
-    const px = tx.getImageData(0, 0, W, W).data;
-    return (x, y) => { const i = Math.floor(x * sc), j = Math.floor((o.L - y) * sc); return i >= 0 && j >= 0 && i < W && j < W && px[(j * W + i) * 4 + 3] > 127; };
+    const px = tx.getImageData(0, 0, W, W).data, al = new Uint8Array(W * W);
+    for (let i = 0; i < al.length; i++) al[i] = px[i * 4 + 3];
+    inkKey = key; inkMask = { a: al, W, sc, L: o.L };
+    return inkMask;
   }
 
-  // ---------- weaving ----------
-  let timer = 0;
-  function later(rough) { clearTimeout(timer); timer = setTimeout(() => make(rough), rough ? 40 : 0); }
+  // ---------- weaving, in the worker; only the newest request counts ----------
+  const worker = new Worker('weave-worker.js?v=3');
+  let busy = false, queued = null, last = null;
   async function make(rough) {
-    const seq = ++S.seq, o = opts(), ink = await inker(o);
+    const seq = ++S.seq, o = opts(), mask = await inker(o);
     if (seq !== S.seq) return;
-    $('readout').classList.add('busy'); $('readText').textContent = 'WEAVING';
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-    if (seq !== S.seq) return;
-    const first = !S.m;
-    S.m = E.build(o, ink, rough ? 'low' : 'high'); S.m.rough = rough;
-    S.plain = null; S.ink = ink;
-    upload(S.m); if (first) fit();
-    report(); draw();
+    queued = { seq, o, mask, detail: rough ? 'low' : 'high' };
+    $('readout').classList.add('busy');
+    pump();
   }
+  function pump() {
+    if (busy || !queued) return;
+    busy = true; last = queued; queued = null;
+    worker.postMessage(last);
+  }
+  worker.onmessage = (ev) => {
+    busy = false;
+    const m = ev.data;
+    if (m.plainOf) { S.plain = m; if (S.held) { upload(m); draw(); } pump(); return; }
+    if (m.seq === S.seq || !queued) {
+      const first = !S.m;
+      S.m = m; S.plain = null;
+      if (!S.held) upload(m);
+      if (first) fit();
+      report(); draw();
+      if (!m.rough && !queued) { busy = true; worker.postMessage({ seq: m.seq, o: Object.assign({}, m.o, { plain: true }), mask: null, detail: 'low' }); }
+    }
+    pump();
+  };
+  let timer = 0;
+  function later(rough) { clearTimeout(timer); timer = setTimeout(() => make(rough), rough ? 16 : 0); }
   function report() {
     const m = S.m, n = m.n - 2;
-    $('readout').classList.remove('busy');
+    if (!queued && !busy) $('readout').classList.remove('busy');
     $('readText').textContent = n + ' × ' + n + ' STRANDS · ' + m.o.L + 'MM' + (m.o.text ? ' · “\u2068' + m.o.text.toUpperCase() + '\u2069”' : '');
     const rows = [['Strands', n + ' warp, ' + n + ' weft'],
       ['Floating', m.pressed ? m.pressed.toLocaleString('en') + ' of ' + (n * n).toLocaleString('en') : 'none'],
@@ -86,7 +107,7 @@
     $('numbers').hidden = false;
     const msg = $('msg');
     msg.hidden = !S.warn; msg.className = 'msg warn'; msg.textContent = S.warn;
-    $('bSave').disabled = $('bDraft').disabled = false;
+    $('bSave').disabled = !!m.rough; $('bDraft').disabled = false;
   }
 
   // ---------- drawing ----------
@@ -141,7 +162,10 @@
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + r] * V[c * 4 + k]; out[c * 4 + r] = s; }
     return out;
   }
-  function draw() {
+  let frame = 0;
+  function draw() { if (!frame) frame = requestAnimationFrame(paint); }
+  function paint() {
+    frame = 0;
     if (!gl || !S.shown) return;
     const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -194,7 +218,13 @@
 
   for (const b of $('wColour').querySelectorAll('button')) b.addEventListener('click', () => {
     for (const x of $('wColour').querySelectorAll('button')) x.setAttribute('aria-checked', x === b ? 'true' : 'false');
-    S.colour = b.dataset.c; draw();
+    S.colour = b.dataset.c; $('wPick').parentNode.setAttribute('aria-checked', 'false'); draw();
+  });
+  $('wPick').addEventListener('input', () => {
+    const h = $('wPick').value, c = [1, 3, 5].map((i) => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 1));
+    COL.own = c; S.colour = 'own';
+    for (const x of $('wColour').querySelectorAll('button')) x.setAttribute('aria-checked', 'false');
+    $('wPick').parentNode.setAttribute('aria-checked', 'true'); $('wPick').parentNode.style.setProperty('--c', h); draw();
   });
 
   // ---------- saving ----------

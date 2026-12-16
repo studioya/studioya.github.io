@@ -3,3 +3,9 @@
 .bench input[type=text]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .stage canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
 .panel .row .btn + .btn.primary { flex: 1 1 100%; }
+/* the own-colour swatch: the test plate's 45° hatch until a colour is picked, then that colour */
+.stage .shades .pick { position: relative; width: 32px; height: 32px; border: 1px solid var(--ink); background: repeating-linear-gradient(45deg, var(--ink) 0 1.2px, #fff 1.2px 4.4px); box-shadow: inset 0 0 0 3px #fff; cursor: pointer; }
+.stage .shades .pick[style*="--c"] { background: var(--c); }
+.stage .shades .pick[aria-checked="true"] { box-shadow: none; outline: 2px solid var(--ink); outline-offset: 2px; }
+.stage .shades .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.stage .shades .pick:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }

@@ -89,6 +89,14 @@
     return { warp, weft };
   }
 
+  // growable typed arrays: building into plain arrays was most of the time
+  function Buf(T, n) { this.a = new T(n); this.length = 0; }
+  Buf.prototype.push = function () {
+    if (this.length + arguments.length > this.a.length) { const b = new this.a.constructor(this.a.length * 2); b.set(this.a); this.a = b; }
+    for (let i = 0; i < arguments.length; i++) this.a[this.length++] = arguments[i];
+  };
+  Buf.prototype.done = function () { return this.a.slice(0, this.length); };
+
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   const mul = (a, f) => [a[0] * f, a[1] * f, a[2] * f];
@@ -142,7 +150,7 @@
       const c = M.v.length / 3, nn = e ? T[e] : mul(T[0], -1);
       M.v.push(P[e][0], P[e][1], P[e][2]); M.n.push(nn[0], nn[1], nn[2]);
       const st = M.v.length / 3;
-      for (let q = 0; q < ring; q++) { const o = (base + e * ring + q) * 3; M.v.push(M.v[o], M.v[o + 1], M.v[o + 2]); M.n.push(nn[0], nn[1], nn[2]); }
+      for (let q = 0; q < ring; q++) { const o = (base + e * ring + q) * 3; M.v.push(M.v.a[o], M.v.a[o + 1], M.v.a[o + 2]); M.n.push(nn[0], nn[1], nn[2]); }
       for (let q = 0; q < ring; q++) { const A = st + q, B = st + (q + 1) % ring; if (e) M.f.push(c, A, B); else M.f.push(c, B, A); }
     }
   }
@@ -150,8 +158,8 @@
   // everything: the mesh (positions, normals, triangles) and the numbers
   function build(opt, ink, detail) {
     const o = Object.assign({}, DEF, opt), g = grid(o, ink), st = strands(o, g);
-    const segs = detail === 'low' ? 8 : 12, a = o.D / 2, b = o.D / 2 / Math.max(1, o.flat);
-    const M = { v: [], n: [], f: [] };
+    const segs = detail === 'low' ? 6 : 12, a = o.D / 2, b = o.D / 2 / Math.max(1, o.flat);
+    const M = { v: new Buf(Float32Array, 1 << 20), n: new Buf(Float32Array, 1 << 20), f: new Buf(Uint32Array, 1 << 21) };
     let zmin = Infinity, zmax = -Infinity;
     for (const set of [st.warp, st.weft]) for (const t of set) {
       const P = fillet(t.p, o.bump);
@@ -165,7 +173,7 @@
       const i = k + j * g.n, top = g.inside[i] ? 1 : (warpZ(k, j, 1) < 0 ? 1 : 0);
       draft[(k - 1) + (j - 1) * (g.n - 2)] = top; over += top; pressed += g.inside[i];
     }
-    return { o, n: g.n, s: g.s, v: new Float32Array(M.v), nr: new Float32Array(M.n), f: new Uint32Array(M.f), weaveTris,
+    return { o, n: g.n, s: g.s, v: M.v.done(), nr: M.n.done(), f: M.f.done(), weaveTris,
       draft, pressed, zmin, zmax, strands: (g.n - 2) * 2 };
   }
 

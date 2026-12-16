@@ -164,7 +164,8 @@ def weaver():
              '<div class="shades" id="wColour" role="radiogroup" aria-label="Material">'
              + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
                        % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
-                           (('pine', 'Pine', '#dbb57a'), ('oak', 'Oak', '#c79a5b'), ('clay', 'Clay', '#b4593a'), ('white', 'White', '#ece8e1')))) + '</div></div>')
+                           (('pine', 'Pine', '#dbb57a'), ('oak', 'Oak', '#c79a5b'), ('clay', 'Clay', '#b4593a'), ('white', 'White', '#ece8e1'))))
+             + '<label class="pick" role="radio" aria-checked="false" title="Your own colour"><input type="color" id="wPick" value="#6f9fc8" aria-label="Your own colour"></label></div></div>')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Handmade Encoder: weave</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
         glue('Weaves a message into a plain weave: inside the letters the weft floats over the warp, so the words show in the cloth. Save it as an STL to mill or print, or as a weaving draft to weave by hand. Rebuilt from my Grasshopper file of 2022.'),
@@ -218,6 +219,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=2">',
-              '<script src="weave-engine.js?v=2"></script>\n<script src="weave.js?v=2"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=3">',
+              '<script src="weave-engine.js?v=3"></script>\n<script src="weave.js?v=3"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
