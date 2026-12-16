@@ -61,7 +61,8 @@
     const r = $('readout'); r.classList.toggle('busy', S.busy);
     const state = S.busy ? (S.clean ? 'MUDDLING' : 'READING') : S.clean ? 'READY' : 'NO FILE';
     const b = bead();
-    $('readText').textContent = state + (S.clean ? '\n' + S.name + '\n' + S.moves.toLocaleString('en') + ' moves · ' + (S.show === 'mud' ? 'muddled' : 'clean')
+    $('readText').textContent = state + (S.clean ? '\n' + S.name + '\n' + S.moves.toLocaleString('en') + ' moves · ' + (S.show === 'mud' ? 'muddled' : 'clean  ')   /* same width, so the label keeps its size */
+     
       + (S.slicer ? '\n' + S.slicer : '') + (b ? '\nbead ' + mm(b.w) + ' × ' + mm(b.h) + 'mm' : '') : '');
     $('bSave').disabled = !S.text || S.busy;
   }
