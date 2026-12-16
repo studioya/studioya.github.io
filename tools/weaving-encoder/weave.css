@@ -1,0 +1,5 @@
+/* The weaving encoder's own few additions to the muddler's bench (../muddler/bench.css). */
+.bench input[type=text] { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 20px/1 'Rubik', var(--mono); letter-spacing: .02em; }
+.bench input[type=text]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.stage canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.panel .row .btn + .btn.primary { flex: 1 1 100%; }

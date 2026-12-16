@@ -7,8 +7,9 @@ link is added to the main nav of every English page that does not have it yet. R
 
 TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without is shown as being built.
 
-The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
+The muddler's page, /tools/muddler/, and the weaving encoder's, /tools/weaving-encoder/, are written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
 hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
+The weaving encoder's bench (weave-engine.js, weave.js, weave.css) is kept by hand in tools/weaving-encoder/; it borrows the muddler's bench.css.
 
 Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's index.html>]"""
 import html, os, re, sys
@@ -31,7 +32,7 @@ TOOLS = [
     dict(slug='weaving-encoder', title='Handmade Encoder: weave', img='3f6ac3f4b589a886bd51a7735359b091.jpg', whole=True,
          alt='Render of a weave in pine, the word HANDMADE woven into the pattern',
          line='Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.',
-         takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=False),
+         takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=True),
 ]
 
 # the only styles the section adds to the site's own: the "takes / gives" line of a tool, and its status
@@ -127,6 +128,50 @@ def muddler():
         stage, panel)
 
 
+def weaver():
+    """the weaving encoder's bench: the woven square on the left, the message and the weave on the right"""
+    f = lambda lab, inp, hint='': '<label class="field"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
+        lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
+    panel = ('<div class="col"><span class="tape r">Message</span>'
+             '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
+             + f('Letter height', ('w_size', 10, 120, 1, 44))
+             + f('Turned', ('w_angle', 0, 90, 1, 45))
+             + '<div class="field"><label class="lab" for="w_weight">Letters, in Rubik</label><select id="w_weight"><option value="700">Bold</option>'
+               '<option value="400">Regular, as in the file</option></select></div>'
+             + '<label class="tick"><input type="checkbox" id="w_float" checked> <span>The letters float, not the ground</span></label>'
+             + '<div class="rule"></div><span class="tape view">Weave</span>'
+             + f('Size', ('w_L', 100, 600, 10, 320))
+             + f('Strand width', ('w_D', 2, 12, 0.5, 4))
+             + f('Gap between strands', ('w_gap', 0.5, 6, 0.1, 1.5))
+             + '</div><div class="col"><span class="tape">Details</span>'
+             + f('Strand flatness', ('w_flat', 1, 6, 0.1, 3))
+             + f('Over and under', ('w_wave', 0.2, 3, 0.1, 1))
+             + f('Bend', ('w_bump', 0, 10, 0.1, 5.2))
+             + f('Hand drift', ('w_drift', 0, 1, 0.05, 0), '<p class="hint">%s</p>' % glue('Nudges each crossing off true. Not in the 2022 file.'))
+             + '<div class="field" id="w_seedField" hidden><label class="lab" for="w_seed">Seed</label><div class="row"><input type="number" id="w_seed" min="1" max="99999" step="1" value="7">'
+               '<button class="btn small" type="button" id="w_seedNew">New</button></div></div>'
+             + '<label class="tick"><input type="checkbox" id="w_base" checked> <span>A block underneath, as milled</span></label>'
+             + '<div class="rule"></div><span class="tape r">Result</span>'
+             + '<p class="msg" id="msg" role="status" hidden></p>'
+             + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
+             + '<div class="row"><button class="btn primary" type="button" id="bSave" disabled>Save STL</button>'
+               '<button class="btn" type="button" id="bDraft" disabled>Save weaving draft</button><button class="btn" type="button" id="bReset">Reset settings</button></div>'
+             + '<p class="private">%s</p></div>' % glue('The weave is made in your browser. Nothing is uploaded.'))
+    stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The weave in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
+             '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">WEAVING</span></p>'
+             '<button class="hold" type="button" id="bPlain" title="Hold down to see the weave without the message" aria-label="Hold down to see the weave without the message">'
+             '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
+             '<path d="M3 8h6M12 8h11M3 13h11M17 13h6M3 18h6M12 18h11"/><path d="M10.5 3v3.5M10.5 9.5v7M10.5 19.5V23M15.5 3v7.5M15.5 15.5V23"/></svg></button>'
+             '<div class="shades" id="wColour" role="radiogroup" aria-label="Material">'
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
+                       % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
+                           (('pine', 'Pine', '#dbb57a'), ('oak', 'Oak', '#c79a5b'), ('clay', 'Clay', '#b4593a'), ('white', 'White', '#ece8e1')))) + '</div></div>')
+    return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Handmade Encoder: weave</h1><p>%s</p></section>'
+            '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
+        glue('Weaves a message into a plain weave: inside the letters the weft floats over the warp, so the words show in the cloth. Save it as an STL to mill or print, or as a weaving draft to weave by hand. Rebuilt from my Grasshopper file of 2022.'),
+        stage, panel)
+
+
 def shell(title, desc, body, head='', script=''):
     h = open(os.path.join(REPO, 'documents', 'index.html'), encoding='utf-8').read()
     h = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % html.escape(title), h, count=1)
@@ -170,4 +215,10 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
               muddler(), '\n<link rel="stylesheet" href="bench.css?v=30">', '<script src="bench.js?v=30"></script>\n'))
+    os.makedirs(os.path.join(REPO, 'tools', 'weaving-encoder'), exist_ok=True)
+    open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
+        shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
+              weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=1">',
+              '<script src="weave-engine.js?v=1"></script>\n<script src="weave.js?v=1"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
