@@ -26,6 +26,26 @@ HE = {
     'Something like this, for you?': 'משהו כזה, בשבילכם?',
     'Read online': 'לקריאה באתר', 'PDF': 'PDF', 'Download the PDF': 'הורדת ה־PDF',
 
+    # homepage on phones: the tilt
+    'iPhone': 'iPhone',
+    'An iPhone asks before a page can read the tilt. Tap here, then Allow, to steer the print by tilting.':
+        'באייפון, דף צריך אישור כדי לקרוא את ההטיה. הקישו כאן ואשרו, כדי לנווט את ההדפסה בהטיית הטלפון.',
+    'Tip the phone for the print, roll it for the jitter.': 'הטו את הטלפון קדימה ואחורה להדפסה, וצידה לריצוד.',
+    'Looking for the tilt sensors…': 'בחיפוש אחר חיישני ההטיה…',
+    'Lock': 'נעילה',
+    # pagers of the strands that had none
+    'More in Spaces': 'עוד בחללים', 'All spaces': 'כל החללים',
+    'More in Code': 'עוד בקוד', 'All code': 'כל הקוד',
+    'More in Teaching': 'עוד בהוראה', 'All teaching': 'כל ההוראה',
+    # Work page: Creative research's card
+    '(3D prints, pine, clay tablet, 3D printing, parametric design, CNC milling, CNC milling from a bitmap height map)':
+        '(הדפסות תלת־ממד, אורן, ולוח חימר; הדפסת תלת־ממד, עיצוב פרמטרי, וכרסום CNC, גם ממפת גבהים)',
+    # Laser cutting for Visual Communication (a Teaching page, not on the review page)
+    'Laser cutting for Visual Communication': 'חיתוך בלייזר לתקשורת חזותית',
+    'Laser cutting for Visual Communication — Yarden Amir': 'חיתוך בלייזר לתקשורת חזותית — ירדן עמיר',
+    'Bezalel, Department of Visual Communication': 'בצלאל, המחלקה לתקשורת חזותית',
+    'First of all it is important for me to demonstrate how important it is to educate to digital craftsmanship. Here is a taste of a course I gave to Visual Communications students at Bezalel, how to use a laser cutting machine to its full potential. The first two images are a test plate I made to demonstrate to them the different capabilities of the machine.':
+        'קודם כול, חשוב לי להראות כמה חשוב ללמד מלאכה דיגיטלית. הנה טעימה מקורס שלימדתי בבצלאל, לסטודנטים לתקשורת חזותית: איך להוציא ממכונת חיתוך בלייזר את כל מה שהיא יכולה. שתי התמונות הראשונות הן לוח ניסוי שהכנתי כדי להראות להם את היכולות השונות של המכונה.',
     # homepage
     'Yarden Amir — designer, instructor, and craft researcher': 'ירדן עמיר — מעצב, מדריך, וחוקר מלאכה',
     'The G-code muddler. Up and down the band, the mouse moves along the print; across, it sets the jitter.':
@@ -318,4 +338,20 @@ SCRIPT = [
     ("'Loading the toolpath…'", "'טוען את מסלול הכלי…'"),
     ("'The toolpath could not be loaded.'", "'לא הצלחתי לטעון את מסלול הכלי.'"),
     ("count.textContent = n + (n === 1 ? ' project' : ' projects');", "count.textContent = n === 1 ? 'פרויקט אחד' : n + ' פרויקטים';"),
+    # the phone's tilt readout
+    ("locked ? 'Locked' : 'Lock'", "locked ? 'נעול' : 'נעילה'"),
+    ("'Locked · tilting does nothing'", "'נעול · ההטיה לא עושה כלום'"),
+    ("out.textContent = 'Watching'", "out.textContent = 'צפייה'"),
+    ("(RA.on || TA.on ? 'Steering' : 'Watching') + ' · roll ' + roll.toFixed(0) + '° · tip ' + tip.toFixed(0) + '°' + (gyro ? ' · gyro' : '')",
+     "(RA.on || TA.on ? 'היגוי' : 'צפייה') + ' · צד \\u2066' + roll.toFixed(0) + '°\\u2069 · קדימה \\u2066' + tip.toFixed(0) + '°\\u2069' + (gyro ? ' · ג׳ירוסקופ' : '')"),
+    ("'No tilt sensors here: the print carries on by itself.'", "'אין כאן חיישני הטיה: ההדפסה ממשיכה לבד.'"),
+    ("'Tilt is off until you allow it.'", "'ההטיה כבויה עד שתאשרו אותה.'"),
+    ("'Tap the print to steer it by tilting.'", "'הקישו על ההדפסה כדי לנווט אותה בהטיה.'"),
+    ("'Tilt was refused, so the print carries on by itself. To allow it, close this tab, open the page again, and tap Allow.'",
+     "'ההטיה נדחתה, אז ההדפסה ממשיכה לבד. כדי לאשר אותה, סגרו את הלשונית, פתחו את הדף מחדש, ואשרו.'"),
+    ("'Tilt could not be switched on ('", "'לא הצלחתי להפעיל את ההטיה ('"),
+    ("'). Tap again.'", "'). הקישו שוב.'"),
+    ("'Tilt on.'", "'ההטיה פועלת.'"),
+    ("'Tilt is allowed but no readings arrive: the print carries on by itself.'", "'ההטיה מאושרת, אבל לא מגיעות קריאות: ההדפסה ממשיכה לבד.'"),
+    ("'No tilt readings: the print carries on by itself.'", "'אין קריאות הטיה: ההדפסה ממשיכה לבד.'"),
 ]
