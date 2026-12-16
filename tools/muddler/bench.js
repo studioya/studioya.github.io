@@ -340,7 +340,12 @@
   }
   let timer = 0; const soon = () => { labels(); clearTimeout(timer); timer = setTimeout(request, 60); };
   ['mJitter', 'mTop', 'mShift', 'mReach'].forEach((id) => $(id).addEventListener('input', soon));
-  ['mSeed', 'mDir', 'mExtrude', 'mSkirt', 'mProg'].forEach((id) => $(id).addEventListener('change', request));
+  ['mSeed', 'mDir', 'mExtrude', 'mSkirt'].forEach((id) => $(id).addEventListener('change', request));
+  $('mProg').addEventListener('change', () => {   // on: a clean first layer, rising to the jitter that was set; off: the higher of the two everywhere
+    const j = +$('mJitter').value, t = +$('mTop').value;
+    if ($('mProg').checked) { $('mTop').value = j; $('mJitter').value = 0; } else $('mJitter').value = Math.max(j, t);
+    request();
+  });
   $('mSeedNew').addEventListener('click', () => { $('mSeed').value = 1 + Math.floor(Math.random() * 99998); request(); });
   $('bReset').addEventListener('click', () => { set(SITE); request(); });
   $('lay').addEventListener('input', () => { labels(); draw(); });
