@@ -11,7 +11,7 @@
   // ---------- the worker ----------
   function start() {
     if (worker) worker.terminate();
-    worker = new Worker('bench-worker.js?v=2');
+    worker = new Worker('bench-worker.js?v=14');
     worker.onmessage = (ev) => {
       const m = ev.data;
       if (m.error) { S.busy = false; say('warn', 'Can’t muddle this file: ' + m.error); status(); return; }
@@ -19,14 +19,19 @@
         S.clean = m.clean; S.layers = m.layers; S.moves = m.moves; S.slicer = m.slicer; S.notes = m.notes; S.sl = m.sliced; fit(); $('pNozzle').value = 'as'; beadLists(); beadWords();
         $('lay').max = S.layers; $('lay').value = S.layers; $('drop').hidden = true; $('bOther').hidden = false; $('bClean').hidden = false;
         document.querySelectorAll('.needs-file').forEach((e) => { e.disabled = false; });
-        S.busy = false; request(); return;
+        S.busy = false; S.want = ''; request(); return;
       }
       if (m.id !== S.seq) return;                  // an older answer: a newer one is on its way
+      if (m.quick) {         // a draft while a slider moves: the drawing only; the G-code and the numbers follow when it rests
+        glFree(S.mud); S.mud = m.mud; S.busy = false; draw(!!S.drag);
+        if (S.want) { const w = S.want; S.want = ''; request(w === 'quick'); } else { clearTimeout(S.rest); S.rest = setTimeout(() => request(), 220); }
+        return;
+      }
       glFree(S.mud); S.mud = m.mud; S.text = m.text; S.rep = m.rep; S.busy = false;
       const note = S.notes.join('; ');
       say(m.inside ? '' : 'warn', m.inside ? (note ? 'Read as ' + (S.slicer || 'plain G-code') + ': ' + note + '.' : '') : 'The muddle takes moves off the bed. Lower the shift or the jitter before printing.');
       numbers(); status(); draw();
-      if (S.again) { S.again = false; request(); }
+      if (S.want) { const w = S.want; S.want = ''; request(w === 'quick'); }
     };
     worker.onerror = (e) => { S.busy = false; say('warn', 'The muddler stopped: ' + (e.message || 'unknown error')); status(); };
   }
@@ -39,11 +44,13 @@
     return { name: S.name, jitter: +$('mJitter').value, shift: +$('mShift').value, reach: +$('mReach').value, seed, direction: $('mDir').value,
       extrude: $('mExtrude').value, skirt: $('mSkirt').checked, ramp: prog ? [[1, +$('mJitter').value], [Math.max(2, S.layers), +$('mTop').value]] : [] };
   }
-  function request() {
+  function request(quick) {
     labels();
     if (!S.clean) return;
-    if (S.busy) { S.again = true; return; }
-    S.busy = true; status(); worker.postMessage({ id: ++S.seq, opts: opts() });
+    clearTimeout(S.rest);
+    if (S.busy) { S.want = quick === true ? 'quick' : 'full'; return; }
+    if (quick === true) S.text = '';      // the saved file would no longer match the drawing
+    S.busy = true; status(); worker.postMessage({ id: ++S.seq, opts: opts(), quick: quick === true });
   }
 
   // ---------- words and numbers ----------
@@ -209,15 +216,18 @@
     const bands = bandsOf(B, k, sp, cp).map(([c, w, off]) => [rgb(c, 1), w, off]);
     if (moving) {            // drawn whole on a sheet of its own first, so the fade is an even fifth however many beads overlap
       gl.bindTexture(gl.TEXTURE_2D, G.tex);
-      if (G.tw !== W || G.th !== H) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); G.tw = W; G.th = H; }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      const w2 = W >> 1, h2 = H >> 1;   // at half size and without the highlight: a sixth of the painting, and it is faded anyway
+      if (G.tw !== w2 || G.th !== h2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w2, h2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); G.tw = w2; G.th = h2; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0); gl.viewport(0, 0, w2, h2); gl.clear(gl.COLOR_BUFFER_BIT);
+      bands.length = 2;
     }
     for (let s = 0; s < last; s++) {
       if (P.lay[P.at[s]] % B.every) continue;
       for (const [c, w, off] of bands) { gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], c[3]); run(P.at[s], P.at[s + 1]); }
     }
     if (moving) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(G.lay); gl.uniform1f(G.layU, 0.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.lay); gl.uniform1f(G.layU, 0.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.useProgram(G.pr); lines();
     }
   }
@@ -344,9 +354,9 @@
     $('mJitter').value = p.jitter; $('mTop').value = p.top; $('mShift').value = p.shift; $('mReach').value = p.reach; $('mSeed').value = p.seed;
     $('mDir').value = p.dir; $('mExtrude').value = p.extrude; $('mSkirt').checked = p.skirt; $('mProg').checked = p.prog; labels();
   }
-  let timer = 0; const soon = () => { labels(); clearTimeout(timer); timer = setTimeout(request, 60); };
+  const soon = () => { labels(); request(true); };
   ['mJitter', 'mTop', 'mShift', 'mReach'].forEach((id) => $(id).addEventListener('input', soon));
-  ['mSeed', 'mDir', 'mExtrude', 'mSkirt'].forEach((id) => $(id).addEventListener('change', request));
+  ['mSeed', 'mDir', 'mExtrude', 'mSkirt'].forEach((id) => $(id).addEventListener('change', () => request()));
   $('mProg').addEventListener('change', () => {   // on: a clean first layer, rising to the jitter that was set; off: the higher of the two everywhere
     const j = +$('mJitter').value, t = +$('mTop').value;
     if ($('mProg').checked) { $('mTop').value = j; $('mJitter').value = 0; } else $('mJitter').value = Math.max(j, t);
