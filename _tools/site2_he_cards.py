@@ -114,6 +114,10 @@ for path in glob.glob(os.path.join(OUT, 'work', '*', 'index.html')):
                     fill_block(sec, pd, pd['he_text'], category=False, heading='h2')
         if soup.title:
             soup.title.string = '%s — ירדן עמיר' % (d.get('he_title') or d.get('title'))
+        desc = soup.find('meta', attrs={'name': 'description'})   # what search results and link previews show: the opening of the Hebrew text
+        if desc is not None and d.get('he_text'):
+            plain = re.sub(r'\s+', ' ', re.sub(r'\*', '', d['he_text'])).strip()
+            desc['content'] = plain if len(plain) <= 200 else plain[:200].rsplit(' ', 1)[0] + '…'
         done += 1
     open(path, 'w', encoding='utf-8').write(str(soup))
 
