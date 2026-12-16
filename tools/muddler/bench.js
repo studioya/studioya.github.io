@@ -5,7 +5,7 @@
   const SITE = { jitter: 0.3, top: 0.3, shift: 3, reach: 1, seed: 7, dir: 'diagonal', extrude: 'flow', skirt: false, prog: false };   // the website's settings, as in the viewer
   const fmt = (v, nd) => (+v).toFixed(nd);
   const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
-  const cv = $('cv'), ctx = cv.getContext('2d');
+  const cv = $('cv'), G = glStart(cv), ctx = G ? null : cv.getContext('2d');   // drawn on the graphics card; the 2D canvas is the fallback
   let worker = null;
 
   // ---------- the worker ----------
@@ -22,7 +22,7 @@
         S.busy = false; request(); return;
       }
       if (m.id !== S.seq) return;                  // an older answer: a newer one is on its way
-      S.mud = m.mud; S.text = m.text; S.rep = m.rep; S.busy = false;
+      glFree(S.mud); S.mud = m.mud; S.text = m.text; S.rep = m.rep; S.busy = false;
       const note = S.notes.join('; ');
       say(m.inside ? '' : 'warn', m.inside ? (note ? 'Read as ' + (S.slicer || 'plain G-code') + ': ' + note + '.' : '') : 'The muddle takes moves off the bed. Lower the shift or the jitter before printing.');
       numbers(); status(); draw();
@@ -31,7 +31,7 @@
     worker.onerror = (e) => { S.busy = false; say('warn', 'The muddler stopped: ' + (e.message || 'unknown error')); status(); };
   }
   function open(name, text) {
-    S.name = name; S.show = 'mud'; S.clean = S.mud = null; S.sl = null; S.slicer = ''; S.notes = []; S.text = ''; S.rep = null; S.busy = true; say('', ''); numbers(); status(); draw();
+    S.name = name; S.show = 'mud'; glFree(S.clean); glFree(S.mud); S.clean = S.mud = null; S.sl = null; S.slicer = ''; S.notes = []; S.text = ''; S.rep = null; S.busy = true; say('', ''); numbers(); status(); draw();
     start(); worker.postMessage({ id: ++S.seq, text });
   }
   function opts() {
@@ -55,7 +55,8 @@
     $('mShiftOut').textContent = fmt(sh, 1) + 'mm'; $('mReachOut').textContent = fmt(+$('mReach').value, 1);
     $('mShiftHint').textContent = hi > 0 ? 'At ' + (prog ? 'the highest' : 'this') + ' jitter, moves slide up to ' + fmt(sh * hi, 2) + 'mm.' : 'At 0 jitter nothing moves.';
     $('layOut').textContent = S.layers ? 'layer ' + $('lay').value + ' of ' + S.layers : '';
-    $('bView').textContent = S.show === 'mud' ? 'Show clean' : 'Show muddled';
+    for (const b of $('segView').children) b.setAttribute('aria-pressed', String(b.dataset.v === S.show));
+    for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
   }
   function status() {
     const r = $('readout'); r.classList.toggle('busy', S.busy);
@@ -76,7 +77,11 @@
 
   // ---------- the printed bead: a preview of the same moves at a nozzle and layer height, as in Reel Studio's settings ----------
   const NOZZLES = [0.2, 0.4, 0.6, 0.8], mm = (v) => String(+(+v).toFixed(2));
-  const BEAD = { shadow: '#4c463f', body: '#a0988c', light: 'rgba(255,255,255,.72)' };   // Reel Studio's flat bands
+  const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' }, GRAPHITE = '#4d4747';   // grey on graphite is Reel Studio's look
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), mix = (c, to, t) => '#' + hex(c).map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  function beadColours() {   // Reel Studio's flat bands, from the filament: a shadow, the body, and a highlight
+    const body = FILAMENT[$('pColour').value] || FILAMENT.grey; return { shadow: mix(body, [20, 18, 16], 0.62), body, lit: mix(body, [255, 255, 255], 0.72) };
+  }
   function nozzleOf() {      // the nozzle the layer heights are listed for
     if ($('pNozzle').value !== 'as') return +$('pNozzle').value;
     if (S.sl && S.sl.nozzle) return S.sl.nozzle;
@@ -90,15 +95,16 @@
     l.value = was; if (l.selectedIndex < 0) l.value = $('pNozzle').value === 'as' ? 'as' : mm(d / 2);
   }
   function bead() {
-    if (!S.sl || $('pShow').value !== 'beads') return null;
+    if (!S.sl) return null;
     const w = $('pNozzle').value === 'as' ? S.sl.width : +$('pNozzle').value + 0.02, h = $('pLayer').value === 'as' ? S.sl.layer : +$('pLayer').value;
     return { w, h, every: Math.max(1, Math.round(h / S.sl.layer)) };
   }
   const nth = (k) => k === 2 ? 'second' : k === 3 ? 'third' : k + 'th';
   function beadWords() {
-    const b = bead(), on = !!b; $('pNozzle').disabled = $('pLayer').disabled = !on;
+    const b = bead(), on = !!b; $('pNozzle').disabled = $('pLayer').disabled = $('pColour').disabled = !on;
+    $('stage').classList.toggle('dark', on);
     let t = '';
-    if (on) {
+    if (on && ($('pNozzle').value !== 'as' || $('pLayer').value !== 'as')) {
       t = 'A preview only: the file isn’t sliced again, and the saved G\u2011code keeps its own bead.';
       if (b.every > 1) t += ' Layers this thick are shown by drawing every ' + nth(b.every) + ' layer.';
       else if (b.h < S.sl.layer - 1e-6) t += ' Thinner layers leave gaps between the file’s own layers.';
@@ -111,24 +117,111 @@
     const a = S.clean.xyz; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < S.clean.n; i++) { const x = a[i * 5 + 2], y = a[i * 5 + 3], z = a[i * 5 + 4]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
     S.cx = (x0 + x1) / 2; S.cy = (y0 + y1) / 2; S.cz = (z0 + z1) / 2; S.r = Math.max(1, Math.hypot(x1 - x0, y1 - y0) / 2 * 0.75, (z1 - z0) / 2); S.zoom = 1; S.px = S.py = 0;
+    const step = Math.max(x1 - x0, y1 - y0) > 400 ? 50 : 10, gx0 = Math.floor(x0 / step - 1) * step, gx1 = Math.ceil(x1 / step + 1) * step, gy0 = Math.floor(y0 / step - 1) * step, gy1 = Math.ceil(y1 / step + 1) * step, g = [];
+    for (let x = gx0; x <= gx1 + 1e-6; x += step) g.push(x, gy0, x, gy1, z0); for (let y = gy0; y <= gy1 + 1e-6; y += step) g.push(gx0, y, gx1, y, z0);
+    if (G && S.bedBuf) { G.gl.deleteBuffer(S.bedBuf); S.bedBuf = null; } S.bed = new Float32Array(g);
   }
   function size() {
     const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     return d;
   }
+  // On the graphics card every move is one instance of a small quad: the card turns, places and widens it, and rounds its
+  // ends, so turning the print costs a few draw calls instead of a hundred thousand strokes.
+  function glStart(c) {
+    let gl = null; try { gl = c.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }); } catch (e) { /* no WebGL: the 2D canvas draws instead */ }
+    if (!gl) return null;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
+    const vs = sh(gl.VERTEX_SHADER, `#version 300 es
+      layout(location=0) in vec2 corner; layout(location=1) in vec4 ab; layout(location=2) in float z;
+      uniform vec4 rot; uniform vec3 mid; uniform vec4 view; uniform vec3 stroke;   // rot: cos/sin of yaw, cos/sin of pitch; view: x0, y0, scale, -; stroke: half width, y offset, -
+      uniform vec2 size; out vec2 vp; out vec2 va; out vec2 vb;
+      vec2 proj(vec2 p) { vec2 q = p - mid.xy; return vec2(view.x + (q.x * rot.x - q.y * rot.y) * view.z, view.y - ((z - mid.z) * rot.w + (q.x * rot.y + q.y * rot.x) * rot.z) * view.z + stroke.y); }
+      void main() {
+        va = proj(ab.xy); vb = proj(ab.zw); vec2 d = vb - va; float L = length(d); d = L > 1e-4 ? d / L : vec2(1.0, 0.0);
+        float hw = stroke.x + 1.0; vp = mix(va, vb, corner.x) + d * (corner.x * 2.0 - 1.0) * hw + vec2(-d.y, d.x) * corner.y * hw;
+        gl_Position = vec4(vp.x / size.x * 2.0 - 1.0, 1.0 - vp.y / size.y * 2.0, 0.0, 1.0);
+      }`);
+    const fs = sh(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; in vec2 vp; in vec2 va; in vec2 vb; uniform vec3 stroke; uniform vec4 colour; out vec4 o;
+      void main() {
+        vec2 d = vb - va, q = vp - va; float t = clamp(dot(q, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
+        float a = clamp(stroke.x - length(q - d * t) + 0.5, 0.0, 1.0) * colour.a; if (a <= 0.0) discard; o = vec4(colour.rgb * a, a);
+      }`);
+    if (!vs || !fs) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    // a second, tiny program lays a finished picture over the stage at a given strength: the faded beads while turning
+    const bv = sh(gl.VERTEX_SHADER, `#version 300 es
+      layout(location=0) in vec2 corner; out vec2 uv; void main() { uv = vec2(corner.x, corner.y * 0.5 + 0.5); gl_Position = vec4(corner.x * 2.0 - 1.0, corner.y, 0.0, 1.0); }`);
+    const bf = sh(gl.FRAGMENT_SHADER, `#version 300 es
+      precision mediump float; in vec2 uv; uniform sampler2D pic; uniform float strength; out vec4 o; void main() { o = texture(pic, uv) * strength; }`);
+    const lay = gl.createProgram(); if (bv && bf) { gl.attachShader(lay, bv); gl.attachShader(lay, bf); gl.linkProgram(lay); }
+    const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    const u = {}; for (const n of ['rot', 'mid', 'view', 'stroke', 'size', 'colour']) u[n] = gl.getUniformLocation(pr, n);
+    c.addEventListener('webglcontextlost', (e) => e.preventDefault()); c.addEventListener('webglcontextrestored', () => location.reload());
+    return { gl, pr, quad, u, lay, layU: gl.getUniformLocation(lay, 'strength'), fbo: gl.createFramebuffer(), tex: gl.createTexture(), tw: 0, th: 0 };
+  }
+  function glBuffer(P) {     // a file's moves, handed to the card once
+    const gl = G.gl; P.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, P.buf); gl.bufferData(gl.ARRAY_BUFFER, P.xyz, gl.STATIC_DRAW);
+    P.at = [0]; for (let i = 1; i < P.n; i++) if (P.lay[i] !== P.lay[i - 1]) P.at.push(i); P.at.push(P.n);
+  }
+  function glFree(P) { if (G && P && P.buf) { G.gl.deleteBuffer(P.buf); P.buf = null; } }
+  const rgb = (hex, a) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255, a];
+  function glPaint(moving) {
+    const d = size(), W = cv.width, H = cv.height, gl = G.gl, u = G.u; gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const P = S.show === 'mud' && S.mud ? S.mud : S.clean; if (!P || !P.n) return;
+    if (!P.buf) glBuffer(P);
+    const top = +$('lay').value - 1, k = Math.min(W, H) * 0.44 / S.r * S.zoom, sp = Math.sin(S.pitch), cp = Math.cos(S.pitch), B = bead();
+    gl.useProgram(G.pr); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform4f(u.rot, Math.cos(S.yaw), Math.sin(S.yaw), cp, sp); gl.uniform3f(u.mid, S.cx, S.cy, S.cz); gl.uniform4f(u.view, W / 2 - S.px * k, H / 2 + S.py * k, k, 0); gl.uniform2f(u.size, W, H);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, P.buf); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.vertexAttribDivisor(1, 1); gl.vertexAttribDivisor(2, 1);
+    if (S.bed) {             // the bed under the print: a ruled mat, a square every 10mm
+      if (!S.bedBuf) { S.bedBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, S.bedBuf); gl.bufferData(gl.ARRAY_BUFFER, S.bed, gl.STATIC_DRAW); }
+      gl.bindBuffer(gl.ARRAY_BUFFER, S.bedBuf); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, 16);
+      const c = B ? [238 / 255, 232 / 255, 226 / 255] : [38 / 255, 36 / 255, 34 / 255];
+      gl.uniform3f(u.stroke, 0.5 * d, 0, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], B ? 0.13 : 0.11); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.bed.length / 5);
+      gl.bindBuffer(gl.ARRAY_BUFFER, P.buf);
+    }
+    const run = (i0, i1) => { if (i1 <= i0) return; gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 20, i0 * 20); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, i0 * 20 + 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, i1 - i0); };
+    let last = 0; while (last + 1 < P.at.length && P.lay[P.at[last]] <= top) last++;      // the layers up to the slider
+    const paper = [238 / 255, 232 / 255, 226 / 255];
+    const lines = () => {    // the toolpath as a line drawing: many moves get finer, lighter lines, so it stays a drawing
+      const dense = Math.min(1, 9000 / P.n * Math.sqrt(S.zoom)), c = B ? paper : [38 / 255, 36 / 255, 34 / 255];
+      gl.uniform3f(u.stroke, (0.35 + 0.35 * dense) * d / 2, 0, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], 0.1 + 0.6 * dense); run(0, P.at[last]);
+    };
+    if (!B) { lines(); return; }
+    // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight). While the print is being
+    // turned or moved they fade to a fifth, and the toolpath shows through them.
+    const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp));
+    const C = beadColours(), bands = [[rgb(C.shadow, 1), bw, 0.18 * bw], [rgb(C.body, 1), 0.86 * bw, 0], [rgb(C.lit, 1), 0.28 * bw, -0.2 * bw]];
+    if (moving) {            // drawn whole on a sheet of its own first, so the fade is an even fifth however many beads overlap
+      gl.bindTexture(gl.TEXTURE_2D, G.tex);
+      if (G.tw !== W || G.th !== H) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); G.tw = W; G.th = H; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    for (let s = 0; s < last; s++) {
+      if (P.lay[P.at[s]] % B.every) continue;
+      for (const [c, w, off] of bands) { if (w < 0.6) continue; gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], c[3]); run(P.at[s], P.at[s + 1]); }
+    }
+    if (moving) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(G.lay); gl.uniform1f(G.layU, 0.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.useProgram(G.pr); lines();
+    }
+  }
   let raf = 0;
   function draw(rough) { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(rough)); }
   function paint(rough) {
+    if (G) return glPaint(rough);
     const d = size(), W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
     const P = S.show === 'mud' && S.mud ? S.mud : S.clean; if (!P) return;
     const a = P.xyz, lay = P.lay, top = +$('lay').value - 1, k = Math.min(W, H) * 0.44 / S.r * S.zoom;
     const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
     const X0 = W / 2 - S.px * k, Y0 = H / 2 + S.py * k, B = bead();
-    if (B && !(rough && P.n > 25000)) {   // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight)
+    if (B && !rough) {   // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight)
       if (!P.at) { P.at = [0]; for (let i = 1; i < P.n; i++) if (lay[i] !== lay[i - 1]) P.at.push(i); P.at.push(P.n); }
       const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp));
-      const bands = [[BEAD.shadow, bw, 0.18 * bw], [BEAD.body, 0.86 * bw, 0], [BEAD.light, 0.28 * bw, -0.2 * bw]];
+      const C = beadColours(), bands = [[C.shadow, bw, 0.18 * bw], [C.body, 0.86 * bw, 0], [C.lit, 0.28 * bw, -0.2 * bw]];
       ctx.lineCap = ctx.lineJoin = 'round';
       for (let s = 0; s + 1 < P.at.length; s++) {
         const i0 = P.at[s], i1 = P.at[s + 1], L = lay[i0]; if (L > top) break; if (L % B.every) continue;
@@ -148,7 +241,7 @@
     }
     const step = rough ? Math.max(1, Math.ceil(P.n / 40000)) : 1;
     const dense = Math.min(1, 9000 / Math.max(1, P.n / step) * Math.sqrt(S.zoom));   // many moves: finer, lighter lines, so the drawing stays a drawing
-    ctx.lineWidth = (0.35 + 0.35 * dense) * d; ctx.strokeStyle = 'rgba(38,36,34,' + (0.22 + 0.5 * dense).toFixed(3) + ')'; ctx.lineCap = 'round';
+    ctx.lineWidth = (0.35 + 0.35 * dense) * d; ctx.strokeStyle = 'rgba(' + (B ? '238,232,226,' : '38,36,34,') + (0.22 + 0.5 * dense).toFixed(3) + ')'; ctx.lineCap = 'round';
     let n = 0; ctx.beginPath();
     for (let i = 0; i < P.n; i += step) {
       if (lay[i] > top) continue;
@@ -164,19 +257,24 @@
     const ux = ((e.clientX - r.left) * d - cv.width / 2) / k0 + S.px, uy = S.py - ((e.clientY - r.top) * d - cv.height / 2) / k0;
     S.zoom = Math.max(0.3, Math.min(80, S.zoom * f)); const k1 = base * S.zoom;
     S.px = ux - ((e.clientX - r.left) * d - cv.width / 2) / k1; S.py = uy + ((e.clientY - r.top) * d - cv.height / 2) / k1;
-    if (S.zoom <= 1) S.px = S.py = 0;
   }
   const touch = new Map(); let pinch = 0;
-  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, e); pinch = 0; S.drag = touch.size === 1 ? { x: e.clientX, y: e.clientY } : null; });
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, e); pinch = 0; S.drag = touch.size === 1 ? { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.button === 1 || e.shiftKey } : null; });
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('dblclick', () => { S.zoom = 1; S.px = S.py = 0; draw(); });
+  function pan(dx, dy) { const r = cv.getBoundingClientRect(), k = Math.min(cv.width, cv.height) * 0.44 / S.r * S.zoom / (cv.width / r.width); S.px -= dx / k; S.py += dy / k; }
   cv.addEventListener('pointermove', (e) => {
     if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, e);
     if (touch.size === 2 && S.clean) {
       const [p, q] = [...touch.values()], dist = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) || 1;
-      if (pinch) zoomAt({ clientX: (p.clientX + q.clientX) / 2, clientY: (p.clientY + q.clientY) / 2 }, dist / pinch);
-      pinch = dist; draw(true); return;
+      const mx = (p.clientX + q.clientX) / 2, my = (p.clientY + q.clientY) / 2;
+      if (pinch) { pan(mx - pinch.x, my - pinch.y); zoomAt({ clientX: mx, clientY: my }, dist / pinch.d); }   // two fingers: move and zoom
+      pinch = { d: dist, x: mx, y: my }; draw(true); return;
     }
     if (!S.drag) return;
-    S.yaw += (e.clientX - S.drag.x) * 0.01; S.pitch = Math.max(0.05, Math.min(1.5, S.pitch - (e.clientY - S.drag.y) * 0.01)); S.drag = { x: e.clientX, y: e.clientY }; draw(true);
+    if (S.drag.pan) pan(e.clientX - S.drag.x, e.clientY - S.drag.y);
+    else { S.yaw += (e.clientX - S.drag.x) * 0.01; S.pitch = Math.max(0.05, Math.min(1.5, S.pitch - (e.clientY - S.drag.y) * 0.01)); }
+    S.drag = { x: e.clientX, y: e.clientY, pan: S.drag.pan }; draw(true);
   });
   const up = (e) => { touch.delete(e.pointerId); pinch = 0; S.drag = null; draw(); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -239,9 +337,9 @@
   $('mSeedNew').addEventListener('click', () => { $('mSeed').value = 1 + Math.floor(Math.random() * 99998); request(); });
   $('bReset').addEventListener('click', () => { set(SITE); request(); });
   $('lay').addEventListener('input', () => { labels(); draw(); });
-  $('pShow').addEventListener('change', () => { beadWords(); status(); draw(); });
+  $('segView').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.show = b.dataset.v; labels(); status(); draw(); });
+  $('pColour').addEventListener('change', () => draw());
   $('pNozzle').addEventListener('change', () => { beadLists(); $('pLayer').value = $('pNozzle').value === 'as' ? 'as' : mm(nozzleOf() / 2); beadWords(); status(); draw(); });
   $('pLayer').addEventListener('change', () => { beadWords(); status(); draw(); });
-  $('bView').addEventListener('click', () => { S.show = S.show === 'mud' ? 'clean' : 'mud'; labels(); status(); draw(); });
   set(SITE); beadLists(); beadWords(); status();
 })();
