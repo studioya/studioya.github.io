@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const E = window.WeaveEngine;
-  const KEYS = ['text', 'size', 'angle', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
+  const KEYS = ['text', 'size', 'angle', 'font', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
   const S = { m: null, plain: null, held: false, colour: 'pine', yaw: 0, tilt: 0.55, zoom: 1, px: 0, py: 0, drag: null, warn: '', seq: 0 };
   const COL = { pine: [0.86, 0.71, 0.48], oak: [0.78, 0.6, 0.36], clay: [0.71, 0.35, 0.23], white: [0.93, 0.91, 0.88] };
   const cv = $('cv');
@@ -13,9 +13,11 @@
     const o = {};
     for (const k of KEYS) {
       const el = $('w_' + k);
-      o[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number' || k === 'weight') ? +el.value : el.value;
+      o[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value;
     }
     o.text = o.text.trim();
+    const ws = $('w_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
+    o.wt = +(o.weight === 'heavy' ? ws[ws.length - 1] : ws[0]);
     return o;
   }
   function reset() {
@@ -32,8 +34,22 @@
     put('flat', (o.D / o.flat).toFixed(1) + 'mm thick'); put('wave', '±' + o.wave + 'mm'); put('bump', o.bump ? o.bump + 'mm' : 'sharp');
     put('drift', o.drift ? '±' + o.drift + 'mm' : 'off');
     put('L', o.L + 'mm, ' + (c.n - 2) + ' strands');
+    $('w_weight').disabled = $('w_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
+    fontIn(o.font).then(() => { $('w_text').style.fontFamily = '"' + o.font + '", "IBM Plex Sans Hebrew", sans-serif'; $('w_text').style.fontWeight = o.wt; });
     $('w_seedField').hidden = !o.drift;
     for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
+  }
+
+  // a Google Font's stylesheet, added to the page the first time the font is chosen
+  const fontsIn = {};
+  function fontIn(name) {
+    if (!fontsIn[name]) fontsIn[name] = new Promise((done) => {
+      const opt = [...$('w_font').options].find((x) => x.value === name), ws = opt ? opt.dataset.w.split(',') : ['400'];
+      const l = document.createElement('link'); l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + (ws.length > 1 ? ':wght@' + ws.join(';') : '') + '&display=swap';
+      l.onload = l.onerror = () => done(); document.head.appendChild(l);
+    });
+    return fontsIn[name];
   }
 
   // ---------- the message, set on a canvas: mask.a is the letters' alpha, one byte a pixel ----------
@@ -41,16 +57,17 @@
   let inkKey = '', inkMask = null;
   async function inker(o) {
     if (!o.text) { S.warn = ''; return null; }
-    const c = E.counts(o), key = [o.text, o.size, o.angle, o.weight, o.L, c.n].join('|');
+    const c = E.counts(o), key = [o.text, o.size, o.angle, o.font, o.wt, o.L, c.n].join('|');
     if (key === inkKey) return inkMask;                      // the letters only change with these
-    const fam = '"Rubik", "IBM Plex Sans Hebrew", sans-serif', sc = Math.min(3, 1500 / o.L);
-    try { await document.fonts.load(o.weight + ' 100px Rubik', o.text); } catch (e) { /* the fallback font draws instead */ }
+    const fam = '"' + o.font + '", "IBM Plex Sans Hebrew", sans-serif', sc = Math.min(3, 1500 / o.L);
+    await fontIn(o.font);
+    try { await document.fonts.load(o.wt + ' 100px "' + o.font + '"', o.text); } catch (e) { /* the fallback font draws instead */ }
     const W = Math.ceil(o.L * sc);
     tc.width = tc.height = W;
     tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, W, W);
     const cx = o.L / 2, cy = (c.n - 1) * c.s / 2, a = o.angle * Math.PI / 180;
     tx.translate(cx * sc, (o.L - cy) * sc); tx.rotate(-a);
-    tx.font = o.weight + ' ' + (o.size / 0.7 * sc) + 'px ' + fam; tx.textAlign = 'center'; tx.textBaseline = 'alphabetic'; tx.fillStyle = '#000';
+    tx.font = o.wt + ' ' + (o.size / 0.7 * sc) + 'px ' + fam; tx.textAlign = 'center'; tx.textBaseline = 'alphabetic'; tx.fillStyle = '#000';
     tx.fillText(o.text, 0, o.size * sc / 2);
     // does the message fit? the corners of the letters' own box, turned, must stay on the weave (2mm to spare)
     const mt = tx.measureText(o.text), x0 = -mt.actualBoundingBoxLeft / sc, x1 = mt.actualBoundingBoxRight / sc;

@@ -128,6 +128,13 @@ def muddler():
         stage, panel)
 
 
+# the weaving encoder's fonts: free Google Fonts, loaded only when chosen. Each with its regular and its heaviest weight.
+WEAVE_FONTS = (('Hebrew and Latin', (('Rubik', '400,700'), ('Heebo', '400,800'), ('Secular One', '400'), ('Suez One', '400'),
+                                     ('Frank Ruhl Libre', '400,700'), ('Karantina', '400,700'), ('Amatic SC', '400,700'))),
+               ('Latin only', (('Anton', '400'), ('Archivo Black', '400'), ('Abril Fatface', '400'), ('Roboto Slab', '400,700'),
+                               ('Space Mono', '400,700'), ('Pacifico', '400'))))
+
+
 def weaver():
     """the weaving encoder's bench: the woven square on the left, the message and the weave on the right"""
     f = lambda lab, inp, hint='': '<label class="field"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
@@ -136,8 +143,11 @@ def weaver():
              '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
              + f('Letter height', ('w_size', 10, 120, 1, 44))
              + f('Turned', ('w_angle', 0, 90, 1, 45))
-             + '<div class="field"><label class="lab" for="w_weight">Letters, in Rubik</label><select id="w_weight"><option value="700">Bold</option>'
-               '<option value="400">Regular, as in the file</option></select></div>'
+             + '<div class="grid2"><div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">%s</select></div>' % ''.join(
+                 '<optgroup label="%s">%s</optgroup>' % (g, ''.join('<option value="%s" data-w="%s"%s>%s%s</option>' % (
+                     n, w, ' selected' if n == 'Rubik' else '', n, ', as in the file' if n == 'Rubik' else '') for n, w in fs)) for g, fs in WEAVE_FONTS)
+             + '<div class="field"><label class="lab" for="w_weight">Weight</label><select id="w_weight"><option value="heavy">Bold</option>'
+               '<option value="light">Regular</option></select></div></div>'
              + '<label class="tick"><input type="checkbox" id="w_float" checked> <span>The letters float, not the ground</span></label>'
              + '<div class="rule"></div><span class="tape view">Weave</span>'
              + f('Size', ('w_L', 100, 600, 10, 320))
@@ -219,6 +229,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=3">',
-              '<script src="weave-engine.js?v=3"></script>\n<script src="weave.js?v=3"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=4">',
+              '<script src="weave-engine.js?v=4"></script>\n<script src="weave.js?v=4"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

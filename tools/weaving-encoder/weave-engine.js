@@ -6,7 +6,7 @@
    2. Each strand gets a point at every crossing, lifted by +wave or −wave in turn (Pufferfish, Curve Wave Points);
       every other strand starts on the other side, and the weft is always opposite the warp: a plain weave.
    3. The first and last point of each strand are laid flat at z = 0 ("PLANE ENDS").
-   4. The message is set in Rubik, turned (45° in the file), centred on the square (capitals 44mm tall: the file scales its
+   4. The message is set in Rubik (other free Google Fonts can be chosen on the page), turned (45° in the file), centred on the square (capitals 44mm tall: the file scales its
       text by 50, which in its renders comes out at about 44mm here; bold by default, because the file's
       regular strokes are about one strand wide and break up on the grid), and every crossing inside a letter
       is pressed flat: the weft to the top, the warp to the bottom, so inside the letters the weft floats ("CHOOSE SHAPE").
@@ -20,7 +20,7 @@
 (function (root) {
   'use strict';
 
-  const DEF = { L: 320, D: 4, gap: 1.5, flat: 3, wave: 1, bump: 5.212, text: 'HANDMADE', size: 44, angle: 45, weight: 700,
+  const DEF = { L: 320, D: 4, gap: 1.5, flat: 3, wave: 1, bump: 5.212, text: 'HANDMADE', size: 44, angle: 45, font: 'Rubik', weight: 'heavy',
     float: true, plain: false, drift: 0, seed: 2 };
 
   function counts(o) {
