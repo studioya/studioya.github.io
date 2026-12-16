@@ -51,7 +51,32 @@ HE = {
     'First of all it is important for me to demonstrate how important it is to educate to digital craftsmanship. Here is a taste of a course I gave to Visual Communications students at Bezalel, how to use a laser cutting machine to its full potential. The first two images are a test plate I made to demonstrate to them the different capabilities of the machine.':
         'קודם כול, חשוב לי להראות כמה חשוב ללמד מלאכה דיגיטלית. הנה טעימה מקורס שלימדתי בבצלאל, לסטודנטים לתקשורת חזותית: איך להוציא ממכונת חיתוך בלייזר את כל מה שהיא יכולה. שתי התמונות הראשונות הן לוח ניסוי שהכנתי כדי להראות להם את היכולות השונות של המכונה.',
     # G-code muddler: its Digital Tools page (in English for now)
-    'Muddle your own G-code': 'בלבלו G‑code משלכם', 'Open the muddler': 'למבלבל (באנגלית)',
+    'Muddle your own G-code': 'בלבלו G‑code משלכם', 'Open the muddler': 'למבלבל',
+    # Digital Tools, the index page and the nav (December 2026, through yarden-hebrew-humanizer)
+    'Digital Tools — Yarden Amir': 'כלים דיגיטליים — ירדן עמיר',
+    'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler and the two Handmade Encoders.': 'סקריפטים של ירדן עמיר שנבנו מחדש כדי לרוץ בדפדפן: מבלבל G‑code ושני מקודדי עבודת היד.',
+    'Digital Tools': 'כלים דיגיטליים',
+    'Three of my Grasshopper scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.': 'שלושה מהסקריפטים שלי ב־Grasshopper, שנבנים מחדש אחד אחרי השני כדי לרוץ כאן, בדפדפן. לכל אחד עמדת עבודה משלו.',
+    '01 Tools': '01 כלים',
+    'Line drawing of a nozzle printing the muddled bowl': 'שרטוט קווי של פייה שמדפיסה את הקערה המבולבלת',
+    'G‑code muddler': 'מבלבל G‑code',
+    'Shifts the coordinates of a sliced print and jitters their order, layer by layer, until a simple bowl resembles a bird’s nest.': 'מזיז את הקואורדינטות של הדפסה אחרי סלייסינג ומערבב מעט את הסדר שלהן, שכבה אחרי שכבה, עד שקערה פשוטה נראית כמו קן ציפורים.',
+    'In': 'קלט',
+    'Out': 'פלט',
+    'Sliced G-code ·': 'G‑code אחרי סלייסינג ·',
+    'Muddled G-code': 'G‑code מבולבל',
+    'Open the tool': 'לכלי',
+    'The project': 'הפרויקט',
+    '3D-printed dovetail joint in white and red, the word HANDMADE along its base': 'חיבור זנב סנונית מודפס בתלת־ממד, בלבן ובאדום, והמילה HANDMADE לאורך הבסיס',
+    'Handmade Encoder: dovetail': 'מקודד עבודת יד: זנב סנונית',
+    'Encodes a message of your own into a dovetail joint, cut so that the two halves can be 3D printed and fitted together.': 'מקודד מסר משלכם בחיבור זנב סנונית, שנחתך כך שאפשר להדפיס את שני החצאים בתלת־ממד ולחבר אותם זה לזה.',
+    'A message ·': 'מסר ·',
+    'Two halves to print': 'שני חצאים להדפסה',
+    'Being built': 'בבנייה',
+    'Render of a weave in pine, the word HANDMADE woven into the pattern': 'הדמיה של אריג מעץ אורן, והמילה HANDMADE ארוגה בדוגמה',
+    'Handmade Encoder: weave': 'מקודד עבודת יד: אריג',
+    'Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.': 'אורג מסר בשתי וערב, ואז מניח לכל הצטלבות לזוז מעט מהמקום המדויק, על מנת לחקות עבודת יד.',
+    'A woven pattern': 'דוגמת אריגה',
     # homepage
     'Yarden Amir — designer, instructor, and craft researcher': 'ירדן עמיר — מעצב, מדריך, וחוקר מלאכה',
     'The G-code muddler. Up and down the band, the mouse moves along the print; across, it sets the jitter.':
