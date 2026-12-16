@@ -39,7 +39,8 @@ def rich(text):
 
 def title_html(d):
     t = (d.get('he_title') or d.get('title') or '').strip()
-    return '<em>%s</em>' % html.escape(t) if d.get('named') else html.escape(t)
+    named = d.get('named') if d.get('he_named') is None else d.get('he_named')   # the Hebrew card's own choice, else the English one
+    return '<em>%s</em>' % html.escape(t) if named else html.escape(t)
 
 
 def caption(d):
