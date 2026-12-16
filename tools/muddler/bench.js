@@ -109,8 +109,21 @@
   // The three flat bands of a bead, as [colour, width, offset down]. Layers are drawn bottom up, so from the side each one
   // covers the top of the one below: only a strip along the bottom of a bead stays in view. The shadow and the highlight are
   // sized and placed inside that strip, so the print keeps the same tones from above and from the side.
-  function bandsOf(B, k, sp, cp) {
-    const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp)), pitch = k * S.sl.layer * B.every * sp;   // a bead's thickness on screen, and the step between layers
+  // Where each layer starts among the moves, and how far it steps sideways from the layer below (0 on a straight wall, more
+  // on a slope): on a slope more of each bead stays in view.
+  function layersOf(P) {
+    if (P.at) return; P.at = [0]; for (let i = 1; i < P.n; i++) if (P.lay[i] !== P.lay[i - 1]) P.at.push(i); P.at.push(P.n);
+    const half = [], a = P.xyz; P.step = [];
+    for (let s = 0; s + 1 < P.at.length; s++) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (let i = P.at[s]; i < P.at[s + 1]; i++) { const x = a[i * 5 + 2], y = a[i * 5 + 3]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      half.push((x1 - x0 + y1 - y0) / 4); P.step.push(s ? Math.min(3, Math.abs(half[s] - half[s - 1])) : 0);
+    }
+    for (let s = 1; s + 1 < P.step.length; s++) P.step[s] = (P.step[s] + P.step[s + 1]) / 2;   // evened out between neighbours
+    if (P.step.length > 1) P.step[0] = P.step[1];
+  }
+  function bandsOf(B, k, sp, cp, step) {
+    const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp)), pitch = k * (S.sl.layer * B.every * sp + (step || 0) * B.every * cp);   // a bead's thickness on screen, and the step between layers
     const vis = Math.min(bw, Math.max(pitch, bw * cp * cp)), e = 0.14 * vis, C = beadColours();
     // From far off a bead is two or three pixels thick, and its shadow line can't get thinner than the screen draws it: it
     // would take over and the print would go dark. So the shadow is lightened there by as much as it is over-drawn, and
@@ -118,7 +131,14 @@
     const over = Math.max(0, Math.min(1, 1 - e / 0.9)), S0 = hex(C.shadow), B0 = hex(C.body), L0 = hex(C.lit);
     const fs = Math.min(0.55, Math.max(e, 0.9) / Math.max(vis, 1)), avg = B0.map((b, i) => 0.14 * S0[i] + 0.22 * L0[i] + 0.64 * b);
     const body = over ? '#' + B0.map((b, i) => Math.round(Math.max(b, Math.min(b + (L0[i] - b) * 0.45, (avg[i] - fs * S0[i] - 0.22 * L0[i]) / (1 - fs - 0.22)))).toString(16).padStart(2, '0')).join('') : C.body;
-    return [[C.shadow, bw, 0], [body, bw - e, -e / 2], [C.lit, 0.22 * vis, bw / 2 - e - 0.55 * (vis - e)]];
+    // Moire: where layers stack closer than about three pixels (a wall seen from the side, from far off), dark and light
+    // lines that fine beat against the screen's own grid and draw false rings. So their contrast fades out as they get that
+    // close, down to one even tone at a pixel and a half: the wall turns plain before it can shimmer.
+    const c = Math.max(0, Math.min(1, (vis - 1.5) / (3.2 - 1.5))), cc = c * c * (3 - 2 * c);
+    const tone = (col) => '#' + hex(col).map((v, i) => Math.round(avg[i] + (v - avg[i]) * cc).toString(16).padStart(2, '0')).join('');
+    const out = [[tone(C.shadow), bw, 0], [tone(body), bw - e, -e / 2], [tone(C.lit), 0.22 * vis, bw / 2 - e - 0.55 * (vis - e)]];
+    out.plain = 1 - cc;      // how far the strands have faded: a plain wall is shaded by height instead, so it keeps its form
+    return out;
   }
   const nth = (k) => k === 2 ? 'second' : k === 3 ? 'third' : k + 'th';
   function beadWords() {
@@ -193,7 +213,7 @@
   }
   function glBuffer(P) {     // a file's moves, handed to the card once
     const gl = G.gl; P.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, P.buf); gl.bufferData(gl.ARRAY_BUFFER, P.xyz, gl.STATIC_DRAW);
-    P.at = [0]; for (let i = 1; i < P.n; i++) if (P.lay[i] !== P.lay[i - 1]) P.at.push(i); P.at.push(P.n);
+    layersOf(P);
   }
   function glFree(P) { if (G && P && P.buf) { G.gl.deleteBuffer(P.buf); P.buf = null; } }
   const rgb = (hex, a) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255, a];
@@ -222,18 +242,19 @@
     if (!B) { lines(); return; }
     // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight). While the print is being
     // turned or moved they fade to a fifth, and the toolpath shows through them.
-    const bands = bandsOf(B, k, sp, cp).map(([c, w, off]) => [rgb(c, 1), w, off]);
+    const nLay = Math.max(1, P.lay[P.n - 1]), made = new Map();
+    const bandsAt = (s) => { const key = Math.round(P.step[s] * 20); let b = made.get(key); if (!b) { const raw = bandsOf(B, k, sp, cp, key / 20); b = raw.map(([c, w, off]) => [rgb(c, 1), w, off]); if (moving) b.length = 2; b.plain = raw.plain; made.set(key, b); } return b; };
     if (moving) {            // drawn whole on a sheet of its own first, so the fade is an even fifth however many beads overlap
       gl.bindTexture(gl.TEXTURE_2D, G.tex);
       const w2 = W >> 1, h2 = H >> 1;   // at half size and without the highlight: a sixth of the painting, and it is faded anyway
       if (G.tw !== w2 || G.th !== h2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w2, h2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); G.tw = w2; G.th = h2; }
       gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0); gl.viewport(0, 0, w2, h2); gl.clear(gl.COLOR_BUFFER_BIT);
-      bands.length = 2;
     }
     for (let s = 0; s < last; s++) {
       if (P.lay[P.at[s]] % B.every) continue;
-      for (const [c, w, off] of bands) { gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], c[3]); run(P.at[s], P.at[s + 1]); }
+      const bands = bandsAt(s), f = 1 + bands.plain * 0.22 * (P.lay[P.at[s]] / nLay - 0.55);   // a little darker low down, lighter at the top
+      for (const [c, w, off] of bands) { gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, Math.min(1, c[0] * f), Math.min(1, c[1] * f), Math.min(1, c[2] * f), c[3]); run(P.at[s], P.at[s + 1]); }
     }
     if (moving) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.lay); gl.uniform1f(G.layU, 0.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -250,11 +271,11 @@
     const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
     const X0 = W / 2 - S.px * k, Y0 = H / 2 + S.py * k, B = bead();
     if (B && !rough) {   // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight)
-      if (!P.at) { P.at = [0]; for (let i = 1; i < P.n; i++) if (lay[i] !== lay[i - 1]) P.at.push(i); P.at.push(P.n); }
-      const bands = bandsOf(B, k, sp, cp);
+      layersOf(P);
       ctx.lineCap = ctx.lineJoin = 'round';
       for (let s = 0; s + 1 < P.at.length; s++) {
         const i0 = P.at[s], i1 = P.at[s + 1], L = lay[i0]; if (L > top) break; if (L % B.every) continue;
+        const bands = bandsOf(B, k, sp, cp, P.step[s]);
         for (const [colour, width, off] of bands) {
           if (width < 0.6) continue;
           ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.beginPath(); let lx = NaN, ly = NaN;
