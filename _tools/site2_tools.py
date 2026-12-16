@@ -103,8 +103,8 @@ def muddler():
              '<div class="field"><label class="lab" for="pNozzle">Nozzle</label><select id="pNozzle" disabled><option value="as">As sliced</option>'
              '<option value="0.2">0.2mm</option><option value="0.4">0.4mm</option><option value="0.6">0.6mm</option><option value="0.8">0.8mm</option></select></div>'
              '<div class="field"><label class="lab" for="pLayer">Layer height</label><select id="pLayer" disabled></select></div>'
-             '<div class="field"><label class="lab" for="pColour">Filament</label><select id="pColour" disabled><option value="grey">Grey</option>'
-             '<option value="clay">Clay</option><option value="oak">Oak</option><option value="white">White</option></select></div></div>'
+             '<div class="field"><label class="lab" for="pColour">Filament</label><select id="pColour" disabled><option value="clay">Clay</option>'
+             '<option value="grey">Grey</option><option value="oak">Oak</option><option value="white">White</option></select></div></div>'
              '<p class="hint" id="pHint" hidden></p>'
              '<div class="row" style="margin-top:14px"><button class="btn small" type="button" id="bOther" hidden>Open another file</button></div>') % glue('Drop a sliced G-code file here.')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
@@ -155,5 +155,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=12">', '<script src="bench.js?v=12"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=13">', '<script src="bench.js?v=13"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

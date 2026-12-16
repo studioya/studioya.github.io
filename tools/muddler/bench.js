@@ -80,7 +80,7 @@
   const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' };
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), mix = (c, to, t) => '#' + hex(c).map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');
   function beadColours() {   // Reel Studio's flat bands, from the filament: a shadow, the body, and a highlight
-    const body = FILAMENT[$('pColour').value] || FILAMENT.grey; return { shadow: mix(body, [20, 18, 16], 0.55), body, lit: mix(body, [255, 255, 255], 0.72) };
+    const body = FILAMENT[$('pColour').value] || FILAMENT.clay; return { shadow: mix(body, [20, 18, 16], 0.55), body, lit: mix(body, [255, 255, 255], 0.72) };
   }
   function nozzleOf() {      // the nozzle the layer heights are listed for
     if ($('pNozzle').value !== 'as') return +$('pNozzle').value;
