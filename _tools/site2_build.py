@@ -116,7 +116,8 @@ NEW = [dict(slug='clay-candelabra', title='Second iteration, in clay', own_title
                   'and the theatre asked me to produce its numbers. I made them by photochemical etching on brass.'])]
 # photos added to an existing project after the old site (each file in site_img1600/ and full/, by its made-up hash)
 ADD_PHOTOS = {'bench-for-valeri-bolutin': ['V2612130000000000000000000000001'],
-              'produce-crate-trays': ['C2612130000000000000000000000001']}   # the A3 contact sheet of every crate collected and photographed (M.Des, November 2021), in the gallery (Yarden)
+              'produce-crate-trays': ['C2612130000000000000000000000001'],   # the A3 contact sheet of every crate collected and photographed (M.Des, November 2021), in the gallery (Yarden)
+              'ai-totems': ['Z1513397775821139081908952434646']}   # ten inputs and their totems: in the old page's media library (student-totems.png) but never placed, though its text points to it
 # a picture that needs room of its own (a contact sheet, a chart): a full-width figure under the text, with a caption
 FIGURES = {}   # the A3 contact sheet of every crate collected and photographed (M.Des, November 2021), from Yarden's email to the print shop
 # old-site photos swapped for a crop of themselves (the crop in site_img1600/ under a made-up hash)
