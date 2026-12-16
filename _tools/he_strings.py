@@ -46,6 +46,8 @@ HE = {
     'Bezalel, Department of Visual Communication': 'בצלאל, המחלקה לתקשורת חזותית',
     'First of all it is important for me to demonstrate how important it is to educate to digital craftsmanship. Here is a taste of a course I gave to Visual Communications students at Bezalel, how to use a laser cutting machine to its full potential. The first two images are a test plate I made to demonstrate to them the different capabilities of the machine.':
         'קודם כול, חשוב לי להראות כמה חשוב ללמד מלאכה דיגיטלית. הנה טעימה מקורס שלימדתי בבצלאל, לסטודנטים לתקשורת חזותית: איך להוציא ממכונת חיתוך בלייזר את כל מה שהיא יכולה. שתי התמונות הראשונות הן לוח ניסוי שהכנתי כדי להראות להם את היכולות השונות של המכונה.',
+    # G-code muddler: its Digital Tools page (in English for now)
+    'Muddle your own G-code': 'בלבלו G‑code משלכם', 'Open the muddler': 'למבלבל (באנגלית)',
     # homepage
     'Yarden Amir — designer, instructor, and craft researcher': 'ירדן עמיר — מעצב, מדריך, וחוקר מלאכה',
     'The G-code muddler. Up and down the band, the mouse moves along the print; across, it sets the jitter.':

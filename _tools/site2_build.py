@@ -800,6 +800,9 @@ VIDEOS = {'the-laser-at-work': ('850466450', 426 / 240, 'The laser at work, the 
           'g-code-muddler': ('833767982', 426 / 222, 'G-code muddler, a simulation of the print')}
 
 
+TOOL_LINKS = {'g-code-muddler': ('Muddle your own G-code', '/tools/muddler/', 'Open the muddler')}   # the project's tool, on the Digital Tools page
+
+
 def video(p):
     """the project's video in Vimeo's player, under the text and in its column; no tracking cookie (dnt)"""
     v = VIDEOS.get(p['slug'])
@@ -892,6 +895,8 @@ def project(p):
     txt = ''.join('<p>%s</p>' % sb.glue(t) for t in first_text(p))
     back = '/teaching/' if p['strand'] == 'teaching' else '/work/?strand=%s' % p['strand']
     cta = ('<div class="cta"><h2>Something like this, for you?</h2><a class="btn primary" href="mailto:%s">Write to me</a></div>' % EMAIL) if p['strand'] == 'commissions' else ''
+    if p['slug'] in TOOL_LINKS:   # a project that became one of the Digital Tools: a way to use it
+        cta = '<div class="cta"><h2>%s</h2><a class="btn primary" href="%s">%s</a></div>' % TOOL_LINKS[p['slug']]
     if 'parts' in p:
         secs = ''.join('<section class="section part" id="%s"><h2 class="ptitle" style="font-size:30px">%s <span>%s</span></h2>%s'
                        '<div class="two" style="padding:12px 0 0"><dl class="facts">%s</dl><div class="prose">%s</div></div></section>' % (
