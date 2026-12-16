@@ -687,6 +687,7 @@ CSS += r"""
   .tiltbar .sensor { margin-top: 3px; font: 400 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
   .tiltbar { flex-wrap: wrap; }
   .tiltbar .txt { flex: 1 1 220px; min-width: 0; }
+  html[dir=rtl] .tiltbar, html[dir=rtl] .tiltask { direction: rtl; }   /* the band is left-to-right for its gauges; its words follow the page */
   /* the iPhone note: a paper panel over the bowl, the whole of it one button */
   .tiltask { position: absolute; z-index: 2; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
     padding: 16px 18px; text-align: left; font: 400 17px/1.4 var(--serif, 'EB Garamond', serif); color: var(--ink); background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
@@ -996,7 +997,7 @@ if TOOLPATH:
     raw = b''.join(c.tobytes() for c in cols) + ((F[:, 0] & 3) | (has * 4)).astype(np.uint8).tobytes()
     import base64   # as base64 text: the artifact host serves no binary data files
     open(os.path.join(OUT, 'bowl.txt'), 'wb').write(base64.b64encode(gzip.compress(raw, 9, mtime=0)))
-    page = page.replace('data-src="bowl.json"', 'data-src="bowl.txt?v=%s"' % hashlib.sha256(raw).hexdigest()[:10])
+    page = page.replace('data-src="bowl.json"', 'data-src="/bowl.txt?v=%s"' % hashlib.sha256(raw).hexdigest()[:10])
     open(os.path.join(OUT, 'index.html'), 'w').write(page)
     files['bowl.txt'] = os.path.join(OUT, 'bowl.txt')
 json.dump(files, open(os.path.join(OUT, 'files.json'), 'w'))
