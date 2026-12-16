@@ -104,8 +104,14 @@
   // sized and placed inside that strip, so the print keeps the same tones from above and from the side.
   function bandsOf(B, k, sp, cp) {
     const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp)), pitch = k * S.sl.layer * B.every * sp;   // a bead's thickness on screen, and the step between layers
-    const vis = Math.min(bw, Math.max(pitch, bw * cp * cp)), e = Math.max(0.14 * vis, Math.min(1, 0.3 * vis)), C = beadColours();
-    return [[C.shadow, bw, 0], [C.body, bw - e, -e / 2], [C.lit, 0.22 * vis, bw / 2 - e - 0.55 * (vis - e)]];
+    const vis = Math.min(bw, Math.max(pitch, bw * cp * cp)), e = 0.14 * vis, C = beadColours();
+    // From far off a bead is two or three pixels thick, and its shadow line can't get thinner than the screen draws it: it
+    // would take over and the print would go dark. So the shadow is lightened there by as much as it is over-drawn, and
+    // the print keeps the tone it has close up while each strand keeps its edge.
+    const over = Math.max(0, Math.min(1, 1 - e / 0.9)), S0 = hex(C.shadow), B0 = hex(C.body), L0 = hex(C.lit);
+    const fs = Math.min(0.55, Math.max(e, 0.9) / Math.max(vis, 1)), avg = B0.map((b, i) => 0.14 * S0[i] + 0.22 * L0[i] + 0.64 * b);
+    const body = over ? '#' + B0.map((b, i) => Math.round(Math.max(b, Math.min(b + (L0[i] - b) * 0.45, (avg[i] - fs * S0[i] - 0.22 * L0[i]) / (1 - fs - 0.22)))).toString(16).padStart(2, '0')).join('') : C.body;
+    return [[C.shadow, bw, 0], [body, bw - e, -e / 2], [C.lit, 0.22 * vis, bw / 2 - e - 0.55 * (vis - e)]];
   }
   const nth = (k) => k === 2 ? 'second' : k === 3 ? 'third' : k + 'th';
   function beadWords() {
@@ -208,7 +214,7 @@
     }
     for (let s = 0; s < last; s++) {
       if (P.lay[P.at[s]] % B.every) continue;
-      for (const [c, w, off] of bands) { if (w < 0.6) continue; gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], c[3]); run(P.at[s], P.at[s + 1]); }
+      for (const [c, w, off] of bands) { gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], c[3]); run(P.at[s], P.at[s + 1]); }
     }
     if (moving) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(G.lay); gl.uniform1f(G.layU, 0.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
