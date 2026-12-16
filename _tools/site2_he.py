@@ -41,12 +41,21 @@ def link(u):
         return '/%s/he/' % first
     return '/he' + u
 
-# the Hebrew site on phones is still in preview: a phone (or a narrow window) goes to the English page, unless it opened
-# a Hebrew page with ?preview once (remembered on that device; ?preview=off forgets it)
+# the Hebrew site on phones is still in preview: a phone (or a window up to 900px) goes to the English page, unless this
+# device once opened a Hebrew page with Yarden's private key (?preview=<key>, remembered here; ?preview=off forgets it).
+# Only the key's SHA-256 is in the page, so the key is not in the source; the pages are public files all the same.
 PHONE_PREVIEW = r"""<script>(function () {
-  var q = new URLSearchParams(location.search), k = 'he-preview', ok = false;
-  try { if (q.get('preview') === 'off') localStorage.removeItem(k); else if (q.has('preview')) localStorage.setItem(k, '1'); ok = localStorage.getItem(k) === '1'; } catch (e) { ok = q.has('preview') && q.get('preview') !== 'off'; }
-  if (!ok && matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash);
+  var H = '7f8932727e47ff642a46a8f940f6cbd9446c936f47a5ad01c3bcde71e5572af7', k = 'he-preview', q = new URLSearchParams(location.search), key = q.get('preview'), saved = '';
+  function away() { if (matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash); }
+  try { if (key === 'off') localStorage.removeItem(k); saved = localStorage.getItem(k) || ''; } catch (e) {}
+  if (saved === H) return;
+  if (!key || key === 'off' || !(window.crypto && crypto.subtle)) return away();
+  document.documentElement.style.visibility = 'hidden';   /* no glimpse of the page while the key is checked */
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)).then(function (b) {
+    var hex = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    if (hex === H) { try { localStorage.setItem(k, H); } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); document.documentElement.style.visibility = ''; }
+    else { document.documentElement.style.visibility = ''; away(); }
+  }, function () { document.documentElement.style.visibility = ''; away(); });
 })();</script>
 """
 FONT_CSS = """
