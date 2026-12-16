@@ -122,19 +122,21 @@
     for (let s = 1; s + 1 < P.step.length; s++) P.step[s] = (P.step[s] + P.step[s + 1]) / 2;   // evened out between neighbours
     if (P.step.length > 1) P.step[0] = P.step[1];
   }
-  function bandsOf(B, k, sp, cp, step) {
+  function bandsOf(B, k, sp, cp, step, q) {   // q: how much finer than the screen the picture is painted (2 on the graphics card, else 1)
+    q = q || 1;
     const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp)), pitch = k * (S.sl.layer * B.every * sp + (step || 0) * B.every * cp);   // a bead's thickness on screen, and the step between layers
     const vis = Math.min(bw, Math.max(pitch, bw * cp * cp)), e = 0.14 * vis, C = beadColours();
     // From far off a bead is two or three pixels thick, and its shadow line can't get thinner than the screen draws it: it
     // would take over and the print would go dark. So the shadow is lightened there by as much as it is over-drawn, and
     // the print keeps the tone it has close up while each strand keeps its edge.
-    const over = Math.max(0, Math.min(1, 1 - e / 0.9)), S0 = hex(C.shadow), B0 = hex(C.body), L0 = hex(C.lit);
-    const fs = Math.min(0.55, Math.max(e, 0.9) / Math.max(vis, 1)), avg = B0.map((b, i) => 0.14 * S0[i] + 0.22 * L0[i] + 0.64 * b);
+    const thin = 0.9 / q, over = Math.max(0, Math.min(1, 1 - e / thin)), S0 = hex(C.shadow), B0 = hex(C.body), L0 = hex(C.lit);
+    const fs = Math.min(0.55, Math.max(e, thin) / Math.max(vis, 1)), avg = B0.map((b, i) => 0.14 * S0[i] + 0.22 * L0[i] + 0.64 * b);
     const body = over ? '#' + B0.map((b, i) => Math.round(Math.max(b, Math.min(b + (L0[i] - b) * 0.45, (avg[i] - fs * S0[i] - 0.22 * L0[i]) / (1 - fs - 0.22)))).toString(16).padStart(2, '0')).join('') : C.body;
     // Moire: where layers stack closer than about three pixels (a wall seen from the side, from far off), dark and light
     // lines that fine beat against the screen's own grid and draw false rings. So their contrast fades out as they get that
-    // close, down to one even tone at a pixel and a half: the wall turns plain before it can shimmer.
-    const c = Math.max(0, Math.min(1, (vis - 1.5) / (3.2 - 1.5))), cc = c * c * (3 - 2 * c);
+    // close, down to a faint trace of each bead's edge. Painted at twice the screen's fineness and shrunk, lines can be
+    // nearly twice as close before that happens, and the trace that is left is too weak to draw rings.
+    const lo = 1.5 - 0.6 * (q - 1), hi = 3.2 - 1.1 * (q - 1), c = Math.max(0, Math.min(1, (vis - lo) / (hi - lo))), cc = Math.max(0.2, c * c * (3 - 2 * c));
     const tone = (col) => '#' + hex(col).map((v, i) => Math.round(avg[i] + (v - avg[i]) * cc).toString(16).padStart(2, '0')).join('');
     const out = [[tone(C.shadow), bw, 0], [tone(body), bw - e, -e / 2], [tone(C.lit), 0.22 * vis, bw / 2 - e - 0.55 * (vis - e)]];
     out.plain = 1 - cc;      // how far the strands have faded: a plain wall is shaded by height instead, so it keeps its form
@@ -211,7 +213,8 @@
     const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const u = {}; for (const n of ['rot', 'mid', 'view', 'stroke', 'size', 'colour', 'lamp']) u[n] = gl.getUniformLocation(pr, n);
     c.addEventListener('webglcontextlost', (e) => e.preventDefault()); c.addEventListener('webglcontextrestored', () => location.reload());
-    return { gl, pr, quad, u, lay, layU: gl.getUniformLocation(lay, 'strength'), fbo: gl.createFramebuffer(), tex: gl.createTexture(), tw: 0, th: 0 };
+    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE), fine = (W, H) => (W * 2 <= maxTex && H * 2 <= maxTex && W * H * 4 <= 24e6) ? 2 : (W * 1.5 <= maxTex && H * 1.5 <= maxTex && W * H * 2.25 <= 24e6) ? 1.5 : 1;
+    return { gl, pr, quad, u, lay, fine, layU: gl.getUniformLocation(lay, 'strength'), fbo: gl.createFramebuffer(), tex: gl.createTexture(), tw: 0, th: 0 };
   }
   function glBuffer(P) {     // a file's moves, handed to the card once
     const gl = G.gl; P.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, P.buf); gl.bufferData(gl.ARRAY_BUFFER, P.xyz, gl.STATIC_DRAW);
@@ -244,14 +247,17 @@
     if (!B) { lines(); return; }
     // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight). While the print is being
     // turned or moved they fade to a fifth, and the toolpath shows through them.
+    // A still picture is painted on a sheet twice as fine as the screen and shrunk onto it, which keeps close-set lines from
+    // beating against the pixels. While turning, the sheet is half size and without the highlight: a sixth of the painting.
+    const q = G.fine(W, H), sc = moving ? 0.5 : q, tw = Math.round(W * sc), th = Math.round(H * sc), sheet = sc !== 1;
     const nLay = Math.max(1, P.lay[P.n - 1]), made = new Map();
-    const bandsAt = (s) => { const key = Math.round(P.step[s] * 20); let b = made.get(key); if (!b) { const raw = bandsOf(B, k, sp, cp, key / 20); b = raw.map(([c, w, off]) => [rgb(c, 1), w, off]); if (moving) b.length = 2; b.plain = raw.plain; made.set(key, b); } return b; };
-    if (moving) {            // drawn whole on a sheet of its own first, so the fade is an even fifth however many beads overlap
+    const bandsAt = (s) => { const key = Math.round(P.step[s] * 20); let b = made.get(key); if (!b) { const raw = bandsOf(B, k, sp, cp, key / 20, q); b = raw.map(([c, w, off]) => [rgb(c, 1), w * sc, off * sc]); if (moving) b.length = 2; b.plain = raw.plain; made.set(key, b); } return b; };
+    if (sheet) {
       gl.bindTexture(gl.TEXTURE_2D, G.tex);
-      const w2 = W >> 1, h2 = H >> 1;   // at half size and without the highlight: a sixth of the painting, and it is faded anyway
-      if (G.tw !== w2 || G.th !== h2) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w2, h2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); G.tw = w2; G.th = h2; }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0); gl.viewport(0, 0, w2, h2); gl.clear(gl.COLOR_BUFFER_BIT);
+      if (G.tw !== tw || G.th !== th) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); G.tw = tw; G.th = th; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.tex, 0); gl.viewport(0, 0, tw, th); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform4f(u.view, (W / 2 - S.px * k) * sc, (H / 2 + S.py * k) * sc, k * sc, 0); gl.uniform2f(u.size, tw, th);
     }
     for (let s = 0; s < last; s++) {
       if (P.lay[P.at[s]] % B.every) continue;
@@ -260,10 +266,11 @@
       for (const [c, w, off] of bands) { gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, Math.min(1, c[0] * f), Math.min(1, c[1] * f), Math.min(1, c[2] * f), c[3]); run(P.at[s], P.at[s + 1]); }
     }
     gl.uniform3f(u.lamp, 0, 1, 0);
-    if (moving) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.lay); gl.uniform1f(G.layU, 0.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      gl.useProgram(G.pr); lines();
+    if (sheet) {             // the sheet, laid over the stage: whole when still, at a fifth while turning, with the toolpath over it
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.lay); gl.uniform1f(G.layU, moving ? 0.2 : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.useProgram(G.pr); gl.uniform4f(u.view, W / 2 - S.px * k, H / 2 + S.py * k, k, 0); gl.uniform2f(u.size, W, H);
     }
+    if (moving) lines();
   }
   let raf = 0;
   function draw(rough) { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(rough)); }
