@@ -111,15 +111,6 @@
   .panel .numbers th, .panel .numbers td { padding-top: 3px; padding-bottom: 3px; }
   .panel .row .btn.primary { min-height: 44px; }
   .panel .row .btn:not(.primary):not(.small) { min-height: 36px; padding: 0 12px; font-size: 13px; }
-  .stage { height: max(380px, calc(100vh - 252px)); }
-  /* the controls stand as tall as the frame and its layer slider: Settings and Details at the top, View and Result at the bottom */
-  .bench { align-items: stretch; }
-  .panel { align-items: stretch; }
-  .panel .col { display: flex; flex-direction: column; }
-  .panel .col > * { flex: none; }
-  .panel .col > .tape { align-self: flex-start; }
-  .panel .col > .tape.view, .panel .col > .tape.result { margin-top: auto; }
-  .panel .col > .tape.view::before, .panel .col > .tape.result::before { content: ""; display: block; height: 18px; margin-top: -18px; }
-  .panel .private { margin-bottom: 0; }
+  .stage { height: clamp(380px, calc(100vh - 252px), 680px); }
   .panel .private { margin-top: 10px; font-size: 14px; }
 }
