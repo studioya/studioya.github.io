@@ -92,10 +92,9 @@ def muddler():
              '<p class="readout" id="readout"><span class="dot"></span><span id="readText">NO FILE</span></p>'
              '<div class="drop" id="drop"><p>%s</p><div class="btns"><button class="btn primary" type="button" id="bOpen">Open G-code</button>'
              '<button class="btn" type="button" id="bBowl">Try the bowl</button></div></div>'
+             '<button class="hold needs-file" type="button" id="bClean" title="Hold down to see the clean print" hidden disabled>Hold for clean</button>'
              '<input type="file" id="fOpen" accept=".gcode,.gco,.g,text/plain" hidden></div>'
-             '<div class="under"><div class="seg" id="segView" role="group" aria-label="Which print to show">'
-             '<button type="button" class="needs-file" data-v="mud" aria-pressed="true" disabled>Muddled</button>'
-             '<button type="button" class="needs-file" data-v="clean" aria-pressed="false" disabled>Clean</button></div>'
+             '<div class="under">'
              '<input type="range" id="lay" class="needs-file" min="1" max="1" step="1" value="1" aria-label="Layers shown" disabled><output id="layOut" for="lay"></output></div>'
              '<span class="tape view">View</span>'
              '<div class="preview">'
@@ -154,5 +153,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=5">', '<script src="bench.js?v=5"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=6">', '<script src="bench.js?v=6"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

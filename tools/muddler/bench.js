@@ -17,7 +17,7 @@
       if (m.error) { S.busy = false; say('warn', 'Can’t muddle this file: ' + m.error); status(); return; }
       if (m.clean) {
         S.clean = m.clean; S.layers = m.layers; S.moves = m.moves; S.slicer = m.slicer; S.notes = m.notes; S.sl = m.sliced; fit(); $('pNozzle').value = 'as'; beadLists(); beadWords();
-        $('lay').max = S.layers; $('lay').value = S.layers; $('drop').hidden = true; $('bOther').hidden = false;
+        $('lay').max = S.layers; $('lay').value = S.layers; $('drop').hidden = true; $('bOther').hidden = false; $('bClean').hidden = false;
         document.querySelectorAll('.needs-file').forEach((e) => { e.disabled = false; });
         S.busy = false; request(); return;
       }
@@ -55,7 +55,6 @@
     $('mShiftOut').textContent = fmt(sh, 1) + 'mm'; $('mReachOut').textContent = fmt(+$('mReach').value, 1);
     $('mShiftHint').textContent = hi > 0 ? 'At ' + (prog ? 'the highest' : 'this') + ' jitter, moves slide up to ' + fmt(sh * hi, 2) + 'mm.' : 'At 0 jitter nothing moves.';
     $('layOut').textContent = S.layers ? 'layer ' + $('lay').value + ' of ' + S.layers : '';
-    for (const b of $('segView').children) b.setAttribute('aria-pressed', String(b.dataset.v === S.show));
     for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
   }
   function status() {
@@ -77,7 +76,7 @@
 
   // ---------- the printed bead: a preview of the same moves at a nozzle and layer height, as in Reel Studio's settings ----------
   const NOZZLES = [0.2, 0.4, 0.6, 0.8], mm = (v) => String(+(+v).toFixed(2));
-  const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' }, GRAPHITE = '#4d4747';   // grey on graphite is Reel Studio's look
+  const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' };   // the stage behind them is a light graphite (bench.css)
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), mix = (c, to, t) => '#' + hex(c).map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');
   function beadColours() {   // Reel Studio's flat bands, from the filament: a shadow, the body, and a highlight
     const body = FILAMENT[$('pColour').value] || FILAMENT.grey; return { shadow: mix(body, [20, 18, 16], 0.62), body, lit: mix(body, [255, 255, 255], 0.72) };
@@ -179,15 +178,14 @@
     if (S.bed) {             // the bed under the print: a ruled mat, a square every 10mm
       if (!S.bedBuf) { S.bedBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, S.bedBuf); gl.bufferData(gl.ARRAY_BUFFER, S.bed, gl.STATIC_DRAW); }
       gl.bindBuffer(gl.ARRAY_BUFFER, S.bedBuf); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, 16);
-      const c = B ? [238 / 255, 232 / 255, 226 / 255] : [38 / 255, 36 / 255, 34 / 255];
-      gl.uniform3f(u.stroke, 0.5 * d, 0, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], B ? 0.13 : 0.11); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.bed.length / 5);
+      const c = [38 / 255, 36 / 255, 34 / 255];
+      gl.uniform3f(u.stroke, 0.5 * d, 0, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], 0.13); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.bed.length / 5);
       gl.bindBuffer(gl.ARRAY_BUFFER, P.buf);
     }
     const run = (i0, i1) => { if (i1 <= i0) return; gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 20, i0 * 20); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, i0 * 20 + 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, i1 - i0); };
     let last = 0; while (last + 1 < P.at.length && P.lay[P.at[last]] <= top) last++;      // the layers up to the slider
-    const paper = [238 / 255, 232 / 255, 226 / 255];
     const lines = () => {    // the toolpath as a line drawing: many moves get finer, lighter lines, so it stays a drawing
-      const dense = Math.min(1, 9000 / P.n * Math.sqrt(S.zoom)), c = B ? paper : [38 / 255, 36 / 255, 34 / 255];
+      const dense = Math.min(1, 9000 / P.n * Math.sqrt(S.zoom)), c = [38 / 255, 36 / 255, 34 / 255];
       gl.uniform3f(u.stroke, (0.35 + 0.35 * dense) * d / 2, 0, 0); gl.uniform4f(u.colour, c[0], c[1], c[2], 0.1 + 0.6 * dense); run(0, P.at[last]);
     };
     if (!B) { lines(); return; }
@@ -241,7 +239,7 @@
     }
     const step = rough ? Math.max(1, Math.ceil(P.n / 40000)) : 1;
     const dense = Math.min(1, 9000 / Math.max(1, P.n / step) * Math.sqrt(S.zoom));   // many moves: finer, lighter lines, so the drawing stays a drawing
-    ctx.lineWidth = (0.35 + 0.35 * dense) * d; ctx.strokeStyle = 'rgba(' + (B ? '238,232,226,' : '38,36,34,') + (0.22 + 0.5 * dense).toFixed(3) + ')'; ctx.lineCap = 'round';
+    ctx.lineWidth = (0.35 + 0.35 * dense) * d; ctx.strokeStyle = 'rgba(' + '38,36,34,' + (0.22 + 0.5 * dense).toFixed(3) + ')'; ctx.lineCap = 'round';
     let n = 0; ctx.beginPath();
     for (let i = 0; i < P.n; i += step) {
       if (lay[i] > top) continue;
@@ -312,7 +310,9 @@
         for (let i = 0; i < I[nl + l]; i++, m++) {
           x += I[dx + m]; y += I[dy + m];
           const xy = ' X' + (C + x / 100).toFixed(2) + ' Y' + (C + y / 100).toFixed(2);
-          if (G[m] & 4) { e += I[de + q++]; out.push('G1' + xy + ' E' + (e / 1000).toFixed(3) + '\n'); } else out.push('G0' + xy + '\n');
+          if (G[m] & 4) e += I[de + q++];
+          if ((G[m] & 4) && (G[m] & 3)) out.push('G1' + xy + ' E' + (e / 1000).toFixed(3) + '\n');
+          else out.push('G0' + xy + '\n' + ((G[m] & 4) ? 'G92 E' + (e / 1000).toFixed(3) + '\n' : ''));   // a travel that carries an E: the plastic went elsewhere, so only the counter moves
         }
       }
       open('bowl.gcode', out.join(''));
@@ -337,7 +337,13 @@
   $('mSeedNew').addEventListener('click', () => { $('mSeed').value = 1 + Math.floor(Math.random() * 99998); request(); });
   $('bReset').addEventListener('click', () => { set(SITE); request(); });
   $('lay').addEventListener('input', () => { labels(); draw(); });
-  $('segView').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.show = b.dataset.v; labels(); status(); draw(); });
+  // the Clean button: the clean print shows only while it is held down
+  const hold = (on) => { const v = on ? 'clean' : 'mud'; if (S.show === v) return; S.show = v; $('bClean').classList.toggle('held', on); status(); draw(); };
+  $('bClean').addEventListener('pointerdown', (e) => { e.preventDefault(); $('bClean').setPointerCapture(e.pointerId); hold(true); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) $('bClean').addEventListener(n, () => hold(false));
+  $('bClean').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
+  $('bClean').addEventListener('keyup', () => hold(false));
+  $('bClean').addEventListener('contextmenu', (e) => e.preventDefault());
   $('pColour').addEventListener('change', () => draw());
   $('pNozzle').addEventListener('change', () => { beadLists(); $('pLayer').value = $('pNozzle').value === 'as' ? 'as' : mm(nozzleOf() / 2); beadWords(); status(); draw(); });
   $('pLayer').addEventListener('change', () => { beadWords(); status(); draw(); });
