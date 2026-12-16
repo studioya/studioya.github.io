@@ -208,13 +208,21 @@
     const bv = sh(gl.VERTEX_SHADER, `#version 300 es
       layout(location=0) in vec2 corner; out vec2 uv; void main() { uv = vec2(corner.x, corner.y * 0.5 + 0.5); gl_Position = vec4(corner.x * 2.0 - 1.0, corner.y, 0.0, 1.0); }`);
     const bf = sh(gl.FRAGMENT_SHADER, `#version 300 es
-      precision mediump float; in vec2 uv; uniform sampler2D pic; uniform float strength; out vec4 o; void main() { o = texture(pic, uv) * strength; }`);
+      precision mediump float; in vec2 uv; uniform sampler2D pic; uniform float strength; uniform vec3 soft; out vec4 o;
+      // soft: how far the picture goes out of focus at its top and bottom (across, up), and the height that stays sharp.
+      // A print too fine to show its beads is seen as through a tilted lens, sharp in a band across its middle.
+      void main() {
+        float d = smoothstep(0.1, 0.5, abs(uv.y - soft.z)); vec2 r = soft.xy * d;
+        if (r.y <= 0.0) { o = texture(pic, uv) * strength; return; }
+        vec4 c = texture(pic, uv) * 2.0;
+        for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963, q = sqrt((float(i) + 0.5) / 12.0); c += texture(pic, uv + r * q * vec2(cos(a), sin(a))); }
+        o = c / 14.0 * strength; }`);
     const lay = gl.createProgram(); if (bv && bf) { gl.attachShader(lay, bv); gl.attachShader(lay, bf); gl.linkProgram(lay); }
     const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const u = {}; for (const n of ['rot', 'mid', 'view', 'stroke', 'size', 'colour', 'lamp']) u[n] = gl.getUniformLocation(pr, n);
     c.addEventListener('webglcontextlost', (e) => e.preventDefault()); c.addEventListener('webglcontextrestored', () => location.reload());
     const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE), fine = (W, H) => (W * 2 <= maxTex && H * 2 <= maxTex && W * H * 4 <= 24e6) ? 2 : (W * 1.5 <= maxTex && H * 1.5 <= maxTex && W * H * 2.25 <= 24e6) ? 1.5 : 1;
-    return { gl, pr, quad, u, lay, fine, layU: gl.getUniformLocation(lay, 'strength'), fbo: gl.createFramebuffer(), tex: gl.createTexture(), tw: 0, th: 0 };
+    return { gl, pr, quad, u, lay, fine, layU: gl.getUniformLocation(lay, 'strength'), softU: gl.getUniformLocation(lay, 'soft'), fbo: gl.createFramebuffer(), tex: gl.createTexture(), tw: 0, th: 0 };
   }
   function glBuffer(P) {     // a file's moves, handed to the card once
     const gl = G.gl; P.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, P.buf); gl.bufferData(gl.ARRAY_BUFFER, P.xyz, gl.STATIC_DRAW);
@@ -249,7 +257,7 @@
     // turned or moved they fade to a fifth, and the toolpath shows through them.
     // A still picture is painted on a sheet twice as fine as the screen and shrunk onto it, which keeps close-set lines from
     // beating against the pixels. While turning, the sheet is half size and without the highlight: a sixth of the painting.
-    const q = G.fine(W, H), sc = moving ? 0.5 : q, tw = Math.round(W * sc), th = Math.round(H * sc), sheet = sc !== 1;
+    const q = G.fine(W, H), sc = moving ? 0.5 : q, tw = Math.round(W * sc), th = Math.round(H * sc), sheet = true; let plainSum = 0, plainN = 0;
     const nLay = Math.max(1, P.lay[P.n - 1]), made = new Map();
     const bandsAt = (s) => { const key = Math.round(P.step[s] * 20); let b = made.get(key); if (!b) { const raw = bandsOf(B, k, sp, cp, key / 20, q); b = raw.map(([c, w, off]) => [rgb(c, 1), w * sc, off * sc]); if (moving) b.length = 2; b.plain = raw.plain; made.set(key, b); } return b; };
     if (sheet) {
@@ -261,13 +269,15 @@
     }
     for (let s = 0; s < last; s++) {
       if (P.lay[P.at[s]] % B.every) continue;
-      const bands = bandsAt(s), f = 1 + bands.plain * 0.1 * (P.lay[P.at[s]] / nLay - 0.55);   // a little darker low down, lighter at the top
+      const bands = bandsAt(s); plainSum += bands.plain; plainN++; const f = 1 + bands.plain * 0.1 * (P.lay[P.at[s]] / nLay - 0.55);   // a little darker low down, lighter at the top
       gl.uniform3f(u.lamp, -0.57, 0.82, 0.07 + 0.17 * bands.plain);   // a lamp from the front left: a plain wall leans on it for its roundness, a wall of strands only a little
       for (const [c, w, off] of bands) { gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, Math.min(1, c[0] * f), Math.min(1, c[1] * f), Math.min(1, c[2] * f), c[3]); run(P.at[s], P.at[s + 1]); }
     }
     gl.uniform3f(u.lamp, 0, 1, 0);
     if (sheet) {             // the sheet, laid over the stage: whole when still, at a fifth while turning, with the toolpath over it
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.lay); gl.uniform1f(G.layU, moving ? 0.2 : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.lay); gl.uniform1f(G.layU, moving ? 0.2 : 1);
+      const pl = plainN ? plainSum / plainN : 0, t = moving ? 0 : Math.max(0, Math.min(1, (pl - 0.35) / 0.4)), soft = t * t * (3 - 2 * t) * 0.016;   // only a print whose beads are too fine to show
+      gl.uniform3f(G.softU, soft * H / W, soft, 0.5 - S.py * k / H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.useProgram(G.pr); gl.uniform4f(u.view, W / 2 - S.px * k, H / 2 + S.py * k, k, 0); gl.uniform2f(u.size, W, H);
     }
     if (moving) lines();
