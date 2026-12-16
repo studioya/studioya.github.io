@@ -150,7 +150,6 @@ def weaver():
              + f('Hand drift', ('w_drift', 0, 1, 0.05, 0), '<p class="hint">%s</p>' % glue('Nudges each crossing off true. Not in the 2022 file.'))
              + '<div class="field" id="w_seedField" hidden><label class="lab" for="w_seed">Seed</label><div class="row"><input type="number" id="w_seed" min="1" max="99999" step="1" value="7">'
                '<button class="btn small" type="button" id="w_seedNew">New</button></div></div>'
-             + '<label class="tick"><input type="checkbox" id="w_base" checked> <span>A block underneath, as milled</span></label>'
              + '<div class="rule"></div><span class="tape r">Result</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
@@ -219,6 +218,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=1">',
-              '<script src="weave-engine.js?v=1"></script>\n<script src="weave.js?v=1"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=2">',
+              '<script src="weave-engine.js?v=2"></script>\n<script src="weave.js?v=2"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

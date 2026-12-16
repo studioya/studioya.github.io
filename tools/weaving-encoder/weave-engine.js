@@ -13,14 +13,13 @@
       With "letters float" off it works the other way round: the background floats and the letters stay woven.
    5. The points are joined into a polyline, its corners filleted (BUMP), and an ellipse D wide and D / flat thick is swept
       along it. The outermost strand on each side is dropped.
-   6. Optional: the block under the weave (the .gh's box: the weave's bounding box, 3.5mm lower, 1.049× wider, 7× deeper).
    Added on the web, not in the .gh: "hand drift" nudges every crossing by a seeded random amount, as the 2022 notes wanted.
-   The .gh's legs (strands bent down over the block's edge) are not ported. */
+   Only the weave is made: the .gh's block underneath and its legs (strands bent down over the block's edge) are left out. */
 (function (root) {
   'use strict';
 
   const DEF = { L: 320, D: 4, gap: 1.5, flat: 3, wave: 1, bump: 5.212, text: 'HANDMADE', size: 44, angle: 45, weight: 700,
-    float: true, plain: false, drift: 0, seed: 7, base: true };
+    float: true, plain: false, drift: 0, seed: 7 };
 
   function counts(o) {
     const n = 2 * Math.round(o.L / (o.D + o.gap) / 2);
@@ -138,18 +137,7 @@
     }
   }
 
-  function box(M, x0, y0, z0, x1, y1, z1) {
-    const F = [[[0, 0, -1], [[x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]]], [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
-      [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]], [[0, 1, 0], [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]]],
-      [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]], [[1, 0, 0], [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]]]];
-    for (const [nn, q] of F) {
-      const b = M.v.length / 3;
-      for (const p of q) { M.v.push(p[0], p[1], p[2]); M.n.push(nn[0], nn[1], nn[2]); }
-      M.f.push(b, b + 1, b + 2, b, b + 2, b + 3);
-    }
-  }
-
-  // everything: the mesh (positions, normals, triangles), where the weave and the block start in it, and the numbers
+  // everything: the mesh (positions, normals, triangles) and the numbers
   function build(opt, ink, detail) {
     const o = Object.assign({}, DEF, opt), g = grid(o, ink), st = strands(o, g);
     const segs = detail === 'low' ? 8 : 12, a = o.D / 2, b = o.D / 2 / Math.max(1, o.flat);
@@ -161,22 +149,13 @@
       sweep(M, P, t.side, a, b, segs);
     }
     const weaveTris = M.f.length / 3;
-    let block = null;
-    if (o.base) {                                                // the .gh's box, without its 3mm fillet
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;   // the weave's bounding box
-      for (let i = 0; i < M.v.length; i += 3) { x0 = Math.min(x0, M.v[i]); x1 = Math.max(x1, M.v[i]); y0 = Math.min(y0, M.v[i + 1]); y1 = Math.max(y1, M.v[i + 1]); }
-      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = (x1 - x0) / 2 * 1.049, hy = (y1 - y0) / 2 * 1.049;
-      const top = zmax - 3.5, depth = (zmax - zmin) * 7;
-      block = [cx - hx, cy - hy, top - depth, cx + hx, cy + hy, top];
-      box(M, ...block);
-    }
     let over = 0, pressed = 0;
     const draft = new Uint8Array((g.n - 2) * (g.n - 2));         // 1 where the weft is on top, for the weaving draft
     for (let j = 1; j < g.n - 1; j++) for (let k = 1; k < g.n - 1; k++) {
       const i = k + j * g.n, top = g.inside[i] ? 1 : (warpZ(k, j, 1) < 0 ? 1 : 0);
       draft[(k - 1) + (j - 1) * (g.n - 2)] = top; over += top; pressed += g.inside[i];
     }
-    return { o, n: g.n, s: g.s, v: new Float32Array(M.v), nr: new Float32Array(M.n), f: new Uint32Array(M.f), weaveTris, block,
+    return { o, n: g.n, s: g.s, v: new Float32Array(M.v), nr: new Float32Array(M.n), f: new Uint32Array(M.f), weaveTris,
       draft, pressed, zmin, zmax, strands: (g.n - 2) * 2 };
   }
 

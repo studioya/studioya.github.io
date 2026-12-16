@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const E = window.WeaveEngine;
-  const KEYS = ['text', 'size', 'angle', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed', 'base'];
+  const KEYS = ['text', 'size', 'angle', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
   const S = { m: null, plain: null, held: false, colour: 'pine', yaw: 0, tilt: 0.55, zoom: 1, px: 0, py: 0, drag: null, warn: '', seq: 0 };
   const COL = { pine: [0.86, 0.71, 0.48], oak: [0.78, 0.6, 0.36], clay: [0.71, 0.35, 0.23], white: [0.93, 0.91, 0.88] };
   const cv = $('cv');
@@ -81,7 +81,7 @@
     $('readText').textContent = n + ' × ' + n + ' STRANDS · ' + m.o.L + 'MM' + (m.o.text ? ' · “\u2068' + m.o.text.toUpperCase() + '\u2069”' : '');
     const rows = [['Strands', n + ' warp, ' + n + ' weft'],
       ['Floating', m.pressed ? m.pressed.toLocaleString('en') + ' of ' + (n * n).toLocaleString('en') : 'none'],
-      ['STL', m.rough ? '…' : Math.round((84 + m.f.length / 3 * 50) / 1048576) + 'MB, ' + (m.zmax - (m.block ? m.block[2] : m.zmin)).toFixed(1) + 'mm deep']];
+      ['STL', m.rough ? '…' : Math.round((84 + m.f.length / 3 * 50) / 1048576) + 'MB, ' + (m.zmax - m.zmin).toFixed(1) + 'mm deep']];
     $('numbers').querySelector('tbody').innerHTML = rows.map(([a, b]) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>').join('');
     $('numbers').hidden = false;
     const msg = $('msg');
@@ -152,11 +152,7 @@
     gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'M'), false, matrix(w, h));
     gl.uniform2f(gl.getUniformLocation(prog, 'Z'), m.zmin, m.zmax);
     gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c); gl.uniform1f(gl.getUniformLocation(prog, 'ao'), 1);
-    gl.drawElements(gl.TRIANGLES, m.weaveTris * 3, gl.UNSIGNED_INT, 0);
-    if (nIdx > m.weaveTris * 3) {
-      gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c.map((x) => x * 0.9)); gl.uniform1f(gl.getUniformLocation(prog, 'ao'), 0);
-      gl.drawElements(gl.TRIANGLES, nIdx - m.weaveTris * 3, gl.UNSIGNED_INT, m.weaveTris * 3 * 4);
-    }
+    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
   }
   window.addEventListener('resize', draw);
 
