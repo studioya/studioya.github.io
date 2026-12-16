@@ -411,36 +411,23 @@
   ['mJitter', 'mShift', 'mReach'].forEach((id) => $(id).addEventListener('input', soon));
   ['mSeed', 'mDir', 'mExtrude', 'mSkirt'].forEach((id) => $(id).addEventListener('change', () => request()));
   // ---------- progressive: the jitter at chosen layers, changing evenly between them (the skill's --ramp) ----------
-  function ptsDraw() {
+  function ptsDraw() {      // two points only on the site: the first layer and the top layer
     const box = $('mPts'); box.textContent = '';
     S.pts.forEach((q, i) => {
-      const row = document.createElement('div'); row.className = 'pt';
-      row.innerHTML = '<label>Layer <input type="number" min="1" step="1" aria-label="Layer of point ' + (i + 1) + '"></label>'
-        + '<input type="range" min="0" max="1" step="0.01" aria-label="Jitter at that layer"><output></output>'
-        + '<button class="btn small" type="button" aria-label="Remove point ' + (i + 1) + '" title="Remove this point">×</button>';
-      const [L, J, X] = row.querySelectorAll('input, button'); L.value = q[0]; L.max = Math.max(1, S.layers); J.value = q[1]; X.disabled = S.pts.length < 3;
-      L.addEventListener('change', () => { q[0] = Math.max(1, Math.min(Math.max(1, S.layers), Math.round(+L.value) || 1)); S.pts.sort((a, b) => a[0] - b[0]); ptsDraw(); request(); });
+      const row = document.createElement('label'); row.className = 'field';
+      row.innerHTML = '<span><span>' + (i ? 'Jitter at the top layer' : 'Jitter at the first layer') + '</span> <output></output></span><input type="range" min="0" max="1" step="0.01">';
+      const J = row.querySelector('input'); J.value = q[1];
       J.addEventListener('input', () => { q[1] = +J.value; labels(); request(true); });
-      X.addEventListener('click', () => { S.pts.splice(i, 1); ptsDraw(); request(); });
       box.appendChild(row);
     });
     labels();
   }
-  function ptsFit() {      // a new file: the points stay inside its layers
-    const top = Math.max(2, S.layers); for (const q of S.pts) q[0] = Math.min(q[0], top);
-    if ($('mProg').checked) ptsDraw();
+  function ptsFit() {      // a new file: the second point sits on its top layer
+    if (S.pts.length) { S.pts[0][0] = 1; S.pts[S.pts.length - 1][0] = Math.max(2, S.layers); }
   }
-  $('mProg').addEventListener('change', () => {   // on: a clean first layer, rising to the jitter that was set; off: the highest point's jitter everywhere
+  $('mProg').addEventListener('change', () => {   // on: a clean first layer, rising to the jitter that was set; off: the higher of the two everywhere
     if ($('mProg').checked) S.pts = [[1, 0], [Math.max(2, S.layers), +$('mJitter').value]]; else if (S.pts.length) $('mJitter').value = Math.max(...S.pts.map((q) => q[1]));
     ptsDraw(); request();
-  });
-  $('mPtAdd').addEventListener('click', () => {   // a new point at the layer being looked at, or halfway up the widest gap if one is there already
-    let L = +$('lay').value || 1; const has = (v) => S.pts.some((q) => q[0] === v);
-    if (has(L)) { let gap = 0; S.pts.forEach((q, i) => { if (i && q[0] - S.pts[i - 1][0] > gap) { gap = q[0] - S.pts[i - 1][0]; L = Math.round((q[0] + S.pts[i - 1][0]) / 2); } }); }
-    if (has(L)) return;
-    const o = opts().ramp.sort((a, b) => a[0] - b[0]); let k = -1; o.forEach((q, i) => { if (q[0] <= L) k = i; });
-    const j = k < 0 ? o[0][1] : k === o.length - 1 ? o[k][1] : o[k][1] + (o[k + 1][1] - o[k][1]) * (L - o[k][0]) / (o[k + 1][0] - o[k][0]);
-    S.pts.push([L, Math.round(j * 100) / 100]); S.pts.sort((a, b) => a[0] - b[0]); ptsDraw(); request();
   });
 
   // ---------- arcs: asked about before any is converted, with the skill's two settings ----------

@@ -77,9 +77,7 @@ def muddler():
     panel = ('<div class="col"><span class="tape r">Settings</span>'
              + '<label class="tick"><input type="checkbox" id="mProg"> <span>Progressive: the jitter changes evenly with height</span></label>'
              + f('Jitter: how messy', '', ('mJitter', 0, 1, 0.01, 0.3), '<p class="hint">0 is the clean print. 1% is the top of the homepage’s gauge.</p>')
-             + '<div id="mPtsField" hidden><div id="mPts" role="group" aria-label="Jitter at each layer"></div>'
-               '<div class="row"><button class="btn small" type="button" id="mPtAdd">Add point</button></div>'
-               '<p class="hint">%s</p></div>' % glue('Each point sets the jitter at one layer. Between two points it changes evenly.')
+             + '<div id="mPtsField" hidden><div id="mPts"></div></div>'
              + f('Shift at full jitter', '', ('mShift', 0, 10, 0.1, 3), '<p class="hint" id="mShiftHint"></p>')
              + f('Reach', '', ('mReach', 0, 5, 0.1, 1), '<p class="hint">How far along the path a move can swap places. 1 is the homepage’s.</p>')
              + VIEW + '</div><div class="col"><span class="tape">Details</span>'
@@ -125,7 +123,7 @@ def muddler():
              ) % (glue('Drop a sliced G-code file here.'), glue('Shorter moves make a messier muddle at the same jitter, and it uses more plastic. Your file stays as it is.'))
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
-        glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Takes G\u2011code from Orca, Bambu Studio, PrusaSlicer, Cura, and most other slicers; the muddled file prints on the same machine.'),
+        glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Takes G\u2011code from Orca, Bambu Studio, PrusaSlicer, Cura, and most other slicers; the muddled file prints on the same machine. The complete tool also takes gradients with several points.'),
         stage, panel)
 
 
@@ -171,5 +169,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=25">', '<script src="bench.js?v=25"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=26">', '<script src="bench.js?v=26"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
