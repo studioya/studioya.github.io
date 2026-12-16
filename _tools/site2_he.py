@@ -36,6 +36,7 @@ def link(u):
         he = '/pdf/%s-he.pdf' % m.group(1)
         return he if os.path.exists(REPO + he) else u
     first = u.strip('/').split('/')[0]
+    if first == 'tools' and not os.path.exists(os.path.join(REPO, 'he', 'tools', 'index.html')): return u   # no Hebrew Digital Tools yet: the English one
     if first and os.path.exists(os.path.join(REPO, first, 'he', 'index.html')):   # the CV and the portfolios
         return '/%s/he/' % first
     return '/he' + u
