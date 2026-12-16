@@ -185,18 +185,20 @@
     const vs = sh(gl.VERTEX_SHADER, `#version 300 es
       layout(location=0) in vec2 corner; layout(location=1) in vec4 ab; layout(location=2) in float z;
       uniform vec4 rot; uniform vec3 mid; uniform vec4 view; uniform vec3 stroke;   // rot: cos/sin of yaw, cos/sin of pitch; view: x0, y0, scale, -; stroke: half width, y offset, -
-      uniform vec2 size; out vec2 vp; out vec2 va; out vec2 vb;
+      uniform vec2 size; uniform vec3 lamp; out vec2 vp; out vec2 va; out vec2 vb; out float lit;   // lamp: its direction across the bed as seen now, and its strength
       vec2 proj(vec2 p) { vec2 q = p - mid.xy; return vec2(view.x + (q.x * rot.x - q.y * rot.y) * view.z, view.y - ((z - mid.z) * rot.w + (q.x * rot.y + q.y * rot.x) * rot.z) * view.z + stroke.y); }
       void main() {
         va = proj(ab.xy); vb = proj(ab.zw); vec2 d = vb - va; float L = length(d); d = L > 1e-4 ? d / L : vec2(1.0, 0.0);
         float hw = stroke.x + 1.0; vp = mix(va, vb, corner.x) + d * (corner.x * 2.0 - 1.0) * hw + vec2(-d.y, d.x) * corner.y * hw;
+        vec2 m = ab.zw - ab.xy, t = vec2(m.x * rot.x - m.y * rot.y, m.x * rot.y + m.y * rot.x); float n = length(t);   // the move, turned with the view
+        lit = 1.0 + lamp.z * (2.0 * (n > 1e-5 ? abs(t.x * lamp.y - t.y * lamp.x) / n : 0.5) - 1.1);                   // a wall facing the lamp is lighter, one edge-on to it darker
         gl_Position = vec4(vp.x / size.x * 2.0 - 1.0, 1.0 - vp.y / size.y * 2.0, 0.0, 1.0);
       }`);
     const fs = sh(gl.FRAGMENT_SHADER, `#version 300 es
-      precision highp float; in vec2 vp; in vec2 va; in vec2 vb; uniform vec3 stroke; uniform vec4 colour; out vec4 o;
+      precision highp float; in vec2 vp; in vec2 va; in vec2 vb; in float lit; uniform vec3 stroke; uniform vec4 colour; out vec4 o;
       void main() {
         vec2 d = vb - va, q = vp - va; float t = clamp(dot(q, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
-        float a = clamp(stroke.x - length(q - d * t) + 0.5, 0.0, 1.0) * colour.a; if (a <= 0.0) discard; o = vec4(colour.rgb * a, a);
+        float a = clamp(stroke.x - length(q - d * t) + 0.5, 0.0, 1.0) * colour.a; if (a <= 0.0) discard; o = vec4(min(colour.rgb * lit, 1.0) * a, a);
       }`);
     if (!vs || !fs) return null;
     const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
@@ -207,7 +209,7 @@
       precision mediump float; in vec2 uv; uniform sampler2D pic; uniform float strength; out vec4 o; void main() { o = texture(pic, uv) * strength; }`);
     const lay = gl.createProgram(); if (bv && bf) { gl.attachShader(lay, bv); gl.attachShader(lay, bf); gl.linkProgram(lay); }
     const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    const u = {}; for (const n of ['rot', 'mid', 'view', 'stroke', 'size', 'colour']) u[n] = gl.getUniformLocation(pr, n);
+    const u = {}; for (const n of ['rot', 'mid', 'view', 'stroke', 'size', 'colour', 'lamp']) u[n] = gl.getUniformLocation(pr, n);
     c.addEventListener('webglcontextlost', (e) => e.preventDefault()); c.addEventListener('webglcontextrestored', () => location.reload());
     return { gl, pr, quad, u, lay, layU: gl.getUniformLocation(lay, 'strength'), fbo: gl.createFramebuffer(), tex: gl.createTexture(), tw: 0, th: 0 };
   }
@@ -223,7 +225,7 @@
     if (!P.buf) glBuffer(P);
     const top = +$('lay').value - 1, k = Math.min(W, H) * 0.44 / S.r * S.zoom, sp = Math.sin(S.pitch), cp = Math.cos(S.pitch), B = bead();
     gl.useProgram(G.pr); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform4f(u.rot, Math.cos(S.yaw), Math.sin(S.yaw), cp, sp); gl.uniform3f(u.mid, S.cx, S.cy, S.cz); gl.uniform4f(u.view, W / 2 - S.px * k, H / 2 + S.py * k, k, 0); gl.uniform2f(u.size, W, H);
+    gl.uniform4f(u.rot, Math.cos(S.yaw), Math.sin(S.yaw), cp, sp); gl.uniform3f(u.mid, S.cx, S.cy, S.cz); gl.uniform4f(u.view, W / 2 - S.px * k, H / 2 + S.py * k, k, 0); gl.uniform2f(u.size, W, H); gl.uniform3f(u.lamp, 0, 1, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, G.quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, P.buf); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.vertexAttribDivisor(1, 1); gl.vertexAttribDivisor(2, 1);
     if (S.bed) {             // the bed under the print: a ruled mat, a square every 10mm
@@ -253,9 +255,11 @@
     }
     for (let s = 0; s < last; s++) {
       if (P.lay[P.at[s]] % B.every) continue;
-      const bands = bandsAt(s), f = 1 + bands.plain * 0.22 * (P.lay[P.at[s]] / nLay - 0.55);   // a little darker low down, lighter at the top
+      const bands = bandsAt(s), f = 1 + bands.plain * 0.1 * (P.lay[P.at[s]] / nLay - 0.55);   // a little darker low down, lighter at the top
+      gl.uniform3f(u.lamp, -0.57, 0.82, 0.07 + 0.17 * bands.plain);   // a lamp from the front left: a plain wall leans on it for its roundness, a wall of strands only a little
       for (const [c, w, off] of bands) { gl.uniform3f(u.stroke, w / 2, off, 0); gl.uniform4f(u.colour, Math.min(1, c[0] * f), Math.min(1, c[1] * f), Math.min(1, c[2] * f), c[3]); run(P.at[s], P.at[s + 1]); }
     }
+    gl.uniform3f(u.lamp, 0, 1, 0);
     if (moving) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(G.lay); gl.uniform1f(G.layU, 0.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.useProgram(G.pr); lines();
