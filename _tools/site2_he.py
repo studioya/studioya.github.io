@@ -41,6 +41,14 @@ def link(u):
         return '/%s/he/' % first
     return '/he' + u
 
+# the Hebrew site on phones is still in preview: a phone (or a narrow window) goes to the English page, unless it opened
+# a Hebrew page with ?preview once (remembered on that device; ?preview=off forgets it)
+PHONE_PREVIEW = r"""<script>(function () {
+  var q = new URLSearchParams(location.search), k = 'he-preview', ok = false;
+  try { if (q.get('preview') === 'off') localStorage.removeItem(k); else if (q.has('preview')) localStorage.setItem(k, '1'); ok = localStorage.getItem(k) === '1'; } catch (e) { ok = q.has('preview') && q.get('preview') !== 'off'; }
+  if (!ok && matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash);
+})();</script>
+"""
 FONT_CSS = """
 <style>/* Hebrew: David Libre for the serif, one size larger; IBM Plex Sans Hebrew for the mono labels; no letter-spacing */
 :root { --serif: 'David Libre', 'EB Garamond', serif; --mono: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }
@@ -88,7 +96,7 @@ def page(rel):
     # fonts: David Libre added, and Plex Sans Hebrew in all three weights (one family entry each, or Google refuses the request)
     h = h.replace('family=IBM+Plex+Sans+Hebrew:wght@500', 'family=IBM+Plex+Sans+Hebrew:wght@400;500;700')
     h = h.replace('&amp;display=swap', '&amp;family=David+Libre:wght@400;500;700&amp;display=swap', 1)
-    h = h.replace('</head>', FONT_CSS + '</head>', 1)
+    h = h.replace('</head>', FONT_CSS + PHONE_PREVIEW + '</head>', 1)
     # the language switch: back to the English page
     en = '/' + rel + ('/' if rel else '')
     h = re.sub(r'<a class="lang" href="[^"]*"[^>]*>.*?</a>', '<a class="lang" href="%s" lang="en" hreflang="en" style="font-family:var(--mono)">EN</a>' % en.replace('//', '/'), h)

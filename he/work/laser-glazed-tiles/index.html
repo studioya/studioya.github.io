@@ -132,6 +132,7 @@ h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
 
 html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
+@media (max-width: 900px) { html[lang=en] .nav .lang { display: none; } }   /* the Hebrew site is live on desktop only; on phones it is still in preview */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
 /* Contact: a secondary button that opens a short menu */
@@ -254,6 +255,11 @@ body { font-size: 19px; }
 .band .intro, .band .intro * { direction: rtl; text-align: right; }
 bdi { unicode-bidi: isolate; }
 </style>
+<script>(function () {
+  var q = new URLSearchParams(location.search), k = 'he-preview', ok = false;
+  try { if (q.get('preview') === 'off') localStorage.removeItem(k); else if (q.has('preview')) localStorage.setItem(k, '1'); ok = localStorage.getItem(k) === '1'; } catch (e) { ok = q.has('preview') && q.get('preview') !== 'off'; }
+  if (!ok && matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash);
+})();</script>
 </head>
 <body>
 <div id="app">
@@ -261,16 +267,16 @@ bdi { unicode-bidi: isolate; }
 <main>
 <div class="wrap" style="padding-top:32px"><p class="crumbs"><a href="/he/work/">עבודות</a> / <a href="/he/work/?strand=research">מחקר</a></p><h1 class="ptitle"><b>אריחי קיר מזוגגים בלייזר</b> <span>(2023; אריחי קרמיקה SM)</span></h1><div class="gallery">
 <div class="row">
-<figure style="flex:1.3333 1 0;--a:1.3333"><img alt="אריחים מזוגגים בלייזר" data-full="/img/site/Z1449692872738662147814189893590.jpg" decoding="async" height="1440" loading="lazy" src="/img/site/Z1449692872738662147814189893590.jpg" width="1920"/></figure>
-<figure style="flex:0.7500 1 0;--a:0.7500"><img alt="אריחים מזוגגים בלייזר" data-full="/img/full/M1449692872720215403740480341974.jpg" decoding="async" height="1920" loading="lazy" src="/img/site/M1449692872720215403740480341974.jpg" width="1440"/></figure>
-<figure style="flex:1.3333 1 0;--a:1.3333"><img alt="אריחים מזוגגים בלייזר" data-full="/img/site/I1449692872757108891887899445206.jpg" decoding="async" height="1440" loading="lazy" src="/img/site/I1449692872757108891887899445206.jpg" width="1920"/></figure>
+<figure style="flex:1.3333 1 0;--a:1.3333"><img alt="אריחי קיר מזוגגים בלייזר" data-full="/img/site/Z1449692872738662147814189893590.jpg" decoding="async" height="1440" loading="lazy" src="/img/site/Z1449692872738662147814189893590.jpg" width="1920"/></figure>
+<figure style="flex:0.7500 1 0;--a:0.7500"><img alt="אריחי קיר מזוגגים בלייזר" data-full="/img/full/M1449692872720215403740480341974.jpg" decoding="async" height="1920" loading="lazy" src="/img/site/M1449692872720215403740480341974.jpg" width="1440"/></figure>
+<figure style="flex:1.3333 1 0;--a:1.3333"><img alt="אריחי קיר מזוגגים בלייזר" data-full="/img/site/I1449692872757108891887899445206.jpg" decoding="async" height="1440" loading="lazy" src="/img/site/I1449692872757108891887899445206.jpg" width="1920"/></figure>
 </div>
 <div class="row">
-<figure style="flex:1.5000 1 0;--a:1.5000"><img alt="אריחים מזוגגים בלייזר" data-full="/img/site/V1449692872591088195224513480662.jpg" decoding="async" height="1280" loading="lazy" src="/img/site/V1449692872591088195224513480662.jpg" width="1920"/><figcaption class="credit">צילום: ניב וקנין</figcaption></figure>
-<figure style="flex:1.6621 1 0;--a:1.6621"><img alt="אריחים מזוגגים בלייזר" data-full="/img/site/Y1522876075275604889405975627734.png" decoding="async" height="1160" loading="lazy" src="/img/site/Y1522876075275604889405975627734.png" width="1928"/></figure>
-<figure style="flex:0.9999 1 0;--a:0.9999"><img alt="אריחים מזוגגים בלייזר" data-full="/img/site/Q1513378160955443648773689903062.jpg" decoding="async" height="7096" loading="lazy" src="/img/site/Q1513378160955443648773689903062.jpg" width="7095"/></figure>
+<figure style="flex:1.5000 1 0;--a:1.5000"><img alt="אריחי קיר מזוגגים בלייזר" data-full="/img/site/V1449692872591088195224513480662.jpg" decoding="async" height="1280" loading="lazy" src="/img/site/V1449692872591088195224513480662.jpg" width="1920"/><figcaption class="credit">צילום: ניב וקנין</figcaption></figure>
+<figure style="flex:1.6621 1 0;--a:1.6621"><img alt="אריחי קיר מזוגגים בלייזר" data-full="/img/site/Y1522876075275604889405975627734.png" decoding="async" height="1160" loading="lazy" src="/img/site/Y1522876075275604889405975627734.png" width="1928"/></figure>
+<figure style="flex:0.9999 1 0;--a:0.9999"><img alt="אריחי קיר מזוגגים בלייזר" data-full="/img/site/Q1513378160955443648773689903062.jpg" decoding="async" height="7096" loading="lazy" src="/img/site/Q1513378160955443648773689903062.jpg" width="7095"/></figure>
 </div>
-</div><div class="two" style="padding:12px 0 40px"><dl class="facts"><dt>שנה</dt><dd><bdi dir="ltr">2023</bdi></dd><dt>חומרים</dt><dd>אריחי קרמיקה <bdi dir="ltr">SM</bdi></dd><dt>שיטות</dt><dd>זיגוג נקודתי בלייזר</dd><dt>תערוכה</dt><dd>תערוכת הגמר של התואר השני</dd><dt>קטגוריה</dt><dd>מחקר, אמירות</dd></dl><div class="prose"><p>שתי עבודות קיר מאריחי קרמיקה שזוגגו באופן נקודתי בלייזר: האחת <em>אישה מפעילה מדפסת תלת־ממד</em>, השנייה <em>צעיר עובד עם מלחם</em>. הן חלק מעבודת המחקר שלי בתואר השני, שבה פיתחתי דרך לזגג אריחי קרמיקה <bdi dir="ltr">SM</bdi> בלייזר, על מנת ליצור אמנות דיגיטלית שאפשר לשפוט כאילו נעשתה בדרכים מסורתיות. כל עבודה מציגה דמות מדומיינת של בעל מלאכה דיגיטלי.</p><p>את האיורים יצרתי ב־<bdi dir="ltr">Midjourney</bdi>, אחרי שאימנתי את המודל על הז׳אנרים שהשפיעו עליי, כמו הסופרמטיזם ואמנות העמל הסוציאליסטית. כך נוספה עוד שכבה של דיגיטציה שעברה אל מרחב המלאכה. כל הגוונים באריחים באים מהקרמיקה עצמה. העבודות הוצגו בתערוכת הגמר של התואר השני (<bdi dir="ltr">2023</bdi>).</p></div></div><nav aria-label="עוד במחקר" class="pager"><a href="/he/work/haggadah-pot-holders/">← <span>תחתיות לסירים בהשראת ההגדה</span></a><a href="/he/work/?strand=research"><span>כל המחקר</span></a><a href="/he/work/porcelain-dishes/"><span>כלי פורצלן</span> →</a></nav></div>
+</div><div class="two" style="padding:12px 0 40px"><dl class="facts"><dt>שנה</dt><dd><bdi dir="ltr">2023</bdi></dd><dt>חומרים</dt><dd>אריחי קרמיקה <bdi dir="ltr">SM</bdi></dd><dt>שיטות</dt><dd>זיגוג נקודתי בלייזר</dd><dt>תערוכה</dt><dd>תערוכת הגמר של התואר השני</dd><dt>קטגוריה</dt><dd>מחקר, אמירות</dd></dl><div class="prose"><p>שתי עבודות קיר מאריחי קרמיקה שזוגגו באופן נקודתי בלייזר: האחת <em>אישה מפעילה מדפסת תלת־ממד</em>, השנייה <em>צעיר עובד עם מלחם</em>. הן חלק מעבודת המחקר שלי בתואר השני, שבה פיתחתי דרך לזגג אריחי קרמיקה <bdi dir="ltr">SM</bdi> בלייזר, על מנת ליצור אמנות דיגיטלית שאפשר לשפוט כאילו נעשתה בדרכים מסורתיות. כל עבודה מציגה דמות מדומיינת של בעל מלאכה דיגיטלי.</p><p>את האיורים יצרתי ב־<bdi dir="ltr">Midjourney</bdi>, אחרי שאימנתי את המודל על הז׳אנרים שהשפיעו עליי, כמו הסופרמטיזם ואמנות העמל הסוציאליסטית. כך נוספה עוד שכבה של דיגיטציה שעברה אל מרחב המלאכה. כל הגוונים באריחים באים מהקרמיקה עצמה. העבודות הוצגו בתערוכת הגמר של התואר השני (<bdi dir="ltr">2023</bdi>).</p></div></div><nav aria-label="עוד במחקר" class="pager"><a href="/he/work/the-laser-at-work/">← <span>הלייזר בעבודה</span></a><a href="/he/work/?strand=research"><span>כל המחקר</span></a><a href="/he/work/porcelain-dishes/"><span>כלי פורצלן</span> →</a></nav></div>
 </main>
 <footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>יש משהו להכין, או פרויקט להוביל?</h2><p class="foot-go"><a class="btn primary" href="mailto:studio@yardenamir.com">כתבו לי</a></p></div><nav aria-label="במקומות אחרים" class="links"><a href="mailto:studio@yardenamir.com">אימייל</a><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a><a href="https://job.yardenamir.com/">פלייר</a><a href="/he/documents/">מסמכים</a><a href="/cv/he/">קורות חיים</a><span class="caption">© 2026 ירדן עמיר</span></nav></div></footer>
 </div>

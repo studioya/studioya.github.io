@@ -132,6 +132,7 @@ h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
 
 html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
+@media (max-width: 900px) { html[lang=en] .nav .lang { display: none; } }   /* the Hebrew site is live on desktop only; on phones it is still in preview */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
 /* Contact: a secondary button that opens a short menu */
@@ -254,6 +255,11 @@ body { font-size: 19px; }
 .band .intro, .band .intro * { direction: rtl; text-align: right; }
 bdi { unicode-bidi: isolate; }
 </style>
+<script>(function () {
+  var q = new URLSearchParams(location.search), k = 'he-preview', ok = false;
+  try { if (q.get('preview') === 'off') localStorage.removeItem(k); else if (q.has('preview')) localStorage.setItem(k, '1'); ok = localStorage.getItem(k) === '1'; } catch (e) { ok = q.has('preview') && q.get('preview') !== 'off'; }
+  if (!ok && matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash);
+})();</script>
 </head>
 <body>
 <div id="app">
@@ -267,7 +273,7 @@ bdi { unicode-bidi: isolate; }
 <figure style="flex:1.0000 1 0;--a:1.0000"><img alt="יהודית או דמוקרטית" data-full="/img/site/W1475184496497947241401714411478.jpg" decoding="async" height="1080" loading="lazy" src="/img/site/W1475184496497947241401714411478.jpg" width="1080"/></figure>
 <figure style="flex:1.0000 1 0;--a:1.0000"><img alt="יהודית או דמוקרטית" data-full="/img/site/F1475184496553287473622843066326.jpg" decoding="async" height="1080" loading="lazy" src="/img/site/F1475184496553287473622843066326.jpg" width="1080"/></figure>
 </div>
-</div><div class="two" style="padding:12px 0 40px"><dl class="facts"><dt>שנה</dt><dd><bdi dir="ltr">2023</bdi></dd><dt>חומרים</dt><dd>שתי צלחות</dd><dt>שיטות</dt><dd>זיגוג נקודתי בלייזר</dd><dt>שותפים</dt><dd>שירה סילברסטון</dd><dt>תערוכה</dt><dd>בית בנימיני</dd><dt>קטגוריה</dt><dd>אמירות</dd></dl><div class="prose"><p><em>יהודית או דמוקרטית</em> הוא זוג צלחות שעיצבתי יחד עם האמנית הקרמיקאית שירה סילברסטון, בתגובה לניסיון של ממשלת ישראל לחולל מהפכה משפטית ב־<bdi dir="ltr">2023.</bdi> שומרי כשרות מחזיקים שתי מערכות כלים, לחלבי ולבשרי. שתי הצלחות האלה מפרידות באותו אופן בין הזהות היהודית לזהות הדמוקרטית של מדינת ישראל, כמו שליברל הדוק היה עושה.</p><p>פירקנו את סמל המדינה לשני הסמלים שמרכיבים אותו, ונתנו אחד לכל צלחת: המנורה, כסמל לפונדמנטליזם יהודי, וענפי הזית התאומים, כסמל לשלום. כל סמל זוגג על הצלחת שלו באופן נקודתי בלייזר, בשיטה שפיתחתי במחקר שלי לתואר השני בבצלאל. הצלחות הוצגו בתערוכה <em>צלחות בעד דמוקרטיה</em> בבית בנימיני, תל אביב.</p></div></div><nav aria-label="עוד באמירות" class="pager"><a href="/he/work/arms-race/">← <span><em>מרוץ חימוש</em></span></a><a href="/he/work/?strand=statements"><span>כל האמירות</span></a><a href="/he/work/an-expedited-naturalization-kit-for-entry-into-t/"><span><em>ערכת התאזרחות מזורזת לכניסה למדינת ישראל</em></span> →</a></nav></div>
+</div><div class="two" style="padding:12px 0 40px"><dl class="facts"><dt>שנה</dt><dd><bdi dir="ltr">2023</bdi></dd><dt>חומרים</dt><dd>שתי צלחות</dd><dt>שיטות</dt><dd>זיגוג נקודתי בלייזר</dd><dt>שותפים</dt><dd>שירה סילברסטון</dd><dt>תערוכה</dt><dd>בית בנימיני</dd><dt>קטגוריה</dt><dd>אמירות</dd></dl><div class="prose"><p><em>יהודית או דמוקרטית</em> הוא זוג צלחות שעיצבתי יחד עם האמנית הקרמיקאית שירה סילברסטון, בתגובה לניסיון של ממשלת ישראל לחולל מהפכה משפטית ב־<bdi dir="ltr">2023.</bdi> שומרי כשרות מחזיקים שתי מערכות כלים, לחלבי ולבשרי. שתי הצלחות האלה מפרידות באותו אופן בין הזהות היהודית לזהות הדמוקרטית של מדינת ישראל, כמו שליברל הדוק היה עושה.</p><p>פירקנו את סמל המדינה לשני הסמלים שמרכיבים אותו, ונתנו אחד לכל צלחת: המנורה, כסמל לפונדמנטליזם יהודי, וענפי הזית התאומים, כסמל לשלום. כל סמל זוגג על הצלחת שלו באופן נקודתי בלייזר, בשיטה שפיתחתי במחקר שלי לתואר השני בבצלאל. הצלחות הוצגו בתערוכה <em>צלחות בעד דמוקרטיה</em> בבית בנימיני, תל אביב.</p></div></div><nav aria-label="עוד באמירות" class="pager"><a href="/he/work/two-lack-tables/">← <span><em>Lack of</em></span></a><a href="/he/work/?strand=statements"><span>כל האמירות</span></a><a href="/he/work/an-expedited-naturalization-kit-for-entry-into-t/"><span><em>ערכת התאזרחות מזורזת לכניסה למדינת ישראל</em></span> →</a></nav></div>
 </main>
 <footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>יש משהו להכין, או פרויקט להוביל?</h2><p class="foot-go"><a class="btn primary" href="mailto:studio@yardenamir.com">כתבו לי</a></p></div><nav aria-label="במקומות אחרים" class="links"><a href="mailto:studio@yardenamir.com">אימייל</a><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a><a href="https://job.yardenamir.com/">פלייר</a><a href="/he/documents/">מסמכים</a><a href="/cv/he/">קורות חיים</a><span class="caption">© 2026 ירדן עמיר</span></nav></div></footer>
 </div>

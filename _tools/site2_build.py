@@ -63,6 +63,13 @@ STRAND_FIX = {'ai-totems': 'code'}   # Yarden's own AI-to-STL generator; he didn
 TEXT_FIX = {'what-makes-you-think-this-shit-is-easy': [('<i>WHAT MAKES YOU THINK THIS SHIT IS EASY</i>', 'WHAT MAKES YOU THINK THIS SHIT IS EASY')],   # work titles are not italic
             'laser-glazed-tiles': [('<i>Young adult operating a soldering iron</i>', 'Young adult operating a soldering iron')],
             'jewish-or-democratic': [('the attempted judicial overhaul by the current Israeli government', 'the Israeli government\'s attempted judicial overhaul of 2023')]}
+# the review page (Yarden's checked cards), when its store is given: REVIEW_STORE=<folder of <slug>.json>. It overrides
+# titles, texts, facts, categories, filters, named works, nesting, and archiving; see the import below
+REVIEW = {}
+if os.environ.get('REVIEW_STORE'):
+    for _f in sorted(os.listdir(os.environ['REVIEW_STORE'])):
+        if _f.endswith('.json'): REVIEW[_f[:-5]] = json.load(open(os.path.join(os.environ['REVIEW_STORE'], _f)))
+    HIDE = HIDE | {k for k, d in REVIEW.items() if d.get('archived')}   # archived on the review page: off the site
 ARCHIVED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'archived.json')   # projects archived on the review page, copied from its store before each build
 if os.path.exists(ARCHIVED): HIDE = HIDE | set(json.load(open(ARCHIVED)))
 P = [p for p in json.load(open(DATA)) if p['slug'] not in HIDE]
@@ -142,7 +149,7 @@ for n in NEW:
 # the Work page's filters. Material: what a piece is made of. Method: how it was made. Each project's tags below were
 # checked one by one against its own text (and, for the thesis pieces, the Lasers x Ceramics portfolio); "?" notes
 # mark a guess for Yarden to confirm
-MATS = [('wood', 'Wood'), ('clay', 'Clay'), ('metal', 'Metal'), ('plastic', 'Plastic'), ('plaster', 'Plaster'), ('textile', 'Leather & textile'), ('mixed', 'Mixed')]
+MATS = [('wood', 'Wood'), ('clay', 'Clay'), ('metal', 'Metal'), ('plastic', 'Plastic'), ('plaster', 'Plaster'), ('textile', 'Leather & textile'), ('digital', 'Digital'), ('mixed', 'Mixed')]
 METHS = [('woodworking', 'Woodworking'), ('turning', 'Turning'), ('metalwork', 'Metalwork'), ('casting', 'Casting'), ('cnc', 'CNC milling'),
          ('laser', 'Laser'), ('etching', 'Etching'), ('plating', 'Plating'), ('3d-printing', '3D printing'), ('parametric', 'Parametric design'), ('ai', 'AI'), ('reuse', 'Reuse'), ('video', 'Video')]
 TAGS = {   # slug: (materials, methods)
@@ -203,12 +210,37 @@ for p in P:
         p['tags'], p['mtags'] = m.split(), h.split()
     else:
         p.setdefault('mtags', [])
+# the review page's cards over the old site's data. A card holds what the site said when it was seeded, as Yarden
+# corrected it, so its fields win; "newtext" is the rewritten text (paragraphs split by a blank line, *name* in italics)
+REVIEW_CATS = ['research', 'code', 'commissions', 'retail', 'spaces', 'statements', 'experiments', 'teaching']
+def review_cats(d):
+    cats = [c for c in REVIEW_CATS if c in (d.get('categories') or [])] or ([d['category']] if d.get('category') else [])
+    if d.get('category') in cats: cats.remove(d['category']); cats.insert(0, d['category'])   # the old category stays the main one
+    return cats
+for p in P:
+    p['cats'] = [p['strand']]
+    d = REVIEW.get(p['slug'])
+    if not d or p['slug'] == 'coral-candelabra': continue   # that card is the whole merged page's: it is read with MERGE below
+    if (d.get('title') or '').strip(): p['title'] = p['own_title'] = d['title'].strip()
+    cats = review_cats(d)
+    if cats: p['strand'], p['cats'] = cats[0], cats
+    p['tags'], p['mtags'] = list(d.get('mat_tags') or []), list(d.get('method_tags') or [])
+    p['year'] = (d.get('year') or '').strip()
+    p['materials'], p['methods'] = (d.get('materials') or '').strip(), (d.get('methods') or '').strip()
+    nt = (d.get('newtext') or '').strip()
+    if nt:
+        p['text'] = [html.escape(re.sub(r'\s*\n\s*', ' ', x.strip()), quote=False) for x in re.split(r'\n\s*\n', nt) if x.strip()]
 # projects shown together on one page, each kept as its own section (pictures, text, materials)
 MERGE = [dict(slug='coral-candelabra', title='Coral candelabra', parts=['coral-candelabra', 'clay-candelabra'],
               lead='One coral candelabra, 3D printed twice: first in PLA, as a finalist in Bezalel Academy\'s annual candelabra contest, then in clay, for a candelabra exhibition at Bezalel where it was shown.'),
          dict(slug='creative-research', title='Creative research', parts=['handmade-dovetail', 'woven-in-code', 'cave-painting-to-cnc', 'ai-totems'],
               lead='Four studies from teaching myself parametric design: a dovetail, a weave, a cave painting carried into clay, and a generator of AI totems. Each was made in code, then by machine.')]
 for m in MERGE:
+    nested = sorted((d.get('n', 0), k) for k, d in REVIEW.items() if d.get('part_of') == m['slug'] and not d.get('archived'))
+    if nested: m['parts'] = [k for _, k in nested]
+    md = REVIEW.get(m['slug'], {})
+    if (md.get('newtext') or '').strip() and m['slug'] != 'coral-candelabra': m['lead'] = md['newtext'].strip()
+    if (md.get('title') or '').strip(): m['title'] = md['title'].strip()
     parts = [p for s in m['parts'] for p in P if p['slug'] == s]   # an archived part simply drops out
     if not parts: continue
     at = P.index(parts[0])
@@ -221,10 +253,16 @@ for m in MERGE:
                   materials=m.get('materials') or ', '.join(x['materials'] for x in parts if x['materials']),
                   methods=', '.join(dict.fromkeys(t.strip() for x in parts for t in x['methods'].split(',') if t.strip())), client='', credit='',
                   items=parts[0]['items'], text=[m['lead']], old_page=parts[0]['old_page'], parts=parts, process=m.get('process', []))
+    merged['cats'] = [merged['strand']]
+    if md:   # the merged page's own card: its categories and filters
+        cats = review_cats(md)
+        if cats: merged['strand'], merged['cats'] = cats[0], cats
+        if md.get('mat_tags'): merged['tags'] = list(md['mat_tags'])
+        if md.get('method_tags'): merged['mtags'] = list(md['method_tags'])
     P = [x for x in P if x not in parts]
     P.insert(at, merged)
 BY = {p['slug']: p for p in P}
-STRANDS = [('research', 'Research'), ('code', 'Code'), ('commissions', 'Commissions'), ('spaces', 'Spaces'),
+STRANDS = [('research', 'Research'), ('code', 'Code'), ('commissions', 'Commissions'), ('retail', 'Retail'), ('spaces', 'Spaces'),
            ('statements', 'Statements'), ('experiments', 'Experiments'), ('teaching', 'Teaching')]
 SNAME = dict(STRANDS)
 THESIS_PDF = '/pdf/the-craft-of-crafting.pdf'   # the MDes thesis, copied from the old site's file server
@@ -262,6 +300,7 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
 CSS2 = """
 html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
+@media (max-width: 900px) { html[lang=en] .nav .lang { display: none; } }   /* the Hebrew site is live on desktop only; on phones it is still in preview */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
 /* Contact: a secondary button that opens a short menu */
@@ -387,7 +426,7 @@ FILTER_JS = r"""
   var count = document.querySelector('.count'), q = new URLSearchParams(location.search), want = {strand: q.get('strand') || '', material: q.get('strand') ? '' : q.get('material') || '', method: q.get('strand') || q.get('material') ? '' : q.get('method') || ''};
   function has(list, v) { return (' ' + list + ' ').indexOf(' ' + v + ' ') >= 0; }
   function match(c, w) {
-    return (!w.strand || c.dataset.strand === w.strand) && (!w.material || has(c.dataset.tags, w.material)) && (!w.method || has(c.dataset.methods, w.method));
+    return (!w.strand || has(c.dataset.strand, w.strand)) && (!w.material || has(c.dataset.tags, w.material)) && (!w.method || has(c.dataset.methods, w.method));
   }
   function apply(push) {
     var n = 0;
@@ -687,6 +726,11 @@ WHO = {'seven-species': dict(with_='Yuval Flayshman'),
        'clay-candelabra': dict(shown='candelabra exhibition, Bezalel Academy'),
        'seat-numbers-for-the-karon-theatre': dict(client='Karon Theatre, Jerusalem')}
 WHO = {k: {('with' if a == 'with_' else a): b for a, b in v.items()} for k, v in WHO.items()}
+for _k, _d in REVIEW.items():   # the review page's client, collaborators, recognition, exhibited, and photography
+    if _k == 'coral-candelabra': continue
+    WHO[_k] = dict(client=(_d.get('client') or '').strip(), award=(_d.get('recognition') or '').strip(), shown=(_d.get('exhibited') or '').strip(),
+                   **{'with': (_d.get('collaborators') or '').strip()})
+    PAGE_CREDITS[_k] = (_d.get('photography') or '').strip()
 # card captions that say what a piece is rather than what it is made of
 CAPTIONS = {'two-lack-tables': '(a statement on crafting videos)'}
 # card pictures shown whole rather than cropped to the frame, on a ground matching the photo's own
@@ -711,7 +755,7 @@ def card(p):
     if p['slug'] in WHOLE:
         pic = pic.replace('<img ', '<img style="object-fit:contain;background:%s" ' % WHOLE[p['slug']], 1)
     return ('<li class="card" data-strand="%s" data-tags="%s" data-methods="%s"><a href="%s"><div class="ph">%s</div><h3>%s</h3>'
-            '<p class="caption cap">%s</p></a></li>') % (p['strand'], ' '.join(p['tags']), ' '.join(p.get('mtags', [])), href(p), pic,
+            '<p class="caption cap">%s</p></a></li>') % (' '.join(p.get('cats') or [p['strand']]), ' '.join(p['tags']), ' '.join(p.get('mtags', [])), href(p), pic,
                                                        sb.glue(tt(p)), esc(line or SNAME[p['strand']]))
 
 
@@ -751,7 +795,7 @@ PREVIEWS = {}   # the works a text links to: their hover card's thumbnail is mad
 
 # works with a name he gave them (not a description): their title is in italics everywhere it appears, as a heading,
 # on a card, in a caption, in prose, and on a hover card. Filled from the review page's "Named work" boxes.
-NAMED = set()
+NAMED = {k for k, d in REVIEW.items() if d.get('named')}
 
 
 def tt(p):
@@ -888,10 +932,10 @@ def project(p):
     def facts_dl(x, category=True):
         who = WHO.get(x['slug'], {})
         facts = [('Year', x['year']), ('Materials', x['materials']), ('Methods', x.get('methods', '')), ('Client', who.get('client', '')),
-                 ('Collaborators', who.get('with', '')), ('Recognition', who.get('award', '')), ('Exhibited', who.get('shown', '')), ('Photography', PAGE_CREDITS.get(x['slug'], ''))] + ([('Category', SNAME[p['strand']])] if category else [])
+                 ('Collaborators', who.get('with', '')), ('Recognition', who.get('award', '')), ('Exhibited', who.get('shown', '')), ('Photography', PAGE_CREDITS.get(x['slug'], ''))] + ([('Category', ', '.join(SNAME[c] for c in p.get('cats') or [p['strand']]))] if category else [])
         return ''.join('<dt>%s</dt><dd>%s</dd>' % (k, esc(v)) for k, v in facts if v)
     # a page of several parts: each part's facts sit under its own pictures, and the top keeps only the category
-    dl = '<dt>Category</dt><dd>%s</dd>' % esc(SNAME[p['strand']]) if 'parts' in p else facts_dl(p)
+    dl = '<dt>Category</dt><dd>%s</dd>' % esc(', '.join(SNAME[c] for c in p.get('cats') or [p['strand']])) if 'parts' in p else facts_dl(p)
     txt = ''.join('<p>%s</p>' % sb.glue(t) for t in first_text(p))
     back = '/teaching/' if p['strand'] == 'teaching' else '/work/?strand=%s' % p['strand']
     cta = ('<div class="cta"><h2>Something like this, for you?</h2><a class="btn primary" href="mailto:%s">Write to me</a></div>' % EMAIL) if p['strand'] == 'commissions' else ''
@@ -928,7 +972,7 @@ def research():
               'That testing led me to laser glazing, a way to selectively glaze ceramic material with a laser engraving machine, and it became my MDes thesis. '
               'Structuring a new type of craft gave me insight into digital craftsmanship and its relation to more traditional crafts. '
               'Some of those tests are on the <a href="/work/creative-research/">Creative research</a> page.')
-    work = [p for p in P if p['strand'] == 'research']
+    work = [p for p in P if 'research' in (p.get('cats') or [p['strand']])]
     pdf = THESIS_PDF   # only the old intro's first paragraph is kept; its link to the thesis PDF is now the thumbnail
     # the two documents, each as its title page: the thesis, and the research portfolio
     thumb = ('<div class="pdf-thumbs"><a class="pdf-thumb" href="%s"><img src="/img/crop/thesis-title.jpg" width="1400" height="787" '

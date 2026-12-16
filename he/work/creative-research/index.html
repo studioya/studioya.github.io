@@ -132,6 +132,7 @@ h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
 
 html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
+@media (max-width: 900px) { html[lang=en] .nav .lang { display: none; } }   /* the Hebrew site is live on desktop only; on phones it is still in preview */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
 /* Contact: a secondary button that opens a short menu */
@@ -254,6 +255,11 @@ body { font-size: 19px; }
 .band .intro, .band .intro * { direction: rtl; text-align: right; }
 bdi { unicode-bidi: isolate; }
 </style>
+<script>(function () {
+  var q = new URLSearchParams(location.search), k = 'he-preview', ok = false;
+  try { if (q.get('preview') === 'off') localStorage.removeItem(k); else if (q.has('preview')) localStorage.setItem(k, '1'); ok = localStorage.getItem(k) === '1'; } catch (e) { ok = q.has('preview') && q.get('preview') !== 'off'; }
+  if (!ok && matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash);
+})();</script>
 </head>
 <body>
 <div id="app">
@@ -284,7 +290,7 @@ bdi { unicode-bidi: isolate; }
 <figure style="flex:0.5417 1 0;--a:0.5417"><img alt="טוטמים של AI" data-full="/img/full/D1522852836196548038628816652246.jpg" decoding="async" height="1920" loading="lazy" src="/img/site/D1522852836196548038628816652246.jpg" width="1040"/></figure>
 <figure style="flex:1.7778 1 0;--a:1.7778"><img alt="טוטמים של AI" data-full="/img/full/Z1513397775821139081908952434646.jpg" decoding="async" height="900" loading="lazy" src="/img/site/Z1513397775821139081908952434646.jpg" width="1600"/></figure>
 </div>
-</div><div class="two" style="padding:12px 0 0"><dl class="facts"></dl><div class="prose"><p>מודל שבניתי, שהופך תשובות של אדם לעמוד טוטם להדפסה בתלת־ממד. המשתמש עונה על ארבע שאלות תמימות לכאורה על מצבו, והתשובות מחוללות ארבעה מודלים של פנים, שמוערמים לטוטם ומיוצאים כקובץ <bdi dir="ltr">STL.</bdi> המשתמש לא רואה אף אחד מהשלבים שבין השאלות לטוטם: מבחינתו, התהליך הוא קופסה שחורה.</p><p>הכנתי אותו לקורס, כניסיון להכניס <bdi dir="ltr">AI</bdi> לתהליך העיצוב בתקופה שבה <bdi dir="ltr">Midjourney</bdi> ו־<bdi dir="ltr">DALL-E</bdi> היו עוד חדשים, ויצירה בתלת־ממד הייתה בחיתוליה. גם הכלים האלה מחזירים תוצאה בלי להראות איך הגיעו אליה, והטוטמים חוזרים על אותו הסדר: מי שעונה פוגש את העיצוב רק כדמות גמורה. התמונה האחרונה מציגה <bdi dir="ltr">10</bdi> קלטים שונים, ואת הטוטם שכל אחד מהם יצר.</p></div></div></section><nav aria-label="עוד בקוד" class="pager"><a href="/he/work/g-code-muddler/">← <span>מבלבל G‑code</span></a><a href="/he/work/?strand=code"><span>כל הקוד</span></a><a href="/he/work/g-code-muddler/"><span>מבלבל G‑code</span> →</a></nav></div>
+</div><div class="two" style="padding:12px 0 0"><dl class="facts"></dl><div class="prose"><p>מודל שבניתי, שהופך תשובות של אדם לעמוד טוטם להדפסה בתלת־ממד. המשתמש עונה על ארבע שאלות תמימות לכאורה על מצבו, והתשובות מחוללות ארבעה מודלים של פנים, שמוערמים לטוטם ומיוצאים כקובץ <bdi dir="ltr">STL.</bdi> המשתמש לא רואה אף אחד מהשלבים שבין השאלות לטוטם: מבחינתו, התהליך הוא קופסה שחורה.</p><p>הכנתי אותו לקורס, כניסיון להכניס <bdi dir="ltr">AI</bdi> לתהליך העיצוב בתקופה שבה <bdi dir="ltr">Midjourney</bdi> ו־<bdi dir="ltr">DALL-E</bdi> היו עוד חדשים, ויצירה בתלת־ממד הייתה בחיתוליה. גם הכלים האלה מחזירים תוצאה בלי להראות איך הגיעו אליה, והטוטמים חוזרים על אותו הסדר: מי שעונה פוגש את העיצוב רק כדמות גמורה. התמונה האחרונה מציגה <bdi dir="ltr">10</bdi> קלטים שונים, ואת הטוטם שכל אחד מהם יצר.</p></div></div></section><nav aria-label="עוד בקוד" class="pager"><a href="/he/work/what-makes-you-think-this-shit-is-easy/">← <span><em>מה גורם לך לחשוב שהשיט הזה פשוט</em></span></a><a href="/he/work/?strand=code"><span>כל הקוד</span></a><a href="/he/work/g-code-muddler/"><span>מבלבל G‑code</span> →</a></nav></div>
 </main>
 <footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>יש משהו להכין, או פרויקט להוביל?</h2><p class="foot-go"><a class="btn primary" href="mailto:studio@yardenamir.com">כתבו לי</a></p></div><nav aria-label="במקומות אחרים" class="links"><a href="mailto:studio@yardenamir.com">אימייל</a><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a><a href="https://job.yardenamir.com/">פלייר</a><a href="/he/documents/">מסמכים</a><a href="/cv/he/">קורות חיים</a><span class="caption">© 2026 ירדן עמיר</span></nav></div></footer>
 </div>

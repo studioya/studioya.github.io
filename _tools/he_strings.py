@@ -34,6 +34,7 @@ HE = {
     'Looking for the tilt sensors…': 'בחיפוש אחר חיישני ההטיה…',
     'Lock': 'נעילה',
     # pagers of the strands that had none
+    'Retail': 'מכירה', 'More in Retail': 'עוד מוצרים למכירה', 'All retail': 'כל המוצרים למכירה',
     'More in Spaces': 'עוד בחללים', 'All spaces': 'כל החללים',
     'More in Code': 'עוד בקוד', 'All code': 'כל הקוד',
     'More in Teaching': 'עוד בהוראה', 'All teaching': 'כל ההוראה',
