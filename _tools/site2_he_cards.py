@@ -13,6 +13,7 @@ Text in *asterisks* is a name Yarden gave a work, set in italics. Numbers and La
 Usage: site2_he_cards.py <Hebrew site folder> <review store folder (projects/*.json)>"""
 import glob, html, json, os, re, sys
 from bs4 import BeautifulSoup
+HEB = re.compile('[\u0590-\u05ff]')
 
 OUT, STORE = sys.argv[1], sys.argv[2]
 cards = {}
@@ -46,7 +47,10 @@ def title_html(d):
 def caption(d):
     """the line under the title: (year; materials), as the English page has it"""
     bits = [b for b in [(d.get('year') or '').strip(), (d.get('he_materials') or '').strip()] if b]
-    return '(%s)' % '; '.join(bits) if bits else ''
+    t = '(%s)' % '; '.join(bits) if bits else ''
+    m = re.search(r' (\S+) (\S+)$', t)   # no orphan: the last two words stay on one line, not even broken at a maqaf
+    if m: t = t[:m.start()] + ' ' + (m.group(1) + '\u00a0' + m.group(2)).replace('\u05be', '\u05be\u2060')
+    return t
 
 
 def facts(d, category=True):
@@ -119,6 +123,12 @@ for path in glob.glob(os.path.join(OUT, 'work', '*', 'index.html')):
         if desc is not None and d.get('he_text'):
             plain = re.sub(r'\s+', ' ', re.sub(r'\*', '', d['he_text'])).strip()
             desc['content'] = plain if len(plain) <= 200 else plain[:200].rsplit(' ', 1)[0] + '…'
+        # a photo's alt text still in English (the old site's title): the Hebrew title of its part, or of the page
+        for img in soup.find_all('img', alt=True):
+            if not img['alt'] or HEB.search(img['alt']): continue
+            sec = img.find_parent('section', class_='part'); pd = cards.get(sec.get('id')) if sec else None
+            t = ((pd or {}).get('he_title') or d.get('he_title') or '').replace('*', '').strip()
+            if t: img['alt'] = t
         done += 1
     open(path, 'w', encoding='utf-8').write(str(soup))
 
@@ -139,6 +149,9 @@ for path in glob.glob(os.path.join(OUT, '**', 'index.html'), recursive=True):
             continue
         if d.get('archived') and a.find_parent('li') and a.find_parent('ul', class_='cards'):
             a.find_parent('li').decompose(); changed = True; continue
+        im = a.find('img')
+        if im is not None and im.get('alt') and not HEB.search(im['alt']) and d.get('he_title'):
+            im['alt'] = d['he_title'].replace('*', '').strip(); changed = True
         t = a.find(['h3', 'span'])
         if t and d.get('he_title') and not t.find('img'):
             set_html(t, title_html(d)); changed = True

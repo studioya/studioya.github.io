@@ -44,6 +44,9 @@ HE = {
     'Laser cutting for Visual Communication': 'חיתוך בלייזר לתקשורת חזותית',
     'Laser cutting for Visual Communication — Yarden Amir': 'חיתוך בלייזר לתקשורת חזותית — ירדן עמיר',
     'Bezalel, Department of Visual Communication': 'בצלאל, המחלקה לתקשורת חזותית',
+    # its page description (the opening of the text, cut at 200 characters)
+    'First of all it is important for me to demonstrate how important it is to educate to digital craftsmanship. Here is a taste of a course I gave to Visual Communications students at Bezalel, how to use ': 'קודם כול, חשוב לי להראות כמה חשוב ללמד מלאכה דיגיטלית. הנה טעימה מקורס שלימדתי בבצלאל, לסטודנטים לתקשורת חזותית: איך להוציא ממכונת חיתוך בלייזר את כל מה שהיא יכולה.',
+    'First of all it is important for me to demonstrate how important it is to educate to digital craftsmanship. Here is a taste of a course I gave to Visual Communications students at Bezalel, how to use': 'קודם כול, חשוב לי להראות כמה חשוב ללמד מלאכה דיגיטלית. הנה טעימה מקורס שלימדתי בבצלאל, לסטודנטים לתקשורת חזותית: איך להוציא ממכונת חיתוך בלייזר את כל מה שהיא יכולה.',
     'First of all it is important for me to demonstrate how important it is to educate to digital craftsmanship. Here is a taste of a course I gave to Visual Communications students at Bezalel, how to use a laser cutting machine to its full potential. The first two images are a test plate I made to demonstrate to them the different capabilities of the machine.':
         'קודם כול, חשוב לי להראות כמה חשוב ללמד מלאכה דיגיטלית. הנה טעימה מקורס שלימדתי בבצלאל, לסטודנטים לתקשורת חזותית: איך להוציא ממכונת חיתוך בלייזר את כל מה שהיא יכולה. שתי התמונות הראשונות הן לוח ניסוי שהכנתי כדי להראות להם את היכולות השונות של המכונה.',
     # G-code muddler: its Digital Tools page (in English for now)
