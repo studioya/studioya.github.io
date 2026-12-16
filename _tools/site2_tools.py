@@ -88,7 +88,7 @@ def muddler():
              + '<div class="field"><label class="lab" for="mExtrude">Plastic</label><select id="mExtrude"><option value="flow">Full bead along each new move</option>'
                '<option value="keep">Each move keeps its own plastic (thinner)</option></select></div>'
              + '<label class="tick"><input type="checkbox" id="mSkirt"> <span>Muddle the skirt or brim too</span></label>'
-             + '<span class="tape r">Result</span>'
+             + '<span class="tape r result">Result</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<table class="numbers" id="numbers" hidden><thead><tr><th></th><th>Clean</th><th>Muddled</th></tr></thead><tbody></tbody></table>'
              + '<div class="row"><button class="btn primary needs-file" type="button" id="bSave" disabled>Save muddled G-code</button>'
@@ -169,5 +169,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=27">', '<script src="bench.js?v=27"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=28">', '<script src="bench.js?v=28"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
