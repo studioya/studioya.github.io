@@ -48,7 +48,9 @@ def caption(d):
     """the line under the title: (year; materials), as the English page has it"""
     bits = [b for b in [(d.get('year') or '').strip(), (d.get('he_materials') or '').strip()] if b]
     t = '(%s)' % '; '.join(bits) if bits else ''
-    return re.sub(r' (\S+)$', '\u00a0\\1', t)   # no orphan: the last two words stay on one line
+    m = re.search(r' (\S+) (\S+)$', t)   # no orphan: the last two words stay on one line, not even broken at a maqaf
+    if m: t = t[:m.start()] + ' ' + (m.group(1) + '\u00a0' + m.group(2)).replace('\u05be', '\u05be\u2060')
+    return t
 
 
 def facts(d, category=True):
