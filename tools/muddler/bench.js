@@ -137,10 +137,19 @@
   function fit() {
     const a = S.clean.xyz; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < S.clean.n; i++) { const x = a[i * 5 + 2], y = a[i * 5 + 3], z = a[i * 5 + 4]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    S.cx = (x0 + x1) / 2; S.cy = (y0 + y1) / 2; S.cz = (z0 + z1) / 2; S.r = Math.max(1, Math.hypot(x1 - x0, y1 - y0) / 2 * 0.75, (z1 - z0) / 2); S.zoom = 1; S.px = S.py = 0;
+    S.cx = (x0 + x1) / 2; S.cy = (y0 + y1) / 2; S.cz = (z0 + z1) / 2; S.r = Math.max(1, Math.hypot(x1 - x0, y1 - y0) / 2 * 0.75, (z1 - z0) / 2); S.zoom = 1; S.px = S.py = 0; S.refit = true;
     const step = Math.max(x1 - x0, y1 - y0) > 400 ? 50 : 10, gx0 = Math.floor(x0 / step - 1) * step, gx1 = Math.ceil(x1 / step + 1) * step, gy0 = Math.floor(y0 / step - 1) * step, gy1 = Math.ceil(y1 / step + 1) * step, g = [];
     for (let x = gx0; x <= gx1 + 1e-6; x += step) g.push(x, gy0, x, gy1, z0); for (let y = gy0; y <= gy1 + 1e-6; y += step) g.push(gx0, y, gx1, y, z0);
     if (G && S.bedBuf) { G.gl.deleteBuffer(S.bedBuf); S.bedBuf = null; } S.bed = new Float32Array(g);
+  }
+  function frame(W, H) {     // on opening a file: the print, as it stands at this angle, fills 80% of the stage and sits in its middle
+    if (!S.refit || !S.clean) return; S.refit = false;
+    // measured on the moves themselves, turned as they are now; the odd few far from the rest (a purge line) don't count
+    const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), a = S.clean.xyz, n = S.clean.n;
+    const step = Math.max(1, Math.floor(n / 30000)), m = Math.ceil(n / step), U = new Float32Array(m), V = new Float32Array(m);
+    for (let i = 0, j = 0; i < n; i += step, j++) { const x = a[i * 5 + 2] - S.cx, y = a[i * 5 + 3] - S.cy, z = a[i * 5 + 4] - S.cz; U[j] = x * cy - y * sy; V[j] = z * sp + (x * sy + y * cy) * cp; }
+    U.sort(); V.sort(); const lo = Math.floor(m * 0.001), hi = Math.min(m - 1, Math.ceil(m * 0.999)), u0 = U[lo], u1 = U[hi], v0 = V[lo], v1 = V[hi];
+    S.zoom = 0.8 * Math.min(W / Math.max(u1 - u0, 1e-3), H / Math.max(v1 - v0, 1e-3)) / (Math.min(W, H) * 0.44 / S.r); S.px = (u0 + u1) / 2; S.py = (v0 + v1) / 2;
   }
   function size() {
     const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
@@ -189,7 +198,7 @@
   function glFree(P) { if (G && P && P.buf) { G.gl.deleteBuffer(P.buf); P.buf = null; } }
   const rgb = (hex, a) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255, a];
   function glPaint(moving) {
-    const d = size(), W = cv.width, H = cv.height, gl = G.gl, u = G.u; gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const d = size(), W = cv.width, H = cv.height, gl = G.gl, u = G.u; frame(W, H); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const P = S.show === 'mud' && S.mud ? S.mud : S.clean; if (!P || !P.n) return;
     if (!P.buf) glBuffer(P);
     const top = +$('lay').value - 1, k = Math.min(W, H) * 0.44 / S.r * S.zoom, sp = Math.sin(S.pitch), cp = Math.cos(S.pitch), B = bead();
@@ -235,7 +244,7 @@
   function draw(rough) { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(rough)); }
   function paint(rough) {
     if (G) return glPaint(rough);
-    const d = size(), W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
+    const d = size(), W = cv.width, H = cv.height; frame(W, H); ctx.clearRect(0, 0, W, H);
     const P = S.show === 'mud' && S.mud ? S.mud : S.clean; if (!P) return;
     const a = P.xyz, lay = P.lay, top = +$('lay').value - 1, k = Math.min(W, H) * 0.44 / S.r * S.zoom;
     const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
@@ -276,13 +285,13 @@
   function zoomAt(e, f) {    // zoom about the point under the pointer, so a bead can be looked at closely
     const r = cv.getBoundingClientRect(), d = cv.width / r.width, base = Math.min(cv.width, cv.height) * 0.44 / S.r, k0 = base * S.zoom;
     const ux = ((e.clientX - r.left) * d - cv.width / 2) / k0 + S.px, uy = S.py - ((e.clientY - r.top) * d - cv.height / 2) / k0;
-    S.zoom = Math.max(0.3, Math.min(80, S.zoom * f)); const k1 = base * S.zoom;
+    S.zoom = Math.max(0.2, Math.min(200, S.zoom * f)); const k1 = base * S.zoom;
     S.px = ux - ((e.clientX - r.left) * d - cv.width / 2) / k1; S.py = uy + ((e.clientY - r.top) * d - cv.height / 2) / k1;
   }
   const touch = new Map(); let pinch = 0;
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, e); pinch = 0; S.drag = touch.size === 1 ? { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.button === 1 || e.shiftKey } : null; });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
-  cv.addEventListener('dblclick', () => { S.zoom = 1; S.px = S.py = 0; draw(); });
+  cv.addEventListener('dblclick', () => { S.refit = true; draw(); });
   function pan(dx, dy) { const r = cv.getBoundingClientRect(), k = Math.min(cv.width, cv.height) * 0.44 / S.r * S.zoom / (cv.width / r.width); S.px -= dx / k; S.py += dy / k; }
   cv.addEventListener('pointermove', (e) => {
     if (!touch.has(e.pointerId)) return; touch.set(e.pointerId, e);
