@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const SITE = { jitter: 0.3, top: 0.3, shift: 3, reach: 1, seed: 7, dir: 'random', extrude: 'flow', skirt: false, prog: false };   // the settings the page opens with: the homepage's, but shifting each move its own way
   const fmt = (v, nd) => (+v).toFixed(nd);
-  const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
+  const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', colour: 'clay', yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
   const cv = $('cv'), G = glStart(cv), ctx = G ? null : cv.getContext('2d');   // drawn on the graphics card; the 2D canvas is the fallback
   let worker = null;
 
@@ -17,7 +17,7 @@
       if (m.error) { S.busy = false; say('warn', 'Can’t muddle this file: ' + m.error); status(); return; }
       if (m.clean) {
         S.clean = m.clean; S.layers = m.layers; S.moves = m.moves; S.slicer = m.slicer; S.notes = m.notes; S.sl = m.sliced; fit(); $('pNozzle').value = 'as'; beadLists(); beadWords();
-        $('lay').max = S.layers; $('lay').value = S.layers; $('drop').hidden = true; $('bOther').hidden = false; $('bClean').hidden = false;
+        $('lay').max = S.layers; $('lay').value = S.layers; $('drop').hidden = true; $('bOther').hidden = false; $('pColour').hidden = false; $('bClean').hidden = false;
         document.querySelectorAll('.needs-file').forEach((e) => { e.disabled = false; });
         S.busy = false; S.want = ''; request(); return;
       }
@@ -87,7 +87,7 @@
   const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' };
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), mix = (c, to, t) => '#' + hex(c).map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');
   function beadColours() {   // Reel Studio's flat bands, from the filament: a shadow, the body, and a highlight
-    const body = FILAMENT[$('pColour').value] || FILAMENT.clay; return { shadow: mix(body, [20, 18, 16], 0.55), body, lit: mix(body, [255, 255, 255], 0.72) };
+    const body = FILAMENT[S.colour] || FILAMENT.clay; return { shadow: mix(body, [20, 18, 16], 0.55), body, lit: mix(body, [255, 255, 255], 0.72) };
   }
   function nozzleOf() {      // the nozzle the layer heights are listed for
     if ($('pNozzle').value !== 'as') return +$('pNozzle').value;
@@ -144,7 +144,7 @@
   }
   const nth = (k) => k === 2 ? 'second' : k === 3 ? 'third' : k + 'th';
   function beadWords() {
-    const b = bead(), on = !!b; $('pNozzle').disabled = $('pLayer').disabled = $('pColour').disabled = !on;
+    const b = bead(), on = !!b; $('pNozzle').disabled = $('pLayer').disabled = !on;
 
     let t = '';
     if (on && ($('pNozzle').value !== 'as' || $('pLayer').value !== 'as')) {
@@ -423,7 +423,11 @@
   $('bClean').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
   $('bClean').addEventListener('keyup', () => hold(false));
   $('bClean').addEventListener('contextmenu', (e) => e.preventDefault());
-  $('pColour').addEventListener('change', () => draw());
+  const shade = (b) => { if (!b) return; S.colour = b.dataset.c; for (const x of $('pColour').children) { x.setAttribute('aria-checked', x === b); x.tabIndex = x === b ? 0 : -1; } draw(); };
+  $('pColour').addEventListener('click', (e) => shade(e.target.closest('button')));
+  $('pColour').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault();
+    const all = [...$('pColour').children], n = all[(all.indexOf(document.activeElement) + d + all.length) % all.length]; n.focus(); shade(n); });
+  for (const x of $('pColour').children) x.tabIndex = x.getAttribute('aria-checked') === 'true' ? 0 : -1;
   $('pNozzle').addEventListener('change', () => { beadLists(); $('pLayer').value = $('pNozzle').value === 'as' ? 'as' : mm(nozzleOf() / 2); beadWords(); status(); draw(); });
   $('pLayer').addEventListener('change', () => { beadWords(); status(); draw(); });
   set(SITE); beadLists(); beadWords(); status();

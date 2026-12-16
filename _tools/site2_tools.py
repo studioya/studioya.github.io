@@ -95,6 +95,13 @@ def muddler():
              '<button class="hold needs-file" type="button" id="bClean" title="Hold down to see the clean print" aria-label="Hold down to see the clean print" hidden disabled>'
              '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
              '<path d="M13 2.5a10.5 10.5 0 1 1-7.4 3"/><path d="M13 6.5a6.5 6.5 0 1 1-4.6 1.9"/><path d="M13 10.5a2.5 2.5 0 1 1-1.8 .7"/></svg></button>'
+             '<button class="hold load" type="button" id="bOther" title="Load another file" aria-label="Load another file" hidden>'
+             '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
+             '<path d="M13 17V4"/><path d="M7.5 9.5 13 4l5.5 5.5"/><path d="M4 15.5V22h18v-6.5"/></svg></button>'
+             '<div class="shades" id="pColour" role="radiogroup" aria-label="Filament colour" hidden>'
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
+                       % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
+                           (('clay', 'Clay', '#b4593a'), ('grey', 'Grey', '#a0988c'), ('oak', 'Oak', '#c79a5b'), ('white', 'White', '#ece8e1')))) + '</div>'
              '<input type="file" id="fOpen" accept=".gcode,.gco,.g,text/plain" hidden></div>'
              '<div class="under">'
              '<input type="range" id="lay" class="needs-file" min="1" max="1" step="1" value="1" aria-label="Layers shown" disabled><output id="layOut" for="lay"></output></div>'
@@ -102,11 +109,8 @@ def muddler():
              '<div class="preview">'
              '<div class="field"><label class="lab" for="pNozzle">Nozzle</label><select id="pNozzle" disabled><option value="as">As sliced</option>'
              '<option value="0.2">0.2mm</option><option value="0.4">0.4mm</option><option value="0.6">0.6mm</option><option value="0.8">0.8mm</option></select></div>'
-             '<div class="field"><label class="lab" for="pLayer">Layer height</label><select id="pLayer" disabled></select></div>'
-             '<div class="field"><label class="lab" for="pColour">Filament</label><select id="pColour" disabled><option value="clay">Clay</option>'
-             '<option value="grey">Grey</option><option value="oak">Oak</option><option value="white">White</option></select></div></div>'
-             '<p class="hint" id="pHint" hidden></p>'
-             '<div class="row" style="margin-top:14px"><button class="btn small" type="button" id="bOther" hidden>Open another file</button></div>') % glue('Drop a sliced G-code file here.')
+             '<div class="field"><label class="lab" for="pLayer">Layer height</label><select id="pLayer" disabled></select></div></div>'
+             '<p class="hint" id="pHint" hidden></p>') % glue('Drop a sliced G-code file here.')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
         glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Takes G\u2011code from Orca, Bambu Studio, PrusaSlicer, Cura, and most other slicers; the muddled file prints on the same machine.'),
@@ -155,5 +159,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=19">', '<script src="bench.js?v=19"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=20">', '<script src="bench.js?v=20"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
