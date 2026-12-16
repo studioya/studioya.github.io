@@ -80,7 +80,7 @@
   const FILAMENT = { grey: '#a0988c', clay: '#b4593a', oak: '#c79a5b', white: '#ece8e1' };
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), mix = (c, to, t) => '#' + hex(c).map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, '0')).join('');
   function beadColours() {   // Reel Studio's flat bands, from the filament: a shadow, the body, and a highlight
-    const body = FILAMENT[$('pColour').value] || FILAMENT.grey; return { shadow: mix(body, [20, 18, 16], 0.62), body, lit: mix(body, [255, 255, 255], 0.72) };
+    const body = FILAMENT[$('pColour').value] || FILAMENT.grey; return { shadow: mix(body, [20, 18, 16], 0.55), body, lit: mix(body, [255, 255, 255], 0.72) };
   }
   function nozzleOf() {      // the nozzle the layer heights are listed for
     if ($('pNozzle').value !== 'as') return +$('pNozzle').value;
@@ -98,6 +98,14 @@
     if (!S.sl) return null;
     const w = $('pNozzle').value === 'as' ? S.sl.width : +$('pNozzle').value + 0.02, h = $('pLayer').value === 'as' ? S.sl.layer : +$('pLayer').value;
     return { w, h, every: Math.max(1, Math.round(h / S.sl.layer)) };
+  }
+  // The three flat bands of a bead, as [colour, width, offset down]. Layers are drawn bottom up, so from the side each one
+  // covers the top of the one below: only a strip along the bottom of a bead stays in view. The shadow and the highlight are
+  // sized and placed inside that strip, so the print keeps the same tones from above and from the side.
+  function bandsOf(B, k, sp, cp) {
+    const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp)), pitch = k * S.sl.layer * B.every * sp;   // a bead's thickness on screen, and the step between layers
+    const vis = Math.min(bw, Math.max(pitch, bw * cp * cp)), e = Math.max(0.14 * vis, Math.min(1, 0.3 * vis)), C = beadColours();
+    return [[C.shadow, bw, 0], [C.body, bw - e, -e / 2], [C.lit, 0.22 * vis, bw / 2 - e - 0.55 * (vis - e)]];
   }
   const nth = (k) => k === 2 ? 'second' : k === 3 ? 'third' : k + 'th';
   function beadWords() {
@@ -192,8 +200,7 @@
     if (!B) { lines(); return; }
     // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight). While the print is being
     // turned or moved they fade to a fifth, and the toolpath shows through them.
-    const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp));
-    const C = beadColours(), bands = [[rgb(C.shadow, 1), bw, 0.18 * bw], [rgb(C.body, 1), 0.86 * bw, 0], [rgb(C.lit, 1), 0.28 * bw, -0.2 * bw]];
+    const bands = bandsOf(B, k, sp, cp).map(([c, w, off]) => [rgb(c, 1), w, off]);
     if (moving) {            // drawn whole on a sheet of its own first, so the fade is an even fifth however many beads overlap
       gl.bindTexture(gl.TEXTURE_2D, G.tex);
       if (G.tw !== W || G.th !== H) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); G.tw = W; G.th = H; }
@@ -219,8 +226,7 @@
     const X0 = W / 2 - S.px * k, Y0 = H / 2 + S.py * k, B = bead();
     if (B && !rough) {   // beads: a layer at a time, bottom up, each as three flat bands (shadow, body, highlight)
       if (!P.at) { P.at = [0]; for (let i = 1; i < P.n; i++) if (lay[i] !== lay[i - 1]) P.at.push(i); P.at.push(P.n); }
-      const bw = Math.max(1, k * Math.hypot(B.h * sp, B.w * cp));
-      const C = beadColours(), bands = [[C.shadow, bw, 0.18 * bw], [C.body, 0.86 * bw, 0], [C.lit, 0.28 * bw, -0.2 * bw]];
+      const bands = bandsOf(B, k, sp, cp);
       ctx.lineCap = ctx.lineJoin = 'round';
       for (let s = 0; s + 1 < P.at.length; s++) {
         const i0 = P.at[s], i1 = P.at[s + 1], L = lay[i0]; if (L > top) break; if (L % B.every) continue;
