@@ -68,13 +68,19 @@ def muddler():
     """the muddler's bench: the stage on the left, the viewer's Muddle controls on the right"""
     f = lambda lab, out, inp, hint='': '<label class="field"><span><span id="%sLab">%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
         inp[0], lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
-    panel = ('<span class="tape r">Settings</span>'
+    VIEW = ('<span class="tape view">View</span>'
+            '<div class="preview">'
+            '<div class="field"><label class="lab" for="pNozzle">Nozzle</label><select id="pNozzle" disabled><option value="as">As sliced</option>'
+            '<option value="0.2">0.2mm</option><option value="0.4">0.4mm</option><option value="0.6">0.6mm</option><option value="0.8">0.8mm</option></select></div>'
+            '<div class="field"><label class="lab" for="pLayer">Layer height</label><select id="pLayer" disabled></select></div></div>'
+            '<p class="hint" id="pHint" hidden></p>')
+    panel = ('<div class="col"><span class="tape r">Settings</span>'
              + '<label class="tick"><input type="checkbox" id="mProg"> <span>Progressive: the jitter changes evenly with height</span></label>'
              + f('Jitter: how messy', '', ('mJitter', 0, 1, 0.01, 0.3), '<p class="hint">0 is the clean print. 1% is the top of the homepage’s gauge.</p>')
              + '<div id="mTopField" hidden>' + f('Jitter at the top layer', '', ('mTop', 0, 1, 0.01, 0.3)) + '</div>'
              + f('Shift at full jitter', '', ('mShift', 0, 10, 0.1, 3), '<p class="hint" id="mShiftHint"></p>')
              + f('Reach', '', ('mReach', 0, 5, 0.1, 1), '<p class="hint">How far along the path a move can swap places. 1 is the homepage’s.</p>')
-             + '<span class="tape">Details</span>'
+             + VIEW + '</div><div class="col"><span class="tape">Details</span>'
              + '<div class="grid2"><div class="field"><label class="lab" for="mSeed">Seed</label><div class="row"><input type="number" id="mSeed" min="1" max="2147483646" step="1" value="7">'
                '<button class="btn small" type="button" id="mSeedNew">New</button></div></div>'
                '<div class="field"><label class="lab" for="mDir">Direction</label><select id="mDir"><option value="random">Uniform</option>'
@@ -87,7 +93,7 @@ def muddler():
              + '<table class="numbers" id="numbers" hidden><thead><tr><th></th><th>Clean</th><th>Muddled</th></tr></thead><tbody></tbody></table>'
              + '<div class="row"><button class="btn primary needs-file" type="button" id="bSave" disabled>Save muddled G-code</button>'
                '<button class="btn" type="button" id="bReset">Reset settings</button></div>'
-             + '<p class="private">%s</p>' % glue('The file is read and muddled in your browser. Nothing is uploaded.'))
+             + '<p class="private">%s</p></div>' % glue('The file is read and muddled in your browser. Nothing is uploaded.'))
     stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The print, drawn move by move. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout" id="readout"><span class="dot"></span><span id="readText">NO FILE</span></p>'
              '<div class="drop" id="drop"><p>%s</p><div class="btns"><button class="btn primary" type="button" id="bOpen">Open G-code</button>'
@@ -105,12 +111,7 @@ def muddler():
              '<input type="file" id="fOpen" accept=".gcode,.gco,.g,text/plain" hidden></div>'
              '<div class="under">'
              '<input type="range" id="lay" class="needs-file" min="1" max="1" step="1" value="1" aria-label="Layers shown" disabled><output id="layOut" for="lay"></output></div>'
-             '<span class="tape view">View</span>'
-             '<div class="preview">'
-             '<div class="field"><label class="lab" for="pNozzle">Nozzle</label><select id="pNozzle" disabled><option value="as">As sliced</option>'
-             '<option value="0.2">0.2mm</option><option value="0.4">0.4mm</option><option value="0.6">0.6mm</option><option value="0.8">0.8mm</option></select></div>'
-             '<div class="field"><label class="lab" for="pLayer">Layer height</label><select id="pLayer" disabled></select></div></div>'
-             '<p class="hint" id="pHint" hidden></p>') % glue('Drop a sliced G-code file here.')
+             ) % glue('Drop a sliced G-code file here.')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>G&#8209;code muddler</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
         glue('Shifts the coordinates of a sliced print and jitters their order, layer by layer. Takes G\u2011code from Orca, Bambu Studio, PrusaSlicer, Cura, and most other slicers; the muddled file prints on the same machine.'),
@@ -159,5 +160,5 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=20">', '<script src="bench.js?v=20"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=21">', '<script src="bench.js?v=21"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

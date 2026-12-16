@@ -82,3 +82,26 @@
   .bench > div { min-width: 0; }
   .preview { grid-template-columns: 1fr 1fr; }
 }
+/* On a desktop the whole bench sits in the window when the page opens: the heading and its line share a row, the stage
+   takes the height that is left, and the controls stand beside it in two columns. */
+.panel .col + .col { margin-top: 14px; }
+@media (min-width: 1100px) {
+  .bench-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 32px; align-items: end; padding: 6px 0 14px; }
+  .bench-head .crumbs { grid-column: 1 / -1; margin-bottom: 4px; }
+  .bench-head h1 { margin: 0; }
+  .bench-head p:not(.crumbs) { font-size: 17px; line-height: 1.4; max-width: none; padding-bottom: 6px; }
+  .bench { grid-template-columns: minmax(0, 1fr) 536px; gap: 28px; padding-bottom: 40px; }
+  .stage { aspect-ratio: auto; height: clamp(380px, calc(100vh - 268px), 680px); min-height: 0; }
+  .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .panel .col + .col { margin-top: 0; }
+  .panel .field, .panel .tick { margin-bottom: 12px; }
+  .panel .hint { margin-top: 2px; font-size: 14px; line-height: 1.3; }
+  .panel .tape.view { margin-top: 18px; }
+  .panel .preview { margin-top: 0; }
+  .panel .numbers { margin-bottom: 12px; }
+  .panel .numbers th, .panel .numbers td { padding-top: 3px; padding-bottom: 3px; }
+  .panel .row .btn.primary { min-height: 44px; }
+  .panel .row .btn:not(.primary):not(.small) { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .stage { height: clamp(380px, calc(100vh - 252px), 680px); }
+  .panel .private { margin-top: 10px; font-size: 14px; }
+}
