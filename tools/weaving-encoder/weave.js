@@ -30,7 +30,7 @@
     const put = (k, s) => { const el = $('w_' + k + 'Out'); if (el) el.textContent = s; };
     put('size', o.size + 'mm'); put('angle', o.angle + '°'); put('L', o.L + 'mm'); put('D', o.D + 'mm'); put('gap', o.gap + 'mm');
     put('flat', (o.D / o.flat).toFixed(1) + 'mm thick'); put('wave', '±' + o.wave + 'mm'); put('bump', o.bump ? o.bump + 'mm' : 'sharp');
-    put('drift', o.drift ? Math.round(o.drift * 100) + '%' : 'off');
+    put('drift', o.drift ? '±' + o.drift + 'mm' : 'off');
     put('L', o.L + 'mm, ' + (c.n - 2) + ' strands');
     $('w_seedField').hidden = !o.drift;
     for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');

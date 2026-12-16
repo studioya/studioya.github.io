@@ -13,23 +13,34 @@
       With "letters float" off it works the other way round: the background floats and the letters stay woven.
    5. The points are joined into a polyline, its corners filleted (BUMP), and an ellipse D wide and D / flat thick is swept
       along it. The outermost strand on each side is dropped.
-   Added on the web, not in the .gh: "hand drift" nudges every crossing by a seeded random amount, as the 2022 notes wanted.
+   Randomness comes from Yarden's weave_random.gh: one list of random numbers in [−drift, drift] (Grasshopper's Random, seed 2)
+   is drawn per strand with the same seed, so every strand gets the same list, and each number is added to a crossing's X
+   and Y alike. Strands are read in Grasshopper's order (every other strand backwards), so neighbours bend differently.
    Only the weave is made: the .gh's block underneath and its legs (strands bent down over the block's edge) are left out. */
 (function (root) {
   'use strict';
 
   const DEF = { L: 320, D: 4, gap: 1.5, flat: 3, wave: 1, bump: 5.212, text: 'HANDMADE', size: 44, angle: 45, weight: 700,
-    float: true, plain: false, drift: 0, seed: 7 };
+    float: true, plain: false, drift: 0, seed: 2 };
 
   function counts(o) {
     const n = 2 * Math.round(o.L / (o.D + o.gap) / 2);
     return { n: Math.max(4, n), s: o.L / Math.max(4, n) };
   }
 
-  // a seeded random number in [-1, 1]
-  function rng(seed) {
-    let a = (seed >>> 0) || 1;
-    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2147483648 - 1; };
+  // .NET's System.Random(seed), which Grasshopper's Random component uses: NextDouble() in [0, 1)
+  function dotnetRandom(seed) {
+    const MBIG = 2147483647, sa = new Array(56).fill(0);
+    let mj = 161803398 - Math.abs(seed | 0), mk = 1;
+    sa[55] = mj;
+    for (let i = 1; i < 55; i++) { const ii = (21 * i) % 55; sa[ii] = mk; mk = mj - mk; if (mk < 0) mk += MBIG; mj = sa[ii]; }
+    for (let k = 1; k < 5; k++) for (let i = 1; i < 56; i++) { sa[i] -= sa[1 + (i + 30) % 55]; if (sa[i] < 0) sa[i] += MBIG; }
+    let inext = 0, inextp = 21;
+    return () => {
+      if (++inext >= 56) inext = 1; if (++inextp >= 56) inextp = 1;
+      let r = sa[inext] - sa[inextp]; if (r === MBIG) r--; if (r < 0) r += MBIG; sa[inext] = r;
+      return r * (1 / MBIG);
+    };
   }
 
   // the over/under map: which crossings the message presses flat. mask(k, j) is true inside a letter.
@@ -49,30 +60,29 @@
 
   // the strands' centre lines, as point lists: warp j over k, weft k over j
   function strands(o, g) {
-    const { n, s, inside } = g, w = o.wave, R = rng(o.seed), dr = o.drift;
-    const lat = Math.min(o.gap / 2, s / 4) * dr, up = w * 0.35 * dr;   // the most a crossing drifts: sideways, and up or down
-    const jx = new Float32Array(n * n), jy = new Float32Array(n * n), jzw = new Float32Array(n * n), jzf = new Float32Array(n * n);
-    if (dr > 0) for (let i = 0; i < n * n; i++) { jx[i] = R() * lat; jy[i] = R() * lat; jzw[i] = R() * up; jzf[i] = R() * up; }
+    const { n, s, inside } = g, w = o.wave;
+    const R = dotnetRandom(o.seed), rnd = [];
+    for (let i = 0; i < n; i++) rnd.push(o.drift ? -o.drift + 2 * o.drift * R() : 0);   // the one list every strand gets
     const warp = [], weft = [];
     for (let j = 1; j < n - 1; j++) {             // the outermost warp strands are dropped (Cull Index in the .gh)
       const p = [];
       for (let k = 0; k < n; k++) {
-        const i = k + j * n;
-        let z = warpZ(k, j, w) + jzw[i];
+        const i = k + j * n, r = rnd[j & 1 ? n - 1 - k : k];   // odd strands run backwards in the .gh
+        let z = warpZ(k, j, w);
         if (k === 0 || k === n - 1) z = 0;
         if (inside[i]) z = -w;
-        p.push([(k + 0.5) * s, j * s + jy[i], z]);
+        p.push([(k + 0.5) * s + r, j * s + r, z]);
       }
       warp.push({ p, side: [0, 1, 0], j });
     }
     for (let k = 1; k < n - 1; k++) {
-      const p = [];
+      const p = [], q = n - 1 - k;                  // the weft's own place in the .gh's list (it was rotated into place)
       for (let j = 0; j < n; j++) {
-        const i = k + j * n;
-        let z = -warpZ(k, j, w) + jzf[i];
+        const i = k + j * n, r = rnd[q & 1 ? n - 1 - j : j];
+        let z = -warpZ(k, j, w);
         if (j === 0 || j === n - 1) z = 0;
         if (inside[i]) z = w;
-        p.push([(k + 0.5) * s + jx[i], j * s, z]);
+        p.push([(k + 0.5) * s + r, j * s + r, z]);
       }
       weft.push({ p, side: [1, 0, 0], k });
     }

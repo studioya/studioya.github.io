@@ -147,8 +147,8 @@ def weaver():
              + f('Strand flatness', ('w_flat', 1, 6, 0.1, 3))
              + f('Over and under', ('w_wave', 0.2, 3, 0.1, 1))
              + f('Bend', ('w_bump', 0, 10, 0.1, 5.2))
-             + f('Hand drift', ('w_drift', 0, 1, 0.05, 0), '<p class="hint">%s</p>' % glue('Nudges each crossing off true. Not in the 2022 file.'))
-             + '<div class="field" id="w_seedField" hidden><label class="lab" for="w_seed">Seed</label><div class="row"><input type="number" id="w_seed" min="1" max="99999" step="1" value="7">'
+             + f('Randomness', ('w_drift', 0, 1, 0.05, 0), '<p class="hint">%s</p>' % glue('From weave_random.gh: each crossing shifts off true, by up to this much.'))
+             + '<div class="field" id="w_seedField" hidden><label class="lab" for="w_seed">Seed</label><div class="row"><input type="number" id="w_seed" min="1" max="99999" step="1" value="2">'
                '<button class="btn small" type="button" id="w_seedNew">New</button></div></div>'
              + '<div class="rule"></div><span class="tape r">Result</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
