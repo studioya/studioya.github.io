@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const E = window.WeaveEngine;
-  const KEYS = ['text', 'size', 'angle', 'font', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
+  const KEYS = ['text', 'size', 'track', 'angle', 'font', 'fontName', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
   const S = { m: null, plain: null, held: false, colour: 'pine', yaw: 0, tilt: 0.55, zoom: 1, px: 0, py: 0, drag: null, warn: '', seq: 0 };
   const COL = { pine: [0.86, 0.71, 0.48], oak: [0.78, 0.6, 0.36], clay: [0.71, 0.35, 0.23], white: [0.93, 0.91, 0.88] };
   const cv = $('cv');
@@ -16,6 +16,7 @@
       o[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value;
     }
     o.text = o.text.trim();
+    if (o.font === '__other') o.font = o.fontName.trim() || 'Rubik';
     const ws = $('w_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
     o.wt = +(o.weight === 'heavy' ? ws[ws.length - 1] : ws[0]);
     return o;
@@ -34,7 +35,8 @@
     put('flat', (o.D / o.flat).toFixed(1) + 'mm thick'); put('wave', '±' + o.wave + 'mm'); put('bump', o.bump ? o.bump + 'mm' : 'sharp');
     put('drift', o.drift ? '±' + o.drift + 'mm' : 'off');
     put('L', o.L + 'mm, ' + (c.n - 2) + ' strands');
-    $('w_weight').disabled = $('w_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
+    put('track', (o.track > 0 ? '+' : '') + o.track + 'mm');
+    $('w_fontNameField').hidden = $('w_font').value !== '__other';
     fontIn(o.font).then(() => { $('w_text').style.fontFamily = '"' + o.font + '", "IBM Plex Sans Hebrew", sans-serif'; $('w_text').style.fontWeight = o.wt; });
     $('w_seedField').hidden = !o.drift;
     for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
@@ -43,21 +45,43 @@
   // a Google Font's stylesheet, added to the page the first time the font is chosen
   const fontsIn = {};
   function fontIn(name) {
+    if (name !== 'Rubik') return Promise.resolve();      // every other font is the visitor's own, already installed
     if (!fontsIn[name]) fontsIn[name] = new Promise((done) => {
-      const opt = [...$('w_font').options].find((x) => x.value === name), ws = opt ? opt.dataset.w.split(',') : ['400'];
       const l = document.createElement('link'); l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + (ws.length > 1 ? ':wght@' + ws.join(';') : '') + '&display=swap';
+      l.href = 'https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap';
       l.onload = l.onerror = () => done(); document.head.appendChild(l);
     });
     return fontsIn[name];
   }
+  // is a font installed? text in it must measure differently from the browser's fallbacks
+  function installed(name) {
+    if (name === 'Rubik') return true;
+    const c = tx, s = 'HANDMADE mmwwlli עבודת יד 0123';
+    return ['monospace', 'serif', 'sans-serif'].some((fb) => {
+      c.font = '72px ' + fb; const a = c.measureText(s).width;
+      c.font = '72px "' + name + '", ' + fb; return c.measureText(s).width !== a;
+    });
+  }
+  // the fonts on this computer, where the browser can list them (Chrome and Edge, after the visitor says yes)
+  if ('queryLocalFonts' in window) $('w_fontsLoad').hidden = false;
+  $('w_fontsLoad').addEventListener('click', async () => {
+    try {
+      const fams = [...new Set((await window.queryLocalFonts()).map((f) => f.family))].sort((a, b) => a.localeCompare(b));
+      const g = $('w_fontsHere'); g.textContent = '';
+      for (const f of fams) { const op = document.createElement('option'); op.value = f; op.textContent = f; op.dataset.w = '400,700'; g.appendChild(op); }
+      $('w_fontsLoad').hidden = true;
+      $('w_font').focus();
+    } catch (e) {
+      $('w_fontsLoad').hidden = true; $('w_font').value = '__other'; outs(); $('w_fontName').focus();   // no list: type a name
+    }
+  });
 
   // ---------- the message, set on a canvas: mask.a is the letters' alpha, one byte a pixel ----------
   const tc = document.createElement('canvas'), tx = tc.getContext('2d', { willReadFrequently: true });
   let inkKey = '', inkMask = null;
   async function inker(o) {
     if (!o.text) { S.warn = ''; return null; }
-    const c = E.counts(o), key = [o.text, o.size, o.angle, o.font, o.wt, o.L, c.n].join('|');
+    const c = E.counts(o), key = [o.text, o.size, o.track, o.angle, o.font, o.wt, o.L, c.n].join('|');
     if (key === inkKey) return inkMask;                      // the letters only change with these
     const fam = '"' + o.font + '", "IBM Plex Sans Hebrew", sans-serif', sc = Math.min(3, 1500 / o.L);
     await fontIn(o.font);
@@ -67,8 +91,14 @@
     tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, W, W);
     const cx = o.L / 2, cy = (c.n - 1) * c.s / 2, a = o.angle * Math.PI / 180;
     tx.translate(cx * sc, (o.L - cy) * sc); tx.rotate(-a);
-    tx.font = o.wt + ' ' + (o.size / 0.7 * sc) + 'px ' + fam; tx.textAlign = 'center'; tx.textBaseline = 'alphabetic'; tx.fillStyle = '#000';
-    tx.fillText(o.text, 0, o.size * sc / 2);
+    tx.font = o.wt + ' ' + (o.size / 0.7 * sc) + 'px ' + fam; tx.letterSpacing = (o.track * sc) + 'px'; tx.textAlign = 'center'; tx.textBaseline = 'alphabetic'; tx.fillStyle = '#000';
+    if ('letterSpacing' in tx || !o.track) tx.fillText(o.text, o.track * sc / 2, o.size * sc / 2);   // the spacing also trails the last letter
+    else {                                                // browsers without canvas letter spacing: letter by letter
+      const ch = [...o.text], ws = ch.map((x) => tx.measureText(x).width), tw = ws.reduce((a, b) => a + b, 0) + o.track * sc * (ch.length - 1);
+      let x = -tw / 2; tx.textAlign = 'left';
+      for (let i = 0; i < ch.length; i++) { tx.fillText(ch[i], x, o.size * sc / 2); x += ws[i] + o.track * sc; }
+      tx.textAlign = 'center';
+    }
     // does the message fit? the corners of the letters' own box, turned, must stay on the weave (2mm to spare)
     const mt = tx.measureText(o.text), x0 = -mt.actualBoundingBoxLeft / sc, x1 = mt.actualBoundingBoxRight / sc;
     const y0 = (mt.actualBoundingBoxDescent / sc) - o.size / 2, y1 = (mt.actualBoundingBoxAscent / sc) - o.size / 2;
@@ -76,6 +106,7 @@
       const x = cx + u * Math.cos(a) - v * Math.sin(a), y = cy + u * Math.sin(a) + v * Math.cos(a);
       return x < -2 || y < -2 || x > o.L + 2 || y > o.L + 2;
     }) ? 'The message runs past the edge of the weave: make the letters smaller or the weave larger.' : '';
+    if (!installed(o.font)) S.warn = (S.warn ? S.warn + ' ' : '') + '“' + o.font + '” isn’t on this computer, so a stand-in font is used.';
     const px = tx.getImageData(0, 0, W, W).data, al = new Uint8Array(W * W);
     for (let i = 0; i < al.length; i++) al[i] = px[i * 4 + 3];
     inkKey = key; inkMask = { a: al, W, sc, L: o.L };

@@ -37,3 +37,10 @@
   .bench .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "msg weave" "det res"; align-items: start; }
   .panel .c-weave > .rule { display: none; }
 }
+.bench #w_fontName { min-height: 36px; font: 500 13px/1 var(--mono); letter-spacing: 0; }
+.bench .linkish { padding: 0; border: 0; background: none; color: var(--ink); font: 500 13px/1.3 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.bench .linkish[hidden] { display: none; }
+.bench .linkish:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.panel .grid2.sliders { column-gap: 20px; }
+.panel .grid2.sliders .field { margin-bottom: 14px; }
+.panel .grid2.sliders > * { min-width: 0; }
