@@ -64,3 +64,85 @@ export function letters(font, o) {
   const polys = raw.map((p) => p.map(([s, t]) => [s + ds, (t - top + o.lift) * o.stretch + o.T1]));
   return { polys, width: s1 - s0, capTop: (o.lift) * o.stretch + o.T1, capBottom: (-top + o.lift) * o.stretch + o.T1 };
 }
+
+// any installed font, by its name: the message is drawn on a canvas and its outlines traced (marching squares, at
+// about 40 pixels a millimetre), since the browser can draw a visitor's font but not hand over its file. The traced
+// outlines alternate outline and hole, so they fill even-odd.
+export function traced(family, weight, o) {
+  const text = (o.text || '').trim();
+  if (!text) return { polys: [], width: 0 };
+  const em = o.size, fam = '"' + family + '", sans-serif';
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  const setFont = (px) => { x.font = weight + ' ' + px + 'px ' + fam; try { x.letterSpacing = (o.track / em * px) + 'px'; } catch (e) { /* older browsers: no spacing */ } };
+  setFont(100);
+  const w100 = x.measureText(text).width + Math.abs(o.track / em * 100) * text.length;
+  const sc = Math.max(8, Math.min(40, 6000 / Math.max(1, w100 / 100 * em)));   // pixels a millimetre
+  const px = em * sc, pad = Math.ceil(px * 0.6);
+  setFont(px);
+  const m = x.measureText(text), capM = x.measureText('H');
+  const W = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + 2 * pad, H = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + 2 * pad;
+  c.width = W; c.height = H; setFont(px);
+  const ox = pad + m.actualBoundingBoxLeft, base = pad + m.actualBoundingBoxAscent;
+  x.fillStyle = '#000'; x.textBaseline = 'alphabetic'; x.direction = /[\u0590-\u05ff]/.test(text) ? 'rtl' : 'ltr'; x.textAlign = 'left';
+  if (x.direction === 'rtl') { x.textAlign = 'right'; }
+  x.fillText(text, x.direction === 'rtl' ? ox + m.width : ox, base);
+  const a = x.getImageData(0, 0, W, H).data, v = (i, j) => (i < 0 || j < 0 || i >= W || j >= H) ? 0 : a[(j * W + i) * 4 + 3];
+  // marching squares on the alpha, iso 128, cells between pixel centres; each edge point keyed so segments link into loops
+  const pt = {}, link = {};
+  const ep = (k, xx, yy) => { pt[k] = [xx, yy]; return k; };
+  const add = (p, q) => { (link[p] = link[p] || []).push(q); (link[q] = link[q] || []).push(p); };
+  for (let j = -1; j < H; j++) for (let i = -1; i < W; i++) {
+    const a0 = v(i, j), a1 = v(i + 1, j), a2 = v(i + 1, j + 1), a3 = v(i, j + 1);
+    const k = (a0 > 127 ? 1 : 0) | (a1 > 127 ? 2 : 0) | (a2 > 127 ? 4 : 0) | (a3 > 127 ? 8 : 0);
+    if (k === 0 || k === 15) continue;
+    const t = (p, q) => (128 - p) / ((q - p) || 1);
+    const top = () => ep('h' + i + ',' + j, i + t(a0, a1), j), bot = () => ep('h' + i + ',' + (j + 1), i + t(a3, a2), j + 1);
+    const lef = () => ep('v' + i + ',' + j, i, j + t(a0, a3)), rig = () => ep('v' + (i + 1) + ',' + j, i + 1, j + t(a1, a2));
+    switch (k) {
+      case 1: case 14: add(lef(), top()); break;
+      case 2: case 13: add(top(), rig()); break;
+      case 3: case 12: add(lef(), rig()); break;
+      case 4: case 11: add(rig(), bot()); break;
+      case 6: case 9: add(top(), bot()); break;
+      case 7: case 8: add(lef(), bot()); break;
+      case 5: if ((a0 + a1 + a2 + a3) / 4 > 127) { add(lef(), bot()); add(top(), rig()); } else { add(lef(), top()); add(rig(), bot()); } break;
+      case 10: if ((a0 + a1 + a2 + a3) / 4 > 127) { add(lef(), top()); add(rig(), bot()); } else { add(lef(), bot()); add(top(), rig()); } break;
+    }
+  }
+  const seen = new Set(), raw = [];
+  for (const k0 in link) {
+    if (seen.has(k0)) continue;
+    const loop = []; let prev = null, cur = k0;
+    while (cur && !seen.has(cur)) {
+      seen.add(cur); loop.push(pt[cur]);
+      const nx = link[cur].find((n) => n !== prev && !seen.has(n)); prev = cur; cur = nx;
+    }
+    if (loop.length > 2) raw.push(loop);
+  }
+  // pixels to millimetres (y up from the baseline), then thinned to 0.01mm
+  const tol = 0.01;
+  const thin = (p) => {
+    const keep = new Uint8Array(p.length); keep[0] = keep[p.length - 1] = 1;
+    const st = [[0, p.length - 1]];
+    while (st.length) {
+      const [s0, s1] = st.pop(); let dm = 0, im = -1;
+      const [x0, y0] = p[s0], [x1, y1] = p[s1], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+      for (let i = s0 + 1; i < s1; i++) { const d = Math.abs((p[i][0] - x0) * dy - (p[i][1] - y0) * dx) / L; if (d > dm) { dm = d; im = i; } }
+      if (dm > tol && im > 0) { keep[im] = 1; st.push([s0, im], [im, s1]); }
+    }
+    return p.filter((_, i) => keep[i]);
+  };
+  const mm = raw.map((p) => thin(p.map(([i, j]) => [(i - ox) / sc, (base - j) / sc]))).filter((p) => p.length > 2);
+  let s0 = Infinity, s1 = -Infinity;
+  for (const p of mm) for (const q of p) { if (q[0] < s0) s0 = q[0]; if (q[0] > s1) s1 = q[0]; }
+  if (!mm.length) return { polys: [], width: 0 };
+  const top = capM.actualBoundingBoxAscent / sc || em * 0.7, ds = o.W / 2 - (s0 + s1) / 2;
+  const polys = mm.map((p) => p.map(([s, t]) => [s + ds, (t - top + o.lift) * o.stretch + o.T1]));
+  return { polys, width: s1 - s0, fill: 'EvenOdd' };
+}
+
+// is a font installed? text in it must measure differently from the browser's fallbacks (as the weave page checks)
+export function installed(name) {
+  const c = document.createElement('canvas').getContext('2d'), s = 'HANDMADE abc 123 אבג';
+  return ['monospace', 'serif'].some((fb) => { c.font = '72px ' + fb; const a = c.measureText(s).width; c.font = '72px "' + name + '", ' + fb; return c.measureText(s).width !== a; });
+}

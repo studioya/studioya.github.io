@@ -2,18 +2,16 @@
    around it (dove-worker.js, dove-engine.js), and the joint is drawn on the graphics card, to turn, pull apart, and
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
-import { DEF } from './dove-engine.js?v=1';
-import { letters } from './dove-text.js?v=1';
+import { DEF } from './dove-engine.js?v=2';
+import { letters, traced, installed } from './dove-text.js?v=2';
 
 const $ = (id) => document.getElementById(id);
-const KEYS = ['mode', 'font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'tails', 'bottom', 'top', 'curveL', 'curveR', 'blind', 'L', 'W', 'T1', 'T2', 'angle', 'clear'];
-const PAIRS = {   // upright, base, ground
-  photo: [[0.93, 0.91, 0.88], [0.80, 0.22, 0.15], [0x3d / 255, 0x3b / 255, 0x38 / 255]],
-  render: [[0.36, 0.5, 0.75], [0.39, 0.7, 0.36], [1, 1, 1]],
-  wood: [[0.86, 0.71, 0.48], [0.42, 0.29, 0.2], [1, 1, 1]],
-  clay: [[0.71, 0.35, 0.23], [0.93, 0.91, 0.88], [0x3d / 255, 0x3b / 255, 0x38 / 255]],
-};
-const S = { m: null, seq: 0, pair: 'photo', yaw: 0.4, tilt: 0.36, zoom: 1, px: 0, py: 0, drag: null, apart: 0, goal: 0, warn: '' };
+const KEYS = ['font', 'fontName', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear'];
+// the design system's materials (tokens.json): birch, oak, terracotta, ink and white; the upright's, then the base's.
+// The ground is the system's white surface.
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
+const PAIRS = { birch: [hex('#f1e9dc'), hex('#b4593a')], oak: [hex('#c79a5b'), hex('#262422')], white: [hex('#ffffff'), hex('#c79a5b')], terracotta: [hex('#b4593a'), hex('#f1e9dc')] };
+const S = { m: null, seq: 0, pair: 'birch', yaw: 0.4, tilt: 0.36, zoom: 1, px: 0, py: 0, drag: null, apart: 0, goal: 0, warn: '' };
 const cv = $('cv');
 
 // ---------- settings ----------
@@ -21,30 +19,25 @@ function opts() {
   const o = {};
   for (const k of KEYS) { const el = $('d_' + k); o[k] = el.type === 'range' ? +el.value : el.value; }
   o.text = o.text.replace(/\s+/g, ' ').trim();
-  const ws = $('d_font').selectedOptions[0].dataset.w.split(',');
-  o.wt = o.weight === 'heavy' ? ws[ws.length - 1] : ws[0];
+  if (o.font === '__other') o.font = o.fontName.trim() || 'Rubik';
+  o.wt = o.weight === 'heavy' ? 700 : 400;
   return o;
 }
 function reset() {
   for (const k of KEYS) { const el = $('d_' + k); if (k in DEF) el.value = DEF[k]; }
-  $('d_font').value = 'rubik'; $('d_weight').value = 'heavy';
+  $('d_font').value = 'Rubik'; $('d_weight').value = 'heavy';
   outs();
 }
 const mm = (x) => (Math.round(x * 100) / 100) + 'mm';
 function outs() {
   const o = opts(), put = (k, s) => { const el = $('d_' + k + 'Out'); if (el) el.textContent = s; };
   put('size', mm(o.size)); put('track', mm(o.track)); put('stretch', o.stretch + '×'); put('lift', mm(o.lift));
-  put('tails', o.tails); put('bottom', Math.round(o.bottom * 100) + '%'); put('top', Math.round(o.top * 100) + '%');
-  put('curveL', mm(o.curveL)); put('curveR', mm(o.curveR)); put('blind', o.blind ? mm(o.blind) : 'through');
   put('L', mm(o.L)); put('W', mm(o.W)); put('T1', mm(o.T1)); put('T2', mm(o.T2)); put('angle', o.angle + '°'); put('clear', o.clear ? mm(o.clear) : 'none');
-  const tails = o.mode === 'tails';
-  for (const el of document.querySelectorAll('.for-text')) el.hidden = tails;
-  for (const el of document.querySelectorAll('.for-tails')) el.hidden = !tails;
-  $('d_weight').disabled = $('d_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
+  $('d_fontNameField').hidden = $('d_font').value !== '__other';
   for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
 }
 
-// ---------- fonts: kept on this site, read once ----------
+// ---------- fonts: Rubik, the file's, kept on this site and read for its outlines; any other is the visitor's own ----------
 const fonts = {};
 function font(file) {
   if (!fonts[file]) fonts[file] = fetch('fonts/' + file + '.ttf').then((r) => r.arrayBuffer()).then((b) => {
@@ -56,19 +49,28 @@ function font(file) {
 }
 
 // ---------- cutting, in the worker; only the newest request counts ----------
-const worker = new Worker(new URL('dove-worker.js?v=1', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('dove-worker.js?v=2', import.meta.url), { type: 'module' });
 let busy = false, queued = null;
 async function make() {
   const seq = ++S.seq, o = opts();
-  let polys = null, info = null;
-  if (o.mode !== 'tails') {
-    if (o.text) {
-      const f = await font(o.font + '-' + o.wt);
+  let polys = [], info = null;
+  S.fontWarn = '';
+  if (o.text) {
+    if (o.font === 'Rubik') {
+      const f = await font('rubik-' + o.wt);
       if (seq !== S.seq) return;
-      info = letters(f, o); polys = info.polys;
-      $('d_text').style.fontFamily = '"dove-' + o.font + '-' + o.wt + '", var(--mono)';
-    } else polys = [];
+      info = letters(f, o);
+      $('d_text').style.fontFamily = '"dove-rubik-' + o.wt + '", var(--mono)';
+    } else {
+      try { await document.fonts.load(o.wt + ' 40px "' + o.font + '"', o.text); } catch (e) { /* drawn in a stand-in */ }
+      if (seq !== S.seq) return;
+      if (!installed(o.font)) S.fontWarn = '“' + o.font + '” isn’t on this computer, so a stand-in font is used.';
+      info = traced(o.font, o.wt, o);
+      $('d_text').style.fontFamily = '"' + o.font + '", var(--mono)';
+    }
+    polys = info.polys; o.fill = info.fill || 'NonZero';
   }
+  $('d_text').style.fontWeight = o.wt;
   queued = { seq, o, polys, info };
   $('readout').classList.add('busy');
   pump();
@@ -101,17 +103,17 @@ function report() {
   if (!queued && !busy) $('readout').classList.remove('busy');
   if (!m) { const msg = $('msg'); msg.hidden = !S.warn; msg.className = 'msg warn'; msg.textContent = S.warn; return; }
   const o = m.o, sz = (b) => [0, 1, 2].map((i) => Math.round((b[1][i] - b[0][i]) * 10) / 10).join(' × ');
-  $('readText').textContent = (o.mode === 'tails' ? Math.round(o.tails) + ' TAILS' : o.text ? '“\u2068' + o.text.toUpperCase() + '\u2069”' : 'NO MESSAGE') + ' · ' + o.angle + '°';
+  $('readText').textContent = (o.text ? '“\u2068' + o.text.toUpperCase() + '\u2069”' : 'NO MESSAGE') + ' · ' + o.angle + '°';
   const rows = [['Base', sz(m.box.base) + 'mm'], ['Upright', sz(m.box.up) + 'mm'],
-    [o.mode === 'tails' ? 'Tails' : 'Letters', m.ext ? (m.ext.s1 - m.ext.s0).toFixed(1) + ' × ' + (Math.min(m.ext.t1, o.T1) - Math.max(m.ext.t0, 0)).toFixed(1) + 'mm' : 'none'],
+    ['Letters', m.ext ? (m.ext.s1 - m.ext.s0).toFixed(1) + ' × ' + (Math.min(m.ext.t1, o.T1) - Math.max(m.ext.t0, 0)).toFixed(1) + 'mm' : 'none'],
     ['Plastic', Math.round((m.baseVol + m.upVol) / 1000) + 'cm³ for the two']];
   $('numbers').querySelector('tbody').innerHTML = rows.map(([a, b]) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>').join('');
   $('numbers').hidden = false;
   // warnings: past the ends of the joint, letters that would fall out, letters that never reach the base
-  const w = [];
+  const w = S.fontWarn ? [S.fontWarn] : [];
   if (m.ext && (m.ext.s0 < -0.01 || m.ext.s1 > o.W + 0.01)) w.push('The message runs past the ends of the joint: make the letters smaller, the spacing tighter, or the boards wider.');
   if (m.upParts > 1) w.push((m.upParts - 1) + (m.upParts > 2 ? ' pieces don’t' : ' piece doesn’t') + ' reach the upright and would fall out: raise the letters into the upright.');
-  if (m.ext && o.mode !== 'tails' && m.ext.t0 > o.T1) w.push('The letters sit above the base, so they join nothing: lower them.');
+  if (m.ext && m.ext.t0 > o.T1) w.push('The letters sit above the base, so they join nothing: lower them.');
   if (m.baseParts > 1) w.push('The base comes apart in ' + m.baseParts + ' pieces.');
   S.warn = w.join(' ');
   const msg = $('msg'); msg.hidden = !S.warn; msg.className = 'msg warn'; msg.textContent = S.warn;
@@ -179,8 +181,8 @@ function paint() {
   if (S.apart !== S.goal) { S.apart += (S.goal - S.apart) * 0.22; if (Math.abs(S.goal - S.apart) < 0.05) S.apart = S.goal; draw(); }
   const dpr = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const pr = PAIRS[S.pair], bg = pr[2];
-  gl.viewport(0, 0, w, h); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5);
+  const pr = PAIRS[S.pair];
+  gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   gl.useProgram(prog);
@@ -200,7 +202,7 @@ cv.addEventListener('pointermove', (e) => {
   if (!S.drag || !S.m) return;
   const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y; S.drag.x = e.clientX; S.drag.y = e.clientY;
   if (S.drag.pan) { const k = S.R0 * 2.5 / S.zoom / cv.clientHeight; S.px -= dx * k; S.py += dy * k; }
-  else { S.yaw -= dx * 0.008; S.tilt = Math.max(-1.2, Math.min(1.5, S.tilt + dy * 0.006)); }
+  else { S.yaw += dx * 0.008; S.tilt = Math.max(-1.2, Math.min(1.5, S.tilt + dy * 0.006)); }
   draw();
 });
 cv.addEventListener('pointerup', () => { S.drag = null; });
@@ -208,7 +210,7 @@ cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('dblclick', () => { fit(); draw(); });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); S.zoom = Math.max(0.4, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
 cv.addEventListener('keydown', (e) => {
-  const k = { ArrowLeft: [0.08, 0], ArrowRight: [-0.08, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
+  const k = { ArrowLeft: [-0.08, 0], ArrowRight: [0.08, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
   if (k) { e.preventDefault(); S.yaw += k[0]; S.tilt = Math.max(-1.2, Math.min(1.5, S.tilt + k[1])); draw(); }
   if (e.key === '+' || e.key === '=') { S.zoom *= 1.2; draw(); }
   if (e.key === '-') { S.zoom /= 1.2; draw(); }
@@ -233,7 +235,7 @@ for (const b of $('dColour').querySelectorAll('button')) b.addEventListener('cli
 
 // ---------- saving: the two halves in one zip, or either alone ----------
 let saving = '';
-const slug = () => { const o = S.m.o; return (o.mode === 'tails' ? 'tails' : (o.text || 'plain').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')) || 'dovetail'; };
+const slug = () => (S.m.o.text || 'plain').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'dovetail';
 function download(data, name, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -278,6 +280,35 @@ for (const k of KEYS) {
   el.addEventListener('input', () => { outs(); later(false); });
   el.addEventListener('change', () => { outs(); later(true); });
 }
+// the fonts on this computer, in the menu from the start. Where the browser can list them (Chrome and Edge) and the
+// visitor has said yes before, all of them; otherwise the common ones that are installed, found by measuring, with a
+// link to list the rest (the browser asks once).
+const COMMON = ['Arial', 'Arial Black', 'Bahnschrift', 'Calibri', 'Cambria', 'Candara', 'Century Gothic', 'Comic Sans MS', 'Consolas', 'Constantia',
+  'Corbel', 'Courier New', 'David', 'Ebrima', 'FrankRuehl', 'Franklin Gothic Medium', 'Futura', 'Gadugi', 'Garamond', 'Georgia', 'Gill Sans', 'Gisha',
+  'Helvetica', 'Helvetica Neue', 'Impact', 'Lucida Console', 'Lucida Grande', 'Miriam', 'Narkisim', 'Palatino', 'Palatino Linotype', 'Rockwell',
+  'Segoe UI', 'Segoe UI Black', 'Sitka Text', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Avenir', 'Avenir Next', 'Baskerville',
+  'Didot', 'Optima', 'Menlo', 'Monaco', 'American Typewriter', 'Arial Hebrew', 'Raanana', 'Corsiva Hebrew', 'New Peninim MT', 'DejaVu Sans',
+  'DejaVu Serif', 'Liberation Sans', 'Liberation Serif', 'Noto Sans', 'Noto Serif', 'Ubuntu', 'Cantarell', 'Inter', 'Roboto', 'Open Sans'];
+function fillFonts(fams) {
+  const g = $('d_fontsHere'), was = $('d_font').value; g.textContent = '';
+  for (const f of fams) { const op = document.createElement('option'); op.value = op.textContent = f; g.appendChild(op); }
+  if ([...$('d_font').options].some((x) => x.value === was)) $('d_font').value = was;
+}
+async function listAll() {
+  const fams = [...new Set((await window.queryLocalFonts()).map((f) => f.family))].sort((a, b) => a.localeCompare(b));
+  if (fams.length) { fillFonts(fams); $('d_fontsLoad').hidden = true; }
+}
+(async () => {
+  fillFonts(COMMON.filter(installed).sort((a, b) => a.localeCompare(b)));
+  if (!('queryLocalFonts' in window)) return;
+  let st = 'prompt';
+  try { st = (await navigator.permissions.query({ name: 'local-fonts' })).state; } catch (e) { /* unknown: offer the link */ }
+  if (st === 'granted') { try { await listAll(); } catch (e) { /* keep the common ones */ } }
+  else if (st !== 'denied') $('d_fontsLoad').hidden = false;
+})();
+$('d_fontsLoad').addEventListener('click', async () => {
+  try { await listAll(); $('d_font').focus(); } catch (e) { $('d_fontsLoad').hidden = true; }
+});
 $('d_text').addEventListener('input', () => { $('d_text').dir = /[\u0590-\u05ff]/.test($('d_text').value) ? 'rtl' : 'ltr'; });
 reset();
 make();
