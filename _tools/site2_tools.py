@@ -215,8 +215,8 @@ def dovetailer():
                '<option value="light">Regular</option></select></div></div>'
              + '<label class="field"><span>Words to cut in</span><input type="text" id="d_text" maxlength="40" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
              + '<div class="grid2 sliders">' + f('Size', ('d_size', 2, 20, 0.1, 6.5)) + f('Spacing', ('d_track', -8, 20, 0.1, 1.4)) + '</div>'
-             + f('Stretched up', ('d_stretch', 0.5, 2.5, 0.05, 1.1), '')
-             + f('Raised into the upright', ('d_lift', -3, 6, 0.1, 0.8), '<p class="hint">%s</p>' % glue('The letters hang from the upright: their tops must reach above the base.'))
+             + f('Stretch', ('d_stretch', 0.5, 2.5, 0.05, 1.1), '')
+             + f('Rise', ('d_lift', -3, 6, 0.1, 0.8), '<p class="hint">%s</p>' % glue('The letters hang from the upright: their tops must reach above the base.'))
              + '</div>'
              + '<div class="col c-boards"><div class="rule"></div><span class="tape">Boards</span>'
              + f('Length', ('d_L', 40, 300, 0.1, 108.7), '<p class="hint">%s</p>' % glue('As in the file: each board this long, the upright standing on the base\u2019s middle.'))
@@ -310,5 +310,5 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
               dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=10">',
-              '<script type="module" src="dove.js?v=14"></script>\n'))
+              '<script type="module" src="dove.js?v=15"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

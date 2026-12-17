@@ -173,7 +173,7 @@ function report() {
   $('numbers').hidden = false;
   // warnings: past the ends of the joint, letters that would fall out, letters that never reach the base
   const w = S.fontWarn ? [S.fontWarn] : [];
-  if (m.upParts > 1) w.push((m.upParts - 1) + (m.upParts > 2 ? ' pieces don’t' : ' piece doesn’t') + ' reach the upright and would fall out: raise the letters into the upright.');
+  if (m.upParts > 1) w.push((m.upParts - 1) + (m.upParts > 2 ? ' pieces don’t' : ' piece doesn’t') + ' reach the upright and would fall out: turn up Rise.');
   if (m.baseParts > 1) w.push('The base comes apart in ' + m.baseParts + ' pieces.');
   S.warn = w.join(' ');
   const msg = $('msg'); msg.hidden = !S.warn; msg.textContent = S.warn;
