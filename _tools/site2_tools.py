@@ -232,5 +232,5 @@ if __name__ == '__main__':
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
               '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=9">',
-              '<script src="weave-engine.js?v=6"></script>\n<script src="weave.js?v=9"></script>\n'))
+              '<script src="weave-engine.js?v=7"></script>\n<script src="weave.js?v=11"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
