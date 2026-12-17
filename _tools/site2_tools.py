@@ -35,14 +35,24 @@ TOOLS = [
          takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=False),
 ]
 
-# the only styles the section adds to the site's own: the "takes / gives" line of a tool, and its status
+# the only styles the section adds to the site's own: the tools as cards, each a picture of the tool itself under its name
 CSS = ('\n/* digital tools */\n'
-       '.tools .io { margin: 8px 0 0; font: 500 13px/1.5 var(--mono); color: var(--muted); }\n'
-       '.tools .io b { font-weight: 500; color: var(--ink); }\n'
-       '.tools .links { flex-direction: column; align-items: flex-start; gap: 12px; }\n'
-       '.tools .soon { color: var(--muted); }\n'
-       '@media (max-width: 800px) { .tools .links { flex-direction: row; align-items: baseline; gap: 20px; } }\n')
-
+       '.kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 40px; }\n'
+       '.kit li { display: flex; flex-direction: column; align-items: flex-start; }\n'
+       '.kit .shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--ink); background: #fff; }\n'
+       '.kit .shot img { width: 100%; height: 100%; object-fit: cover; object-position: left top; transition: transform .3s; }\n'
+       '@media (hover: hover) { .kit .shot:hover img { transform: scale(1.015); } .kit h2 a:hover { text-decoration: underline; } }\n'
+       '.kit .shot .credit { left: auto; right: 0; }\n'
+       '.kit h2 { margin: 22px 0 8px; font-size: 32px; line-height: 1.1; }\n'
+       '.kit h2 a { text-decoration: none; text-underline-offset: 4px; }\n'
+       '.kit .line { margin: 0 0 16px; max-width: 560px; }\n'
+       '.kit .tags { margin: 0 0 22px; }\n'
+       '.kit .tag { cursor: default; }\n'
+       '.kit .tag b { font-weight: 700; margin-right: 6px; }\n'
+       '.kit .go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: auto; font: 500 14px/1 var(--mono); }\n'
+       '.kit .go .btn { font-size: 15px; }\n'
+       '.kit .soon { color: var(--muted); }\n'
+       '@media (max-width: 900px) { .kit { grid-template-columns: minmax(0, 1fr); gap: 48px; } .kit h2 { font-size: 28px; margin-top: 16px; } }\n')
 
 def glue(s):
     """the site's no-orphans rule, as its build does it: the last three words of a line stay together"""
@@ -50,32 +60,36 @@ def glue(s):
     return html.escape(s, quote=False) if len(w) < 4 else html.escape(' '.join(w[:-3]), quote=False) + ' ' + '&nbsp;'.join(html.escape(x, quote=False) for x in w[-3:])
 
 
-# Each tool's picture on the tools page is the tool itself, as it opens: tools/thumbs/<slug>.jpg (960 × 720, a still of its
-# stage with the overlays hidden). A tool without one keeps the photo in TOOLS.
+# Each tool's picture on the tools page is the tool itself, interface and all: tools/thumbs/<slug>.jpg (1600 × 1000, its bench
+# at a 1440px-wide window, every tool in clay). A tool without one keeps the photo in TOOLS.
 THUMB_ALT = {
-    'muddler': 'The G-code muddler showing the muddled bowl as printed beads in clay',
-    'weaving-encoder': 'The weaving encoder showing HANDMADE floated into a plain weave in pine',
-    'dovetail-encoder': 'The dovetail encoder showing a joint with HANDMADE along its base, in print layers',
-    'laser-calibration': 'The laser calibration tool showing a cutting coupon: a grid of squares, one power and speed each',
+    'muddler': 'The G-code muddler: the muddled bowl in clay beside its settings',
+    'weaving-encoder': 'The weaving encoder: HANDMADE floated into a clay-coloured plain weave, beside its settings',
+    'dovetail-encoder': 'The dovetail encoder: a terracotta joint with HANDMADE along its base, beside its settings',
+    'laser-calibration': 'The laser calibration tool: a cutting coupon of power and speed squares, beside its settings',
 }
 
 
 def index():
-    rows = ''
+    cards = ''
     for t in TOOLS:
         if os.path.exists(os.path.join(REPO, 'tools', 'thumbs', t['slug'] + '.jpg')):
-            t = dict(t, img='/tools/thumbs/%s.jpg' % t['slug'], alt=THUMB_ALT.get(t['slug'], t['alt']), whole=False)
-        go = '<a href="/tools/%s/">Open the tool</a>' % t['slug'] if t['page'] else '<span class="soon">Being built</span>'
-        rows += ('<li%s><div class="ph"><img src="%s" alt="%s" loading="lazy" decoding="async"></div><h3>%s</h3>'
-                 '<div><p class="meta" style="margin:0;color:var(--muted)">%s</p><p class="io"><b>In</b> %s · <b>Out</b>&nbsp;%s</p></div>'
-                 '<span class="links">%s<a href="%s">%s</a></span></li>') % (
-            ' class="whole"' if t.get('whole') else '', t['img'] if t['img'].startswith('/') else '/img/' + t['img'], html.escape(t['alt']), html.escape(t['title']).replace('-', '&#8209;'), glue(t['line']),
-            html.escape(t['takes']), html.escape(t['gives']).replace(' ', '&nbsp;'), go, t['work'][0], t['work'][1])
+            t = dict(t, img='/tools/thumbs/%s.jpg' % t['slug'], alt=THUMB_ALT.get(t['slug'], t['alt']))
+        url = '/tools/%s/' % t['slug'] if t['page'] else t['work'][0]
+        img = t['img'] if t['img'].startswith('/') else '/img/' + t['img']
+        go = ('<a class="btn primary" href="%s">Open the tool</a>' % url) if t['page'] else '<span class="soon">Being built</span>'
+        cards += ('<li><a class="shot" href="%s" tabindex="-1" aria-hidden="true"><img src="%s" alt="%s" loading="lazy" decoding="async">'
+                  '<span class="credit">%s</span></a>'
+                  '<h2><a href="%s">%s</a></h2><p class="line">%s</p>'
+                  '<p class="tags"><span class="tag"><b>In</b>%s</span><span class="tag"><b>Out</b>%s</span></p>'
+                  '<p class="go">%s<a href="%s">%s</a></p></li>') % (
+            url, img, html.escape(t['alt']), 'yardenamir.com' + url if t['page'] else 'Being built',
+            url, html.escape(t['title']).replace('-', '&#8209;'), glue(t['line']),
+            html.escape(t['takes']), html.escape(t['gives']), go, t['work'][0], t['work'][1])
     return ('<div class="wrap"><section class="page-head"><div><span class="tape">Digital Tools</span><h1>Digital Tools</h1></div>'
             '<div class="prose"><p>%s</p></div></section>'
-            '<section class="section" style="padding-top:16px"><span class="tape r">01 Tools</span><ul class="reads tools">%s</ul></section></div>') % (
-        glue('Three of my Grasshopper scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.'), rows)
-
+            '<section class="section" style="padding-top:16px"><span class="tape r">01 Tools</span><ul class="kit">%s</ul></section></div>') % (
+        glue('Three of my Grasshopper scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.'), cards)
 
 def muddler():
     """the muddler's bench: the stage on the left, the viewer's Muddle controls on the right"""
