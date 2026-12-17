@@ -3,7 +3,8 @@
 (function () {
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
-var P = {}; LC.PRESETS.forEach(function (p) { P[p.key] = p; });
+var TAG = 'YARDEN AMIR  @yardenamirstudio  yardenamir.com/tools';
+var CREDIT = 'Made with Yarden Amir\'s laser calibration tool, yardenamir.com/tools/laser-calibration (@yardenamirstudio)';
 var MAXC = LC.MAX_CELLS;
 var dirty = {};          // trios the visitor has typed into (frame, kerf cut): no longer follow the grid
 var drawing = null, tplLab = null, tplOwn = null, share = null;
@@ -18,7 +19,9 @@ var TIPS = {
   frameBox: 'A rectangle round the coupon on the last layer, at the strongest cut of the grid unless you change it.',
   titleBox: 'Scored along the top of the coupon. Latin letters and numbers.',
   subBox: 'A smaller second line, for the machine or the material’s batch.',
-  kTF: 'The slots run from 0.4mm under to 0.3mm over this thickness.', kcTrio: 'The cut that went through cleanly on your grid. Prefilled with a plywood starting point.',
+  matField: 'What is on the bed. The tool suggests powers and speeds for it; every number can be changed.',
+  thickField: 'The suggestion follows the thickness: thicker sheets get more power and less speed. A fit test cuts its slots around this thickness.',
+  kcTrio: 'The cut that went through cleanly on your cutting test. Prefilled with the middle of the suggested range.',
   scBox: 'One engraved row per speed, 25 at most, all at the same power: enough to mark the surface.',
   sRld: 'An RDWorks project with every layer’s speed, power, and mode set. It matches RDWorks’ own bytes; one generated project cut mirrored top to bottom, so run the orientation check on scrap first.',
   sRd: 'A job for the controller’s USB or memory. It runs from the laser head: jog to where the coupon’s top-right corner should be, then Start. Not yet run on a machine; try the orientation check first.',
@@ -28,7 +31,8 @@ var TIPS = {
   sCsv: 'A table of every layer: colour, mode, speed, min and max power, in run order.',
   tplField: 'An .rld carries its machine’s bed size and layer colours. The built-in one is from Bezalel’s modelling centre.',
   flipTick: 'If the orientation check cuts upside down on your machine, save the .rld flipped.',
-  bReset: 'Back to this test’s starting values.'
+  bReset: 'Back to the suggested values for this material, thickness, and purpose.',
+  under: 'Your tag is scored along the bottom of every coupon, on the labels layer.'
 };
 var tipBox = document.createElement('div'); tipBox.className = 'tip'; tipBox.setAttribute('role', 'tooltip'); tipBox.id = 'lcTip'; tipBox.hidden = true; document.body.appendChild(tipBox);
 var tipFor = null;
@@ -66,23 +70,42 @@ function showAxis(k, vals) {
   $(k + 'List').value = vals.map(LC.num).join(', ');
   $(k + 'From').value = LC.num(Math.min.apply(null, vals)); $(k + 'To').value = LC.num(Math.max.apply(null, vals)); $(k + 'Steps').value = vals.length;
 }
-function test() { return P[$('lTest').value]; }
+function test() {   // what the three fields ask for, with its suggested settings
+  var pu = $('lPurpose').value;
+  if (pu === 'scan' || pu === 'orient') return { kind: pu, test: pu, file: pu === 'scan' ? 'scan-offset' : 'orientation-check' };
+  var o = LC.suggest($('lMat').value, $('lThick').value, pu);
+  if (o.kind === 'kerf') o.test = 'kerf';
+  return o;
+}
 function isGrid(p) { return !p.test; }
+function material() { return LC.MATERIALS.filter(function (m) { return m.key === $('lMat').value; })[0]; }
+function fillThick() {   // the thicknesses this material comes in, and the purposes it allows
+  var m = material(), was = $('lThick').value;
+  $('lThick').innerHTML = m.thick.map(function (t) { return '<option value="' + t.v + '">' + t.label + '</option>'; }).join('');
+  $('lThick').value = m.thick.some(function (t) { return String(t.v) === was; }) ? was : m.def;
+  $('thickLab').textContent = m.family === 'paper' ? 'Weight' : 'Thickness';
+  var pu = $('lPurpose');
+  [].forEach.call(pu.options, function (o) { var P = LC.PURPOSES.filter(function (x) { return x.key === o.value; })[0]; o.disabled = !P.machine && m.can.indexOf(o.value) < 0; });
+  if (pu.selectedOptions[0].disabled) pu.value = 'cut';
+}
 
-// ------------------------------------------------------------------ presets --
+// ------------------------------------------------------------------ suggested --
 function load(p) {
   dirty = {};
+  var machine = p.test === 'scan' || p.test === 'orient';
+  $('lMat').disabled = $('lThick').disabled = machine;
+  $('lThick').disabled = machine || p.kind === 'engrave';
   $('gridBox').hidden = !isGrid(p); $('kerfBox').hidden = p.test !== 'kerf'; $('scanBox').hidden = p.test !== 'scan';
-  $('labelBox').hidden = $('titleBox').hidden = $('subBox').hidden = p.test === 'orient' || p.test === 'kerf' || p.test === 'scan';
+  $('labelBox').hidden = p.test === 'orient'; $('titleBox').hidden = $('subBox').hidden = !isGrid(p);
   $('frameBox').hidden = !isGrid(p);
+  if (p.label) setTrio('lb', p.label); else if (p.test === 'scan') setTrio('lb', [200, 12, 16]);
   if (isGrid(p)) {
     showAxis('pw', p.powers); showAxis('sp', p.speeds);
     $('lConst').checked = !!p.constant;
-    var ls = LC.LABEL_SET[p.family]; setTrio('lb', [ls[0], ls[2], ls[1]]);
     $('lTitle').value = p.title; $('lFrame').checked = true;
     setTrio('fr', p.frame || LC.frameAuto(gridSpec()));
   } else if (p.test === 'kerf') {
-    $('kT').value = 3; setTrio('kc', LC.kerfCut(3));
+    setTrio('kc', p.cut);
   } else if (p.test === 'scan') {
     $('scList').value = LC.SCAN_SPEEDS.join(', '); $('scPower').value = 20;
   }
@@ -90,19 +113,23 @@ function load(p) {
 }
 function gridSpec() {
   var p = test();
-  return { title: $('lTitle').value, sub: $('lSub').value, kind: p.kind, powers: list('pwList').map(function (v) { return Math.min(v, 100); }),
+  return { tag: TAG, title: $('lTitle').value, sub: $('lSub').value, kind: p.kind, powers: list('pwList').map(function (v) { return Math.min(v, 100); }),
            speeds: list('spList'), constant: $('lConst').checked, label: trio('lb'), frame: trio('fr'), frameOn: $('lFrame').checked };
 }
 
 // ------------------------------------------------------------------- drawing --
 function build() {
-  var p = test();
-  if (p.test === 'kerf') return LC.kerf(Math.max(0.5, val('kT') || 3), trio('kc'), [200, 12, 18]);
-  if (p.test === 'scan') return LC.scan(list('scList').slice(0, MAXC), val('scPower') || 20, [200, 12, 16]);
-  if (p.test === 'orient') return LC.orient();
-  var g = gridSpec();
-  if (!g.powers.length || !g.speeds.length) return null;
-  return LC.grid(g);
+  var p = test(), d;
+  if (p.test === 'kerf') d = LC.kerf(p.thickness.v, trio('kc'), trio('lb'), TAG);
+  else if (p.test === 'scan') d = LC.scan(list('scList').slice(0, MAXC), val('scPower') || 20, trio('lb'), TAG);
+  else if (p.test === 'orient') d = LC.orient(TAG);
+  else {
+    var g = gridSpec();
+    if (!g.powers.length || !g.speeds.length) return null;
+    d = LC.grid(g);
+  }
+  d.credit = CREDIT;
+  return d;
 }
 function bad(t) { return t.some(function (v) { return !isFinite(v); }); }
 function check() {
@@ -113,7 +140,8 @@ function check() {
     if (n > MAXC) return n + ' squares: 25 at most, one layer colour each.';
     if (bad(trio('lb')) || ($('lFrame').checked && bad(trio('fr')))) return 'Every speed and power needs a number.';
   }
-  if (p.test === 'kerf' && bad(trio('kc'))) return 'Every speed and power needs a number.';
+  if (p.test === 'kerf' && (bad(trio('kc')) || bad(trio('lb')))) return 'Every speed and power needs a number.';
+  if (p.test === 'scan' && bad(trio('lb'))) return 'Every speed and power needs a number.';
   if (p.test === 'scan' && !list('scList').length) return 'Give at least one speed.';
   return '';
 }
@@ -163,7 +191,7 @@ function update() {
   if (isGrid(p)) {
     var np = list('pwList').length, ns = list('spList').length;
     $('pwSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, ns))); $('spSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, np)));
-    if (!dirty.fr && !err) setTrio('fr', p.frame || LC.frameAuto(gridSpec()));
+    if (!dirty.fr && list('pwList').length && list('spList').length) setTrio('fr', p.frame || LC.frameAuto(gridSpec()));
     $('frameSet').hidden = !$('lFrame').checked;
   }
   msg(err);
@@ -174,10 +202,12 @@ function update() {
   ['sRld', 'sLb', 'sSvg', 'sDxf', 'sCsv'].forEach(function (id) { $(id).disabled = !drawing; });
   $('sRd').disabled = !drawing || scanning;
   tip($('sRd'), scanning ? 'Engraving is not decoded for Ruida jobs yet, so this test has no .rd. Open the .rld in RDWorks and send it from there.' : TIPS.sRd);
-  tip($('testField'), p.test === 'orient' ? 'A 70 × 34mm card with TOP F and an arrow to the right, at very low power. Run it once on scrap: if the F reads backwards or upside down, the machine mirrors the file.'
+  tip($('purposeField'), p.test === 'orient' ? 'A 70 × 34mm card with TOP F and an arrow to the right, at very low power. Run it once on scrap: if the F reads backwards or upside down, the machine mirrors the file.'
     : p.test === 'kerf' ? 'A comb of eight slots from 0.4mm under to 0.3mm over the sheet thickness, a test strip, and a 20mm square. The tightest slot the strip fits is your offset.'
     : p.test === 'scan' ? 'Rows of bars engraved in both directions, one speed each. Doubled or jagged vertical edges show the scan offset to enter in the controller for that speed.'
-    : 'A grid of squares, each cut at its own power and speed. Starting points for a 150W CO2 tube: change the ranges for your machine.');
+    : p.kind === 'score' ? 'A grid of short lines, each scored at its own power and speed. The right one folds crisply without cutting through.'
+    : p.kind === 'engrave' ? 'A grid of filled squares, each etched at its own power and speed, 0.1mm between lines.'
+    : 'A grid of squares, each cut at its own power and speed. The fastest square that drops out cleanly is your setting.');
   if (drawing) {
     var b = drawing.bounds();
     $('under').textContent = 'Layer order: ' + drawing.runOrder().map(function (ci) { return drawing.layers[ci]; }).filter(function (L, i, a) { return i === 0 || i === a.length - 1 || a.length < 5; })
@@ -188,11 +218,7 @@ function update() {
 function msg(t, warn) { var m = $('msg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('warn', !!warn); }
 
 // --------------------------------------------------------------------- saving --
-function slug() {
-  var p = test();
-  if (p.test === 'kerf') return 'laser-kerf-' + LC.num(val('kT')) + 'mm';
-  return 'laser-' + p.key;
-}
+function slug() { return 'laser-' + test().file; }
 function save(data, ext, type) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' }));
@@ -217,7 +243,7 @@ function template() {
 function notes() {
   var d = drawing;
   return 'Run order = layer order: labels first (a light score), the test, the frame last. ' +
-         'Settings are starting points for a 150W CO2 tube; scale them for your machine. Made with yardenamir.com/tools/laser-calibration/' + (d ? '' : '');
+         'Settings are starting points for a 150W CO2 tube; scale them for your machine. ' + CREDIT + '.' + (d ? '' : '');
 }
 function readFile(input) {
   return new Promise(function (ok, no) { var f = input.files[0]; if (!f) return no(new Error('')); var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsArrayBuffer(f); });
@@ -243,7 +269,9 @@ $('sDxf').addEventListener('click', function () { save(LC.dxf(drawing), '.dxf', 
 $('sCsv').addEventListener('click', function () { save(LC.csv(drawing), '-settings.csv', 'text/csv'); });
 
 // -------------------------------------------------------------------- wiring --
-$('lTest').addEventListener('change', function () { load(test()); });
+$('lMat').addEventListener('change', function () { fillThick(); load(test()); });
+$('lThick').addEventListener('change', function () { load(test()); });
+$('lPurpose').addEventListener('change', function () { load(test()); });
 $('bReset').addEventListener('click', function () { load(test()); });
 ['pw', 'sp'].forEach(function (k) {
   var other = k === 'pw' ? 'sp' : 'pw';
@@ -263,7 +291,6 @@ $('bReset').addEventListener('click', function () { load(test()); });
 });
 ['fr', 'kc'].forEach(function (k) { ['Speed', 'Min', 'Max'].forEach(function (s) { $(k + s).addEventListener('input', function () { dirty[k] = true; update(); }); }); });
 ['lbSpeed', 'lbMin', 'lbMax', 'lTitle', 'lSub', 'scList', 'scPower', 'lConst', 'lFrame'].forEach(function (id) { $(id).addEventListener('input', update); });
-$('kT').addEventListener('input', function () { if (!dirty.kc && isFinite(val('kT'))) setTrio('kc', LC.kerfCut(val('kT'))); update(); });
 $('lTpl').addEventListener('change', function () { $('ownTpl').hidden = $('lTpl').value !== 'own'; });
 $('fEmpty').addEventListener('change', loadOwn); $('fRect').addEventListener('change', loadOwn);
 
@@ -289,14 +316,16 @@ function picture(w, h) {   // the coupon on white, each layer in its colour, at 
 }
 function shareTitle() {
   var p = test();
-  if (!isGrid(p)) return p.name;
-  return ({ cut: 'Cut', score: 'Score', engrave: 'Engrave' })[p.kind] + ': ' + p.name.charAt(0).toLowerCase() + p.name.slice(1);
+  if (p.test === 'scan') return 'Scan offset';
+  if (p.test === 'orient') return 'Orientation check';
+  var what = ({ cut: 'Cut', score: 'Score', engrave: 'Etch', kerf: 'Fit' })[p.kind];
+  return what + ': ' + p.material.name.charAt(0).toLowerCase() + p.material.name.slice(1) + (p.kind === 'engrave' ? '' : ', ' + p.thickness.label);
 }
 function range(v, u) { var a = Math.min.apply(null, v), b = Math.max.apply(null, v); return (a === b ? LC.num(a) : LC.num(a) + '–' + LC.num(b)) + u + ', ' + v.length + ' step' + (v.length > 1 ? 's' : ''); }
 function shareDetails() {
   var p = test(), d = drawing, b = d.bounds(), o = [];
   if (isGrid(p)) { o.push('Power ' + range(list('pwList'), '%')); o.push('Speed ' + range(list('spList'), 'mm/s')); }
-  else if (p.test === 'kerf') o.push('Sheet ' + LC.num(val('kT')) + 'mm, slots −0.4 to +0.3mm');
+  else if (p.test === 'kerf') o.push('Sheet ' + p.thickness.label + ', slots −0.4 to +0.3mm');
   else if (p.test === 'scan') o.push('Speed ' + range(list('scList').slice(0, MAXC), 'mm/s') + ', power ' + LC.num(val('scPower')) + '%');
   o.push(d.runOrder().length + ' layers, ' + Math.round(b[2] - b[0]) + ' × ' + Math.round(b[3] - b[1]) + 'mm');
   return o;
@@ -305,6 +334,10 @@ share = window.YAShare ? YAShare.attach({ tool: 'Laser calibration', url: 'yarde
   ready: function () { return !!drawing; }, picture: picture, title: shareTitle, details: shareDetails, file: slug }) : null;
 
 Object.keys(TIPS).forEach(function (id) { tip($(id), TIPS[id]); });
-$('lTest').value = 'cut-wood-thin';
+$('lMat').innerHTML = LC.MATERIALS.map(function (m) { return '<option value="' + m.key + '">' + m.name + '</option>'; }).join('');
+$('lPurpose').innerHTML = LC.PURPOSES.filter(function (x) { return !x.machine; }).map(function (x) { return '<option value="' + x.key + '">' + x.name + '</option>'; }).join('') +
+  '<optgroup label="The machine itself">' + LC.PURPOSES.filter(function (x) { return x.machine; }).map(function (x) { return '<option value="' + x.key + '">' + x.name + '</option>'; }).join('') + '</optgroup>';
+$('lMat').value = 'plywood'; $('lPurpose').value = 'cut';
+fillThick();
 load(test());
 })();

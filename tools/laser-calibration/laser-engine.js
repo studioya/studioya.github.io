@@ -92,6 +92,75 @@ var PRESETS = [
   { key: 'orient', group: 'Fit and machine', name: 'Orientation check', test: 'orient' }
 ];
 var FILL_INTERVAL = 0.1;
+
+// ------------------------------------------------- material, thickness, purpose --
+// What a visitor picks. The suggested ranges are ruida_tools' starting points for a 150W CO2 tube (not measured):
+// at 4mm and 8mm (wood, acrylic) they are the repo's two grids; other thicknesses are read between them, speed on a
+// log scale. Cardboard's one grid is taken as 2.5mm and its speeds lean with thickness. Paper's middle weight is the
+// repo's paper set; the lighter and heavier weights are its neighbours.
+var MM = function (a) { return a.map(function (v) { return { v: v, label: num(v) + 'mm', file: num(v) + 'mm' }; }); };
+var MATERIALS = [
+  { key: 'paper', name: 'Paper and card', word: 'paper', family: 'paper', can: ['cut', 'score', 'engrave'], def: 'mid',
+    thick: [{ v: 'light', label: 'Up to 120gsm', file: '120gsm' }, { v: 'mid', label: '120–250gsm', file: '120-250gsm' }, { v: 'heavy', label: '250–400gsm', file: '250-400gsm' }] },
+  { key: 'cardboard', name: 'Cardboard and greyboard', word: 'cardboard', family: 'cardboard', can: ['cut', 'engrave', 'fit'], thick: MM([1, 1.5, 2, 3, 4]), def: 2 },
+  { key: 'textile', name: 'Textile', word: 'textile', family: 'thin', can: ['cut', 'engrave'], thick: MM([0.5, 1]), def: 0.5 },
+  { key: 'veneer', name: 'Veneer', word: 'veneer', family: 'thin', can: ['cut', 'engrave'], thick: MM([0.6, 1]), def: 0.6 },
+  { key: 'plywood', name: 'Plywood', word: 'plywood', family: 'wood', can: ['cut', 'engrave', 'fit'], thick: MM([3, 4, 5, 6, 8, 10]), def: 4 },
+  { key: 'mdf', name: 'MDF', word: 'MDF', family: 'wood', can: ['cut', 'engrave', 'fit'], thick: MM([3, 4, 5, 6]), def: 3 },
+  { key: 'wood', name: 'Solid wood', word: 'solid wood', family: 'wood', can: ['cut', 'engrave', 'fit'], thick: MM([3, 4, 5, 6, 8, 10]), def: 4 },
+  { key: 'acrylic', name: 'Cast acrylic', word: 'cast acrylic', family: 'acrylic', can: ['cut', 'engrave', 'fit'], thick: MM([3, 4, 5, 6, 8]), def: 3 }
+];
+var PURPOSES = [
+  { key: 'cut', name: 'Cutting' }, { key: 'engrave', name: 'Etching' }, { key: 'score', name: 'Scoring folds' },
+  { key: 'fit', name: 'Fitting pieces' }, { key: 'scan', name: 'Scan offset', machine: true }, { key: 'orient', name: 'Orientation check', machine: true }
+];
+var CUT = {
+  wood:    { a: [4, [45, 55, 65, 75, 85], [12, 18, 25, 32, 40]], b: [8, [58, 66, 74, 82, 90], [4, 6, 9, 12, 16]] },
+  acrylic: { a: [4, [45, 55, 65, 75, 85], [8, 12, 16, 22, 30]],  b: [8, [58, 66, 74, 82, 90], [3, 5, 7, 9, 12]] }
+};
+function tidy(v) { return v >= 10 ? Math.round(v) : Math.round(v * 2) / 2; }
+function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
+// {kind, title, file, powers, speeds, constant, label: [speed, min, max], frame | null} for a grid; kerf adds cut: [speed, min, max]
+function suggest(matKey, t, purpose) {
+  var m = MATERIALS.filter(function (x) { return x.key === matKey; })[0] || MATERIALS[0];
+  var th = m.thick.filter(function (x) { return String(x.v) === String(t); })[0] || m.thick[0];
+  var ls = LABEL_SET[m.family], o = { material: m, thickness: th, label: [ls[0], ls[2], ls[1]], frame: null, constant: false };
+  if (m.family === 'paper') { o.constant = true; o.frame = [150, 18, 18]; }
+  var word = m.word, asc = function (x) { return x.replace(/–/g, '-'); };
+  if (purpose === 'engrave') {
+    o.kind = 'engrave'; o.title = 'ENGRAVE  ' + word; o.file = 'engrave-' + m.key; o.constant = false;
+    if (m.family === 'paper') { o.powers = [10, 11, 12, 14, 16]; o.speeds = [200, 300, 400, 500, 600]; }
+    else if (m.family === 'thin') { o.powers = [10, 12, 15, 18, 22]; o.speeds = [200, 300, 400, 500, 600]; }
+    else { o.powers = [12, 18, 25, 35, 50]; o.speeds = [150, 250, 350, 450, 550]; }
+    return o;
+  }
+  if (purpose === 'score') {
+    o.kind = 'score'; o.title = 'SCORE  ' + word + '  ' + asc(th.label); o.file = 'score-' + m.key + '-' + th.file;
+    o.powers = [10, 11, 12, 13, 14]; o.speeds = th.v === 'heavy' ? [200, 300, 400, 500, 600] : [300, 400, 500, 600, 700];
+    return o;
+  }
+  // cutting, and the cut a fit test is made with
+  if (m.family === 'paper') {
+    if (th.v === 'light') { o.powers = [10, 11, 12, 14, 16]; o.speeds = [200, 300, 400, 500, 600]; }
+    else if (th.v === 'heavy') { o.powers = [12, 15, 18, 22, 26]; o.speeds = [100, 200, 300, 400, 500]; }
+    else { o.powers = [10, 12, 14, 17, 20]; o.speeds = [100, 200, 300, 400, 500]; }
+  } else if (m.family === 'thin') { o.powers = [12, 15, 18, 22, 26]; o.speeds = [100, 200, 300, 400, 500]; }
+  else if (m.family === 'cardboard') {
+    var f = Math.pow(2.5 / th.v, 0.6);
+    o.powers = [15, 20, 26, 33, 40]; o.speeds = uniq([30, 50, 80, 120, 180].map(function (v) { return tidy(v * f); }));
+  } else {
+    var c = CUT[m.family], u = (th.v - c.a[0]) / (c.b[0] - c.a[0]), us = Math.max(-0.5, Math.min(1.5, u)), up = Math.max(-0.5, Math.min(1, u));
+    o.speeds = uniq(c.a[2].map(function (v, i) { return tidy(v * Math.pow(c.b[2][i] / v, us)); }));
+    o.powers = uniq(c.a[1].map(function (v, i) { return Math.max(10, Math.min(90, Math.round(v + (c.b[1][i] - v) * up))); }));
+  }
+  if (purpose === 'fit') {
+    var mid = function (a) { return a[Math.floor(a.length / 2)]; }, pw = mid(o.powers);
+    o.kind = 'kerf'; o.file = 'fit-' + m.key + '-' + th.file; o.cut = [mid(o.speeds), Math.max(10, pw - 10), pw]; o.title = 'KERF + FIT';
+    return o;
+  }
+  o.kind = 'cut'; o.title = 'CUT  ' + word + '  ' + asc(th.label); o.file = 'cut-' + m.key + '-' + th.file;
+  return o;
+}
 var KERF_CUT = { 3: [25, 55, 65], 4: [25, 55, 65], 5: [18, 65, 75], 6: [9, 64, 74], 8: [6, 66, 74], 10: [4, 74, 82] };   // plywood: speed, min, max
 var SLOT_DELTAS = [-0.4, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3];
 var SCAN_SPEEDS = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700];
@@ -136,6 +205,7 @@ function grid(o) {
       d.cells.push({ ci: ci, x: x, y: y0, w: cell, h: cell, p: p, s: s });
     });
   });
+  if (o.tag) d.text(LABEL, o.tag, 4, H - 3, tagH(o.tag, W - 8, 2.2));
   var lab = o.label;
   d.layer(LABEL, { name: 'labels', mode: 'cut', speed: lab[0], min: lab[1], max: lab[2], order: 1, purpose: 'labels, a light score; runs first' });
   if (o.frameOn !== false) {
@@ -146,10 +216,13 @@ function grid(o) {
   return d;
 }
 
-// kerf + fit comb for sheet thickness t (make_calibration.make_kerf)
-function kerf(t, cut, lab) {
+// the credit line fits the width it is given: its cap height steps down from h until it does
+function tagH(s, width, h) { var w = textWidth(s, h); return w > width ? h * width / w : h; }
+
+// kerf + fit comb for sheet thickness t (make_calibration.make_kerf); with a tag the body is 5mm deeper to hold it
+function kerf(t, cut, lab, tag) {
   var d = new Drawing('kerf', 'KERF + FIT  t=' + num(t) + 'mm');
-  var INNER = 2, OUTER = 1, depth = Math.max(10.0, 2 * t), gap = 8.0, body_h = 42.0, x = gap, pts = [[0, 0]], slot_x = [];
+  var INNER = 2, OUTER = 1, depth = Math.max(10.0, 2 * t), gap = 8.0, body_h = tag ? 47.0 : 42.0, x = gap, pts = [[0, 0]], slot_x = [];
   var KS = 20.0;
   SLOT_DELTAS.forEach(function (dl) {
     var w = t + dl;
@@ -164,12 +237,13 @@ function kerf(t, cut, lab) {
     d.text(LABEL, s === '+0.0' ? '0' : s, sx, depth + 6.5, 2.5, 'center');
   });
   d.text(LABEL, 'KERF + FIT   t=' + num(t) + 'mm   slot = t + label', 4, depth + 14, 3.0);
-  var sx0 = L - KS - 6, sy0 = depth + body_h - KS - 4;
+  var sx0 = L - KS - 6, sy0 = depth + 42.0 - KS - 4;
   d.rect(INNER, sx0, sy0, KS, KS);
   d.text(LABEL, '20', sx0 + KS / 2, sy0 + KS / 2 + 1.5, 3.0, 'center');
   d.text(LABEL, 'kerf = (hole - square) / 2', 4, depth + 22, 2.5);
   d.text(LABEL, 'slide strip into slots; tightest', 4, depth + 28, 2.5);
   d.text(LABEL, 'slot that fits = your offset', 4, depth + 33, 2.5);
+  if (tag) d.text(LABEL, tag, 4, depth + 44.5, tagH(tag, L - 8, 2.2));
   var sy = depth + body_h + 6, sh = Math.max(12.0, 2 * t);
   d.rect(OUTER, 0, sy, 70, sh);
   d.text(LABEL, 'TEST STRIP t=' + num(t), 4, sy + sh / 2 + 1.5, 3.0);
@@ -180,7 +254,7 @@ function kerf(t, cut, lab) {
 }
 
 // scan offset rows (make_calibration.make_scan)
-function scan(speeds, power, lab) {
+function scan(speeds, power, lab, tag) {
   var d = new Drawing('scan', 'SCAN OFFSET  bidirectional engrave');
   d.text(LABEL, 'SCAN OFFSET  bidirectional fill', 4, 9, 4.0);
   d.text(LABEL, 'look for doubled / jagged vertical edges', 4, 16, 2.5);
@@ -197,13 +271,15 @@ function scan(speeds, power, lab) {
     d.cells.push({ ci: ci, x: 22, y: y, w: cx + 4.5 - 22, h: 9, p: power, s: s });
   });
   d.text(LABEL, 'mm/s', 18, top - 3, 2.5, 'right');
+  if (tag) d.text(LABEL, tag, 4, top + speeds.length * rowh + 2, tagH(tag, 86, 2.2));
   d.layer(LABEL, { name: 'labels', mode: 'cut', speed: lab[0], min: lab[1], max: lab[2], order: 1, purpose: 'labels, a light score; runs first' });
   return d;
 }
 
 // a small asymmetric job that shows at once if a machine cuts mirrored (make_rld.orientation_check)
-function orient() {
+function orient(tag) {
   var d = new Drawing('orient', 'orientation');
+  if (tag) d.text(0, tag, 4, 32.2, tagH(tag, 62, 1.6));
   d.text(0, 'TOP  F', 4, 14, 8.0);
   d.poly(0, [[4, 24], [40, 24]], false);
   d.poly(0, [[34, 20], [40, 24], [34, 28]], false);
@@ -233,6 +309,7 @@ function svg(d) {
   var b = d.bounds(), m = 2, W = b[2] - b[0] + 2 * m, H = b[3] - b[1] + 2 * m;
   var out = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + f3(W) + 'mm" height="' + f3(H) + 'mm" viewBox="' + f3(b[0] - m) + ' ' + f3(b[1] - m) + ' ' + f3(W) + ' ' + f3(H) + '">',
              '<title>' + esc(d.title) + '</title>'];
+  if (d.credit) out.push('<desc>' + esc(d.credit) + '</desc>');
   Object.keys(d.layers).map(Number).sort(function (a, b) { return a - b; }).forEach(function (ci) {
     var L = d.layers[ci], col = '#' + LB[ci], fill = L.mode === 'scan' ? col : 'none';
     var set = L.name + ': ' + num(L.speed) + 'mm/s, ' + num(L.min) + '-' + num(L.max) + '%' + (L.mode === 'scan' ? ', engrave ' + L.interval + 'mm' : '');
@@ -252,6 +329,7 @@ function svg(d) {
 function dxf(d) {
   var o = [], p = function (code, v) { o.push(String(code), String(v)); };
   var lname = function (ci) { return ('C' + (ci < 10 ? '0' : '') + ci + '_' + d.layers[ci].name).replace(/[^A-Za-z0-9_\-]/g, '_').slice(0, 60); };
+  if (d.credit) p(999, d.credit);
   p(0, 'SECTION'); p(2, 'HEADER'); p(9, '$ACADVER'); p(1, 'AC1009'); p(9, '$INSUNITS'); p(70, 4); p(9, '$MEASUREMENT'); p(70, 1); p(0, 'ENDSEC');
   p(0, 'SECTION'); p(2, 'TABLES'); p(0, 'TABLE'); p(2, 'LAYER'); p(70, Object.keys(d.layers).length);
   d.runOrder().forEach(function (ci) { p(0, 'LAYER'); p(2, lname(ci)); p(70, 0); p(62, ACI[ci]); p(6, 'CONTINUOUS'); });
@@ -481,11 +559,12 @@ function csv(d) {
     rows.push([k + 1, 'C' + (ci < 10 ? '0' : '') + ci, '#' + LB[ci], L.mode === 'scan' ? 'engrave (scan)' : 'cut', num(L.speed), num(L.min), num(L.max),
                L.mode === 'scan' ? L.interval : '', L.mode === 'scan' ? (L.bidir ? 'yes' : 'no') : '', L.purpose]);
   });
+  if (d.credit) rows.push([d.credit]);
   return rows.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n') + '\r\n';
 }
 
 var LC = { LB: LB, ACI: ACI, TEST_COLORS: TEST_COLORS, MAX_CELLS: MAX_CELLS, LABEL_SET: LABEL_SET, PRESETS: PRESETS, KERF_CUT: KERF_CUT, SCAN_SPEEDS: SCAN_SPEEDS,
-  FILL_INTERVAL: FILL_INTERVAL, NEUTRAL: NEUTRAL, textLines: textLines, textWidth: textWidth, Drawing: Drawing, grid: grid, kerf: kerf, kerfCut: kerfCut, scan: scan,
+  FILL_INTERVAL: FILL_INTERVAL, NEUTRAL: NEUTRAL, MATERIALS: MATERIALS, PURPOSES: PURPOSES, suggest: suggest, textLines: textLines, textWidth: textWidth, Drawing: Drawing, grid: grid, kerf: kerf, kerfCut: kerfCut, scan: scan,
   orient: orient, frameAuto: frameAuto, merged: merged, svg: svg, dxf: dxf, lbrn: lbrn, Template: Template, buildRld: buildRld, rld: rld, buildRd: buildRd, rd: rd,
   scramble: scramble, unscramble: unscramble, csv: csv, num: num };
 if (typeof module !== 'undefined' && module.exports) module.exports = LC; else root.LC = LC;

@@ -139,15 +139,15 @@ def laser():
         k, lab, n(k + 'From', 'From, ' + unit, '', 0.1, 1000, 'any'), n(k + 'To', 'To, ' + unit, '', 0.1, 1000, 'any'), n(k + 'Steps', 'Steps', 5, 2, 12, 1), k, unit, unit)
     trio = lambda k, lab: '<p class="lab">%s</p><div class="grid3">%s%s%s</div>' % (lab, n(k + 'Speed', 'Speed, mm/s', '', 0.1, 1000, 'any'),
                                                                                   n(k + 'Min', 'Min, %', '', 0, 100, 'any'), n(k + 'Max', 'Max, %', '', 0, 100, 'any'))
-    groups = []
-    for t in ['Cut', 'Score and fold', 'Engrave', 'Fit and machine']:
-        groups.append('<optgroup label="%s">%s</optgroup>' % (t, ''.join('<option value="%s">%s</option>' % (k, html.escape(nm)) for k, g, nm in LASER_TESTS if g == t)))
     panel = ('<div class="col"><span class="tape r">Test</span>'
-             + '<div class="field" id="testField"><label class="lab" for="lTest">Material and test</label><select id="lTest">%s</select></div>' % ''.join(groups)
+             + '<div class="field" id="matField"><label class="lab" for="lMat">Material</label><select id="lMat"></select></div>'
+             + '<div class="grid2 pick"><div class="field" id="thickField"><label class="lab" for="lThick" id="thickLab">Thickness</label><select id="lThick"></select></div>'
+               '<div class="field" id="purposeField"><label class="lab" for="lPurpose">The test is for</label><select id="lPurpose"></select></div></div>'
+             + '<div class="rule"></div><p class="lab sug">Suggested, yours to change</p>'
              + '<div id="gridBox">' + axis('pw', 'Power, one row each', '%') + axis('sp', 'Speed, one column each', 'mm/s')
              + '<label class="tick" id="constTick"><input type="checkbox" id="lConst"> <span>Min power = max power</span></label>'
              + '</div>'
-             + '<div id="kerfBox" hidden>' + n('kT', 'Sheet thickness, mm', 3, 1, 20, 'any') + '<div id="kcTrio">' + trio('kc', 'Cut setting, from your grid') + '</div></div>'
+             + '<div id="kerfBox" hidden><div id="kcTrio">' + trio('kc', 'The cut, from your cutting test') + '</div></div>'
              + '<div id="scanBox" hidden><div class="field"><label class="lab" for="scList">Speeds, mm/s, one row each</label><input type="text" id="scList" inputmode="decimal" spellcheck="false"></div>'
              + n('scPower', 'Power, %', 20, 1, 100, 'any') + '</div>'
              + '</div><div class="col"><span class="tape">Details</span>'
@@ -156,7 +156,7 @@ def laser():
              + '<div id="frameSet">' + trio('fr', '') + '</div></div>'
              + '<div class="field" id="titleBox"><label class="lab" for="lTitle">Title on the coupon</label><input type="text" id="lTitle" maxlength="60" spellcheck="false"></div>'
              + '<div class="field" id="subBox"><label class="lab" for="lSub">Second line</label><input type="text" id="lSub" maxlength="60" spellcheck="false" value="RUIDA 150W  BEZALEL"></div>'
-             + '<button class="btn small" type="button" id="bReset">Reset this test</button>'
+             + '<button class="btn small" type="button" id="bReset">Back to suggested</button>'
              + '</div><div class="col save"><div class="rule"></div><span class="tape r" data-tip="The files are made in your browser. Nothing is uploaded.">Save</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<div class="saves"><button class="btn primary" type="button" id="sRld">RDWorks .rld</button><button class="btn primary" type="button" id="sRd">Ruida .rd</button>'
@@ -176,17 +176,9 @@ def laser():
              '<div class="under" id="under"></div>')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Laser calibration</h1><p>%s</p></section>'
             '<section class="bench laser"><div>%s</div><div class="panel">%s</div></section></div>') % (
-        glue('Test coupons for a CO2 laser: a grid of powers and speeds for one material, a kerf and fit comb, and a scan offset test. Each square is its own layer with its setting already in the file, for RDWorks, a Ruida controller, LightBurn, or anything that reads SVG or DXF.'),
+        glue('Test coupons for a CO2 laser. Choose the material, its thickness, and what the test is for: cutting, etching, or fitting two pieces together. The tool suggests the powers and speeds, and each square is its own layer with its setting already in the file, for RDWorks, a Ruida controller, LightBurn, or anything that reads SVG or DXF.'),
         stage, panel)
 
-
-LASER_TESTS = [('cut-thin', 'Cut', 'Paper, textile, veneer, up to 1mm'), ('cut-paper', 'Cut', 'Paper and card, 120–250gsm'),
-               ('cut-cardboard', 'Cut', 'Cardboard, greyboard, 1–4mm'), ('cut-wood-thin', 'Cut', 'Plywood, MDF, solid wood, 3–5mm'),
-               ('cut-wood-thick', 'Cut', 'Plywood 6–8mm, solid wood 6–10mm'), ('cut-acrylic-thin', 'Cut', 'Cast acrylic, 3–5mm'),
-               ('cut-acrylic-thick', 'Cut', 'Cast acrylic, 6–8mm'), ('score-paper', 'Score and fold', 'Paper and card, 120–250gsm'),
-               ('engrave-wood', 'Engrave', 'Wood, plywood, acrylic, cardboard'), ('engrave-thin', 'Engrave', 'Paper, textile, veneer'),
-               ('engrave-paper', 'Engrave', 'Paper and card, 120–250gsm'), ('kerf', 'Fit and machine', 'Kerf and fit comb'),
-               ('scan', 'Fit and machine', 'Scan offset (bidirectional engraving)'), ('orient', 'Fit and machine', 'Orientation check')]
 
 
 def shell(title, desc, body, head='', script=''):
@@ -235,6 +227,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'laser-calibration'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
         shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
-              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=1">\n<link rel="stylesheet" href="laser.css?v=1">',
-              '<script src="laser-engine.js?v=1"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="laser.js?v=1"></script>\n'))
+              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=1">\n<link rel="stylesheet" href="laser.css?v=2">',
+              '<script src="laser-engine.js?v=2"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="laser.js?v=2"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
