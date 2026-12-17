@@ -44,3 +44,6 @@
 .panel .grid2.sliders { column-gap: 20px; }
 .panel .grid2.sliders .field { margin-bottom: 14px; }
 .panel .grid2.sliders > * { min-width: 0; }
+/* the warning sits over the weave, at the top of the frame under the readout, so nothing on the page moves */
+.stage .msg { position: absolute; left: 0; top: 34px; z-index: 1; max-width: min(100%, 460px); margin: 0; border: 0; padding: 8px 12px 9px; font: 500 12px/1.5 var(--mono); pointer-events: none; }
+.stage .msg[hidden] { display: none; }

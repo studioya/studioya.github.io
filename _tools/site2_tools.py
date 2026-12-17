@@ -143,7 +143,7 @@ def weaver():
                '<option value="light">Regular</option></select></div></div>'
              + '<div class="field" id="w_fontNameField" hidden><label class="lab" for="w_fontName">Font name, as installed</label><input type="text" id="w_fontName" class="small" spellcheck="false" autocomplete="off" placeholder="Arial"></div>'
              + '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
-             + '<div class="grid2 sliders">' + f('Height', ('w_size', 10, 120, 1, 44)) + f('Spacing', ('w_track', -2, 20, 0.5, 0)) + '</div>'
+             + '<div class="grid2 sliders">' + f('Height', ('w_size', 10, 120, 1, 44)) + f('Spacing', ('w_track', -8, 20, 0.5, 0)) + '</div>'
              + f('Turned', ('w_angle', 0, 90, 1, 45))
              + '<label class="tick"><input type="checkbox" id="w_float" checked> <span>Letters float, not the ground</span></label></div>'
              + '<div class="col c-weave"><div class="rule"></div><span class="tape">Weave</span>'
@@ -159,13 +159,13 @@ def weaver():
              + '<div class="field" id="w_seedField" hidden><label class="lab" for="w_seed">Seed</label><div class="row"><input type="number" id="w_seed" min="1" max="99999" step="1" value="2">'
                '<button class="btn small" type="button" id="w_seedNew">New</button></div></div></div>'
              + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
-             + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
              + '<div class="saves"><button class="btn primary" type="button" id="bSave" disabled>Save STL</button>'
                '<button class="btn" type="button" id="bDraft" disabled>Save weaving draft</button><button class="btn" type="button" id="bReset">Reset</button></div>'
              + '<p class="private">%s</p></div>' % glue('The weave is made in your browser. Nothing is uploaded.'))
     stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The weave in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">WEAVING</span></p>'
+             '<p class="msg warn" id="msg" role="status" hidden></p>'
              '<button class="hold" type="button" id="bPlain" title="Hold down to see the weave without the message" aria-label="Hold down to see the weave without the message">'
              '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
              '<path d="M3 8h6M12 8h11M3 13h11M17 13h6M3 18h6M12 18h11"/><path d="M10.5 3v3.5M10.5 9.5v7M10.5 19.5V23M15.5 3v7.5M15.5 15.5V23"/></svg></button>'
@@ -192,7 +192,7 @@ def dovetailer():
                '<option value="light">Regular</option></select></div></div>'
              + '<div class="field" id="d_fontNameField" hidden><label class="lab" for="d_fontName">Font name, as installed</label><input type="text" id="d_fontName" class="small" spellcheck="false" autocomplete="off" placeholder="Arial"></div>'
              + '<label class="field"><span>Words to cut in</span><input type="text" id="d_text" maxlength="40" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
-             + '<div class="grid2 sliders">' + f('Size', ('d_size', 2, 20, 0.1, 6.5)) + f('Spacing', ('d_track', -2, 8, 0.1, 1.4)) + '</div>'
+             + '<div class="grid2 sliders">' + f('Size', ('d_size', 2, 20, 0.1, 6.5)) + f('Spacing', ('d_track', -8, 20, 0.1, 1.4)) + '</div>'
              + f('Stretched up', ('d_stretch', 0.5, 2.5, 0.05, 1.1), '')
              + f('Raised into the upright', ('d_lift', -3, 6, 0.1, 0.8), '<p class="hint">%s</p>' % glue('The letters hang from the upright: their tops must reach above the base.'))
              + '</div>'
@@ -207,7 +207,6 @@ def dovetailer():
              + f('Clearance', ('d_clear', 0, 0.5, 0.05, 0.1), '<p class="hint">%s</p>' % glue('The holes in the base are this much larger all round, so a print slides together. The file had none.'))
              + '</div>'
              + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
-             + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
              + '<div class="saves"><button class="btn primary" type="button" id="bSave" disabled>Save both halves</button>'
                '<button class="btn" type="button" id="bBase" disabled>Base only</button><button class="btn" type="button" id="bUp" disabled>Upright only</button>'
@@ -216,6 +215,7 @@ def dovetailer():
              + '<p class="private">%s</p></div>' % glue('The joint is cut in your browser. Nothing is uploaded.'))
     stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The joint in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">CUTTING</span></p>'
+             '<p class="msg warn" id="msg" role="status" hidden></p>'
              '<button class="hold" type="button" id="bApart" title="Hold down to slide the upright out of the base" aria-label="Hold down to slide the upright out of the base">'
              '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
              '<path d="M3 21h11v-5"/><path d="M14 16V4"/><path d="M18 4v17"/><path d="M20 12.5h4.5M22.5 10.5l2 2-2 2"/></svg></button>'
@@ -278,11 +278,11 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=10">',
-              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=12"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=11">',
+              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=14"></script>\n'))
     os.makedirs(os.path.join(REPO, 'tools', 'dovetail-encoder'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
-              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=2">',
-              '<script type="module" src="dove.js?v=2"></script>\n'))
+              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=3">',
+              '<script type="module" src="dove.js?v=3"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

@@ -101,7 +101,7 @@ function later(now) { clearTimeout(timer); timer = setTimeout(make, now ? 0 : 30
 function report() {
   const m = S.m;
   if (!queued && !busy) $('readout').classList.remove('busy');
-  if (!m) { const msg = $('msg'); msg.hidden = !S.warn; msg.className = 'msg warn'; msg.textContent = S.warn; return; }
+  if (!m) { const msg = $('msg'); msg.hidden = !S.warn; msg.textContent = S.warn; return; }
   const o = m.o, sz = (b) => [0, 1, 2].map((i) => Math.round((b[1][i] - b[0][i]) * 10) / 10).join(' × ');
   $('readText').textContent = (o.text ? '“\u2068' + o.text.toUpperCase() + '\u2069”' : 'NO MESSAGE') + ' · ' + o.angle + '°';
   const rows = [['Base', sz(m.box.base) + 'mm'], ['Upright', sz(m.box.up) + 'mm'],
@@ -116,7 +116,7 @@ function report() {
   if (m.ext && m.ext.t0 > o.T1) w.push('The letters sit above the base, so they join nothing: lower them.');
   if (m.baseParts > 1) w.push('The base comes apart in ' + m.baseParts + ' pieces.');
   S.warn = w.join(' ');
-  const msg = $('msg'); msg.hidden = !S.warn; msg.className = 'msg warn'; msg.textContent = S.warn;
+  const msg = $('msg'); msg.hidden = !S.warn; msg.textContent = S.warn;
   for (const b of ['bSave', 'bBase', 'bUp']) $(b).disabled = !!saving;
 }
 
@@ -283,12 +283,22 @@ for (const k of KEYS) {
 // the fonts on this computer, in the menu from the start. Where the browser can list them (Chrome and Edge) and the
 // visitor has said yes before, all of them; otherwise the common ones that are installed, found by measuring, with a
 // link to list the rest (the browser asks once).
-const COMMON = ['Arial', 'Arial Black', 'Bahnschrift', 'Calibri', 'Cambria', 'Candara', 'Century Gothic', 'Comic Sans MS', 'Consolas', 'Constantia',
-  'Corbel', 'Courier New', 'David', 'Ebrima', 'FrankRuehl', 'Franklin Gothic Medium', 'Futura', 'Gadugi', 'Garamond', 'Georgia', 'Gill Sans', 'Gisha',
-  'Helvetica', 'Helvetica Neue', 'Impact', 'Lucida Console', 'Lucida Grande', 'Miriam', 'Narkisim', 'Palatino', 'Palatino Linotype', 'Rockwell',
-  'Segoe UI', 'Segoe UI Black', 'Sitka Text', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Avenir', 'Avenir Next', 'Baskerville',
-  'Didot', 'Optima', 'Menlo', 'Monaco', 'American Typewriter', 'Arial Hebrew', 'Raanana', 'Corsiva Hebrew', 'New Peninim MT', 'DejaVu Sans',
-  'DejaVu Serif', 'Liberation Sans', 'Liberation Serif', 'Noto Sans', 'Noto Serif', 'Ubuntu', 'Cantarell', 'Inter', 'Roboto', 'Open Sans'];
+const COMMON = ['Arial', 'Arial Black', 'Arial Narrow', 'Arial Rounded MT Bold', 'Bahnschrift', 'Bookman Old Style', 'Calibri', 'Cambria', 'Candara',
+  'Century Gothic', 'Comic Sans MS', 'Consolas', 'Constantia', 'Corbel', 'Courier New', 'Franklin Gothic Medium', 'Gabriola', 'Garamond', 'Georgia',
+  'Gill Sans MT', 'Impact', 'Ink Free', 'Lucida Console', 'Lucida Sans Unicode', 'Palatino Linotype', 'Segoe Print', 'Segoe Script', 'Segoe UI',
+  'Segoe UI Black', 'Sitka Text', 'Sylfaen', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Rockwell', 'Stencil', 'Haettenschweiler',
+  'Agency FB', 'Bauhaus 93', 'Broadway', 'Cooper Black', 'Copperplate Gothic Bold', 'Elephant', 'Engravers MT', 'Eras Bold ITC', 'Felix Titling',
+  'Footlight MT Light', 'Gill Sans Ultra Bold', 'Goudy Old Style', 'Harlow Solid Italic', 'Jokerman', 'Juice ITC', 'Magneto', 'Matura MT Script Capitals',
+  'OCR A Extended', 'Onyx', 'Playbill', 'Poor Richard', 'Ravie', 'Showcard Gothic', 'Snap ITC', 'Tw Cen MT', 'Wide Latin',
+  'David', 'David Libre', 'FrankRuehl', 'Frank Ruhl Libre', 'Miriam', 'Miriam Fixed', 'Narkisim', 'Gisha', 'Levenim MT', 'Aharoni', 'Guttman Yad',
+  'Guttman Yad-Brush', 'Rod', 'Ebrima', 'Assistant', 'Heebo', 'Alef', 'Secular One', 'Suez One', 'Varela Round', 'Noto Sans Hebrew', 'Noto Serif Hebrew',
+  'Arial Hebrew', 'Raanana', 'Corsiva Hebrew', 'New Peninim MT', 'Lucida Grande',
+  'American Typewriter', 'Avenir', 'Avenir Next', 'Avenir Next Condensed', 'Baskerville', 'Big Caslon', 'Chalkboard', 'Chalkduster', 'Cochin', 'Copperplate',
+  'Didot', 'Futura', 'Geneva', 'Gill Sans', 'Helvetica', 'Helvetica Neue', 'Herculanum', 'Hoefler Text', 'Marker Felt', 'Menlo', 'Monaco', 'Noteworthy',
+  'Optima', 'Palatino', 'Papyrus', 'Phosphate', 'Rockwell', 'Savoye LET', 'SignPainter', 'Skia', 'Snell Roundhand', 'Trattatello', 'Zapfino', 'SF Pro', 'New York',
+  'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono', 'Ubuntu', 'Cantarell', 'Noto Sans', 'Noto Serif',
+  'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Source Sans Pro', 'Source Serif Pro', 'Fira Sans', 'Inter', 'IBM Plex Sans', 'IBM Plex Serif', 'IBM Plex Mono',
+  'Carlito', 'Caladea', 'FreeSans', 'FreeSerif', 'FreeMono', 'Nimbus Sans', 'URW Gothic', 'Bitstream Charter'];
 function fillFonts(fams) {
   const g = $('d_fontsHere'), was = $('d_font').value; g.textContent = '';
   for (const f of fams) { const op = document.createElement('option'); op.value = op.textContent = f; g.appendChild(op); }
@@ -299,7 +309,7 @@ async function listAll() {
   if (fams.length) { fillFonts(fams); $('d_fontsLoad').hidden = true; }
 }
 (async () => {
-  fillFonts(COMMON.filter(installed).sort((a, b) => a.localeCompare(b)));
+  fillFonts([...new Set(COMMON)].filter(installed).sort((a, b) => a.localeCompare(b)));
   if (!('queryLocalFonts' in window)) return;
   let st = 'prompt';
   try { st = (await navigator.permissions.query({ name: 'local-fonts' })).state; } catch (e) { /* unknown: offer the link */ }
