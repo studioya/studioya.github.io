@@ -188,7 +188,7 @@ function report() {
   if (m.baseParts > 1) w.push('The base comes apart in ' + m.baseParts + ' pieces.');
   S.warn = w.join(' ');
   const msg = $('msg'); msg.hidden = !S.warn; msg.textContent = S.warn;
-  for (const b of ['bSave', 'bBase', 'bUp']) $(b).disabled = !!saving;
+  $('bSave').disabled = !!saving;
 }
 
 // ---------- drawing ----------
@@ -387,7 +387,7 @@ function zip(files) {     // stored, not compressed: plain and quick
 function ask(which) {
   if (!S.m || saving) return;
   saving = which; report();
-  $(which === 'both' ? 'bSave' : which === 'base' ? 'bBase' : 'bUp').textContent = 'Making the STL…';
+  $('bSave').textContent = 'Making the STLs…';
   queued = null; busy = true;
   worker.postMessage({ save: which, name: slug() });
 }
@@ -396,12 +396,10 @@ function saved(m) {
   if (m.saved === 'both') download(zip([[n + '-base.stl', f.base], [n + '-upright.stl', f.up]]), n + '.zip', 'application/zip');
   else if (m.saved === 'base') download(f.base, n + '-base.stl', 'model/stl');
   else download(f.up, n + '-upright.stl', 'model/stl');
-  saving = ''; $('bSave').textContent = 'Save both halves'; $('bBase').textContent = 'Base only'; $('bUp').textContent = 'Upright only';
+  saving = ''; $('bSave').textContent = 'Export parts';
   report();
 }
 $('bSave').addEventListener('click', () => ask('both'));
-$('bBase').addEventListener('click', () => ask('base'));
-$('bUp').addEventListener('click', () => ask('up'));
 $('bReset').addEventListener('click', () => { reset(); fit(); later(); });
 
 for (const k of KEYS) {

@@ -240,8 +240,7 @@ def dovetailer():
              + '</div>'
              + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
-             + '<div class="saves field" id="dSaves"><button class="btn primary" type="button" id="bSave" disabled>Save both halves</button>'
-               '<button class="btn" type="button" id="bBase" disabled>Base only</button><button class="btn" type="button" id="bUp" disabled>Upright only</button>'
+             + '<div class="saves field" id="dSaves"><button class="btn primary" type="button" id="bSave" disabled>Export parts</button>'
                '<button class="btn" type="button" id="bReset">Reset</button>'
              + '<p class="hint">%s</p>' % glue('Two STLs in a zip, each lying as it prints best. The base stands on its far end, so the letter holes open upward with nothing to bridge. The upright lies on its back, so the letters print as their own outlines.') + '</div>'
              + '<p class="private" id="dPrivate">%s</p></div>' % glue('The joint is cut in your browser. Nothing is uploaded.'))
@@ -316,5 +315,5 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
               dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="dove.css?v=11">\n<link rel="stylesheet" href="/tools/share.css?v=1">',
-              '<script src="/tools/share.js?v=1"></script>\n<script type="module" src="dove.js?v=17"></script>\n'))
+              '<script src="/tools/share.js?v=1"></script>\n<script type="module" src="dove.js?v=18"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
