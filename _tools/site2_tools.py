@@ -227,6 +227,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'laser-calibration'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
         shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
-              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=2">\n<link rel="stylesheet" href="laser.css?v=4">',
-              '<script src="laser-engine.js?v=5"></script>\n<script src="/tools/share.js?v=2"></script>\n<script src="laser.js?v=6"></script>\n'))
+              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=3">\n<link rel="stylesheet" href="laser.css?v=4">',
+              '<script src="laser-engine.js?v=5"></script>\n<script src="/tools/share.js?v=3"></script>\n<script src="laser.js?v=6"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
