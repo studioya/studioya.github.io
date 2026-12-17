@@ -190,6 +190,29 @@
       draft, pressed, zmin, zmax, strands: (g.n - 2) * 2 };
   }
 
+  // The preview's light form: no mesh at all, only the pieces of strand between two crossings, seven numbers each
+  // (start x y z, end x y z, 1 for warp or 0 for weft). The graphics card bends one small tube into every piece, so the
+  // page's own work grows with the crossings (n²), not with the triangles, and a slider can move at 240 strands.
+  function pieces(opt, ink) {
+    const o = Object.assign({}, DEF, opt), g = grid(o, ink), st = strands(o, g);
+    const count = (st.warp.length + st.weft.length) * (g.n - 1), inst = new Float32Array(count * 7);
+    let q = 0;
+    for (const [set, w] of [[st.warp, 1], [st.weft, 0]]) for (const s of set) for (let i = 0; i < s.p.length - 1; i++) {
+      const A = s.p[i], B = s.p[i + 1];
+      inst[q++] = A[0]; inst[q++] = A[1]; inst[q++] = A[2]; inst[q++] = B[0]; inst[q++] = B[1]; inst[q++] = B[2]; inst[q++] = w;
+    }
+    const b = o.D / 2 / Math.max(1, o.flat), th = 2 * Math.atan(2 * o.wave / g.s);
+    const bend = Math.min(1, 2 * Math.min(o.bump * Math.tan(th / 2), g.s / 2) / g.s);   // how much of each piece the fillet rounds
+    let pressed = 0;
+    const draft = new Uint8Array((g.n - 2) * (g.n - 2));
+    for (let j = 1; j < g.n - 1; j++) for (let k = 1; k < g.n - 1; k++) {
+      const i = k + j * g.n, top = g.inside[i] ? 1 : (warpZ(k, j, 1) < 0 ? 1 : 0);
+      draft[(k - 1) + (j - 1) * (g.n - 2)] = top; pressed += g.inside[i];
+    }
+    return { o, n: g.n, s: g.s, inst, count, warpCount: st.warp.length * (g.n - 1), bend, a: o.D / 2, b,
+      zmin: -o.wave - b - o.drift * 0, zmax: o.wave + b, draft, pressed };
+  }
+
   // a binary STL of the mesh, in millimetres
   function stl(m) {
     const t = m.f.length / 3, buf = new ArrayBuffer(84 + t * 50), dv = new DataView(buf);
@@ -225,6 +248,6 @@
       '<rect x="' + pad + '" y="' + pad + '" width="' + n * c + '" height="' + n * c + '" fill="none" stroke="#262422" stroke-width="1"/></svg>\n';
   }
 
-  const api = { DEF, detailFor, counts, grid, strands, fillet, build, stl, svg };
+  const api = { DEF, detailFor, pieces, counts, grid, strands, fillet, build, stl, svg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WeaveEngine = api;
 })(this);

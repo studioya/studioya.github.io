@@ -82,43 +82,29 @@
     return inkMask;
   }
 
-  // ---------- weaving, in the worker; only the newest request counts ----------
-  const worker = new Worker('weave-worker.js?v=5');
-  let busy = false, queued = null, last = null;
-  async function make(rough) {
+  // ---------- weaving: the pieces are worked out here (a few milliseconds even at 240 strands); the STL in the worker ----------
+  const worker = new Worker('weave-worker.js?v=6');
+  const inkOf = (mask) => mask ? (x, y) => { const i = Math.floor(x * mask.sc), j = Math.floor((mask.L - y) * mask.sc); return i >= 0 && j >= 0 && i < mask.W && j < mask.W && mask.a[j * mask.W + i] > 127; } : null;
+  async function make() {
     const seq = ++S.seq, o = opts(), mask = await inker(o);
     if (seq !== S.seq) return;
-    queued = { seq, o, mask, detail: rough ? 5e5 : 1.2e6, rough }; S.mask = mask;
-    $('readout').classList.add('busy');
-    pump();
-  }
-  function pump() {
-    if (busy || !queued) return;
-    busy = true; last = queued; queued = null;
-    worker.postMessage(last);
+    const first = !S.m;
+    S.mask = mask; S.m = E.pieces(o, inkOf(mask)); S.plain = null;
+    if (!S.held) upload(S.m);
+    if (first) fit();
+    report(); draw();
   }
   worker.onmessage = (ev) => {
-    busy = false;
     const m = ev.data;
-    if (m.stl) { saving = false; $('bSave').textContent = 'Save STL'; save(m.stl, 'handmade-weave-' + slug() + '.stl', 'model/stl'); report(); pump(); return; }
-    if (m.plainOf) { S.plain = m; if (S.held) { upload(m); draw(); } pump(); return; }
-    if (m.seq === S.seq || !queued) {
-      const first = !S.m;
-      S.m = m; S.plain = null;
-      if (!S.held) upload(m);
-      if (first) fit();
-      report(); draw();
-      if (!m.rough && !queued) { busy = true; worker.postMessage({ seq: m.seq, o: Object.assign({}, m.o, { plain: true }), mask: null, detail: 6e5 }); }
-    }
-    pump();
+    if (m.stl) { saving = false; $('bSave').textContent = 'Save STL'; save(m.stl, 'handmade-weave-' + slug() + '.stl', 'model/stl'); report(); }
   };
   let saving = false;
   const stlMB = (o) => { const n = E.counts(o).n, f = 6.4 * n * n * 3 * 12, d = f <= 6e6 ? { q: 3, segs: 12 } : E.detailFor(Object.assign({}, E.DEF, o), 6e6), t = 6.4 * n * n * d.q * d.segs; return Math.max(1, Math.round((84 + t * 50) / 1048576)); };
   let timer = 0;
-  function later(rough) { clearTimeout(timer); timer = setTimeout(() => make(rough), rough ? 16 : 0); }
+  function later() { cancelAnimationFrame(timer); timer = requestAnimationFrame(() => make()); }   // at most once a frame
   function report() {
     const m = S.m, n = m.n - 2;
-    if (!queued && !busy) $('readout').classList.remove('busy');
+    $('readout').classList.remove('busy');
     $('readText').textContent = n + ' × ' + n + ' STRANDS · ' + m.o.L + 'MM' + (m.o.text ? ' · “\u2068' + m.o.text.toUpperCase() + '\u2069”' : '');
     const rows = [['Strands', n + ' warp, ' + n + ' weft'],
       ['Floating', m.pressed ? m.pressed.toLocaleString('en') + ' of ' + (n * n).toLocaleString('en') : 'none'],
@@ -132,38 +118,77 @@
 
   // ---------- drawing ----------
   const gl = cv.getContext('webgl2', { antialias: true });
-  let prog = null, vao = null, nIdx = 0;
+  let prog = null, vao = null, nIdx = 0, U = {};
   if (gl) {
-    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
+    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
     prog = gl.createProgram();
+    // one small tube, bent on the graphics card into each piece of strand: its centre runs from A to B, rising or falling
+    // between them in an S (how round: `bend`, from the .gh's fillet), its section an ellipse R.x wide and R.y thick
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
-      in vec3 p; in vec3 n; uniform mat4 M; out vec3 vn; out vec3 vp;
-      void main(){ vn = n; vp = p; gl_Position = M * vec4(p, 1.0); }`));
+      in vec2 q; in vec3 A; in vec3 B; in float w; uniform mat4 M; uniform vec2 R; uniform float bend;
+      out vec3 vn; out vec3 vp; out float vw;
+      void main(){
+        float t = q.x, f = q.y, dz = B.z - A.z;
+        float s = mix(t, t * t * (3.0 - 2.0 * t), bend), ds = mix(1.0, 6.0 * t * (1.0 - t), bend);
+        vec2 d = B.xy - A.xy;
+        vec3 c = vec3(A.xy + d * t, A.z + dz * s);
+        vec3 T = normalize(vec3(d, dz * ds));
+        vec3 side = normalize(vec3(-d.y, d.x, 0.0));
+        vec3 up = normalize(cross(side, T)); if (up.z < 0.0) up = -up;
+        float cs = cos(f), sn = sin(f);
+        vp = c + side * R.x * cs + up * R.y * sn;
+        vn = normalize(side * cs / R.x + up * sn / R.y);
+        vw = w;
+        gl_Position = M * vec4(vp, 1.0);
+      }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
-      precision highp float; in vec3 vn; in vec3 vp; uniform vec3 C; uniform vec2 Z; uniform vec3 E; out vec4 o;
+      precision highp float; in vec3 vn; in vec3 vp; in float vw; uniform vec3 C; uniform vec2 Z; uniform vec3 E; out vec4 o;
       void main(){
         vec3 n = normalize(vn), V = normalize(E - vp), L = normalize(vec3(-0.45, 0.55, 0.75));
+        if (dot(n, V) < 0.0) n = -n;                                          // the open end of a strand, seen from inside
         float d = max(dot(n, L), 0.0), sky = 0.5 + 0.5 * n.z;
         float occ = mix(0.38, 1.0, smoothstep(Z.x, Z.y, vp.z));               // where a strand dips under another, it is in shade
         float rim = 1.0 - max(dot(n, V), 0.0);                                // each strand's edge darkens, so strands stay apart
         float sp = pow(max(dot(reflect(-L, n), V), 0.0), 24.0) * 0.18;        // a little sheen on the top of each float
-        vec3 c = C * (0.30 + 0.24 * sky + 0.70 * d) * occ * (1.0 - 0.45 * rim * rim) + sp * occ;
+        vec3 col = C * mix(1.0, 0.8, vw);                                     // the warp a shade darker than the weft
+        vec3 c = col * (0.30 + 0.24 * sky + 0.70 * d) * occ * (1.0 - 0.45 * rim * rim) + sp * occ;
         o = vec4(pow(c, vec3(0.95)), 1.0);
       }`));
-    gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 'n');
+    gl.bindAttribLocation(prog, 0, 'q'); gl.bindAttribLocation(prog, 1, 'A'); gl.bindAttribLocation(prog, 2, 'B'); gl.bindAttribLocation(prog, 3, 'w');
     gl.linkProgram(prog);
+    for (const k of ['M', 'R', 'bend', 'C', 'Z', 'E']) U[k] = gl.getUniformLocation(prog, k);
     vao = gl.createVertexArray();
   } else {
     $('readText').textContent = 'THIS BROWSER CAN’T DRAW IN 3D';
   }
-  const buf = gl ? [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()] : [];
+  const buf = gl ? { tube: gl.createBuffer(), idx: gl.createBuffer(), inst: gl.createBuffer() } : {};
+  let tubeKey = '';
+  // the tube's own detail: finer when there are few pieces, coarser when there are many (about 1.2 million triangles at
+  // most; at 200 strands and more a strand is two or three pixels wide on screen, where a three-sided tube looks round)
+  function tube(count) {
+    let Ln = 8, Rn = 12;
+    while (count * 2 * Ln * Rn > 1.2e6 && (Ln > 2 || Rn > 3)) { if (Rn > 3 && Rn >= Ln * 1.4) Rn--; else if (Ln > 2) Ln--; else Rn--; }
+    const key = Ln + 'x' + Rn;
+    if (key === tubeKey) return;
+    tubeKey = key;
+    const v = [], f = [];
+    for (let i = 0; i <= Ln; i++) for (let j = 0; j <= Rn; j++) v.push(i / Ln, j / Rn * Math.PI * 2);
+    for (let i = 0; i < Ln; i++) for (let j = 0; j < Rn; j++) { const a = i * (Rn + 1) + j, b = a + Rn + 1; f.push(a, b, a + 1, a + 1, b, b + 1); }
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.tube); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(f), gl.STATIC_DRAW);
+    nIdx = f.length;
+  }
   function upload(m) {
     if (!gl) return;
+    tube(m.count);
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf[0]); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf[1]); gl.bufferData(gl.ARRAY_BUFFER, m.nr, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.f, gl.STATIC_DRAW);
-    nIdx = m.f.length; S.shown = m;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.inst); gl.bufferData(gl.ARRAY_BUFFER, m.inst, gl.DYNAMIC_DRAW);
+    for (const [loc, size, off] of [[1, 3, 0], [2, 3, 12], [3, 1, 24]]) {
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 28, off); gl.vertexAttribDivisor(loc, 1);
+    }
+    S.shown = m;
   }
   function fit() { const a = opts().angle * Math.PI / 180; S.yaw = a; S.tilt = 0.3; S.zoom = 1.1; S.px = S.py = 0; }
 
@@ -201,17 +226,13 @@
     const dpr = window.devicePixelRatio || 1, d = S.moving ? Math.min(dpr, 1.5) : Math.min(3, Math.max(2, dpr * 1.5)), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); const bg = ground(COL[S.colour]); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.useProgram(prog); gl.bindVertexArray(vao);
     const m = S.shown, c = COL[S.colour];
-    gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'M'), false, matrix(w, h));
-    gl.uniform2f(gl.getUniformLocation(prog, 'Z'), m.zmin, m.zmax);
-    gl.uniform3fv(gl.getUniformLocation(prog, 'E'), S.eye);
-    const wt = m.warpTris || 0;                                                 // the warp a shade darker than the weft
-    gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c.map((x) => x * 0.8));
-    gl.drawElements(gl.TRIANGLES, wt * 3, gl.UNSIGNED_INT, 0);
-    gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c);
-    gl.drawElements(gl.TRIANGLES, nIdx - wt * 3, gl.UNSIGNED_INT, wt * 3 * 4);
+    gl.uniformMatrix4fv(U.M, false, matrix(w, h));
+    gl.uniform2f(U.Z, m.zmin, m.zmax); gl.uniform3fv(U.E, S.eye); gl.uniform3fv(U.C, c);
+    gl.uniform2f(U.R, m.a, m.b); gl.uniform1f(U.bend, m.bend);
+    gl.drawElementsInstanced(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0, m.count);
   }
   window.addEventListener('resize', draw);
 
@@ -242,7 +263,7 @@
   function hold(on) {
     if (!S.m) return;
     S.held = on; $('bPlain').classList.toggle('held', on);
-    if (on) { if (!S.plain) S.plain = E.build(Object.assign({}, S.m.o, { plain: true }), null, 6e5); upload(S.plain); }
+    if (on) { if (!S.plain) S.plain = E.pieces(Object.assign({}, S.m.o, { plain: true }), null); upload(S.plain); }
     else upload(S.m);
     draw();
   }
@@ -272,7 +293,7 @@
   $('bSave').addEventListener('click', () => {      // the STL is made at full detail, in the worker
     if (!S.m || saving) return;
     saving = true; $('bSave').disabled = true; $('bSave').textContent = 'Making the STL…';
-    queued = null; busy = true; worker.postMessage({ seq: S.seq, o: S.m.o, mask: S.mask, stl: true });
+    worker.postMessage({ seq: S.seq, o: S.m.o, mask: S.mask, stl: true });
   });
   $('bDraft').addEventListener('click', () => { if (S.m) save(E.svg(S.m), 'weaving-draft-' + slug() + '.svg', 'image/svg+xml'); });
   $('bReset').addEventListener('click', () => { reset(); fit(); make(false); });
@@ -280,8 +301,8 @@
 
   for (const k of KEYS) {
     const el = $('w_' + k);
-    el.addEventListener('input', () => { outs(); if (el.type === 'range') moving(); later(el.type === 'range'); });
-    el.addEventListener('change', () => { outs(); later(false); });
+    el.addEventListener('input', () => { outs(); if (el.type === 'range') moving(); later(); });
+    el.addEventListener('change', () => { outs(); later(); });
   }
   reset();
   make(false);
