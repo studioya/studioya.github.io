@@ -1,0 +1,266 @@
+/* The laser calibration bench: picks a test, draws the coupon, saves it in five formats.
+   The coupons and the file writers are in laser-engine.js (window.LC). */
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var P = {}; LC.PRESETS.forEach(function (p) { P[p.key] = p; });
+var MAXC = LC.MAX_CELLS;
+var dirty = {};          // trios the visitor has typed into (frame, kerf cut): no longer follow the grid
+var drawing = null, tplLab = null, tplOwn = null, share = null;
+
+// ------------------------------------------------------------- reading inputs --
+function val(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : NaN; }
+function list(id) {
+  return $(id).value.split(/[\s,;]+/).map(parseFloat).filter(function (v) { return isFinite(v) && v > 0; });
+}
+function trio(k) { return [val(k + 'Speed'), val(k + 'Min'), val(k + 'Max')]; }
+function setTrio(k, t) { $(k + 'Speed').value = LC.num(t[0]); $(k + 'Min').value = LC.num(t[1]); $(k + 'Max').value = LC.num(t[2]); }
+function nice(v, span) { var q = span >= 20 ? 1 : span >= 2 ? 0.5 : 0.1; return Math.round(v / q) * q; }
+function spread(a, b, n) {
+  var o = [];
+  for (var i = 0; i < n; i++) { var v = nice(a + (b - a) * i / (n - 1), Math.abs(b - a) / (n - 1) * 4); if (o.indexOf(v) < 0) o.push(v); }
+  return o;
+}
+function showAxis(k, vals) {
+  $(k + 'List').value = vals.map(LC.num).join(', ');
+  $(k + 'From').value = LC.num(Math.min.apply(null, vals)); $(k + 'To').value = LC.num(Math.max.apply(null, vals)); $(k + 'Steps').value = vals.length;
+}
+function test() { return P[$('lTest').value]; }
+function isGrid(p) { return !p.test; }
+
+// ------------------------------------------------------------------ presets --
+function load(p) {
+  dirty = {};
+  $('gridBox').hidden = !isGrid(p); $('kerfBox').hidden = p.test !== 'kerf'; $('scanBox').hidden = p.test !== 'scan'; $('orientBox').hidden = p.test !== 'orient';
+  $('labelBox').hidden = $('titleBox').hidden = $('subBox').hidden = p.test === 'orient' || p.test === 'kerf' || p.test === 'scan';
+  $('frameBox').hidden = !isGrid(p);
+  if (isGrid(p)) {
+    showAxis('pw', p.powers); showAxis('sp', p.speeds);
+    $('lConst').checked = !!p.constant;
+    var ls = LC.LABEL_SET[p.family]; setTrio('lb', [ls[0], ls[2], ls[1]]);
+    $('lTitle').value = p.title; $('lFrame').checked = true;
+    setTrio('fr', p.frame || LC.frameAuto(gridSpec()));
+  } else if (p.test === 'kerf') {
+    $('kT').value = 3; setTrio('kc', LC.kerfCut(3));
+  } else if (p.test === 'scan') {
+    $('scList').value = LC.SCAN_SPEEDS.join(', '); $('scPower').value = 20;
+  }
+  update();
+}
+function gridSpec() {
+  var p = test();
+  return { title: $('lTitle').value, sub: $('lSub').value, kind: p.kind, powers: list('pwList').map(function (v) { return Math.min(v, 100); }),
+           speeds: list('spList'), constant: $('lConst').checked, label: trio('lb'), frame: trio('fr'), frameOn: $('lFrame').checked };
+}
+
+// ------------------------------------------------------------------- drawing --
+function build() {
+  var p = test();
+  if (p.test === 'kerf') return LC.kerf(Math.max(0.5, val('kT') || 3), trio('kc'), [200, 12, 18]);
+  if (p.test === 'scan') return LC.scan(list('scList').slice(0, MAXC), val('scPower') || 20, [200, 12, 16]);
+  if (p.test === 'orient') return LC.orient();
+  var g = gridSpec();
+  if (!g.powers.length || !g.speeds.length) return null;
+  return LC.grid(g);
+}
+function bad(t) { return t.some(function (v) { return !isFinite(v); }); }
+function check() {
+  var p = test();
+  if (isGrid(p)) {
+    var n = list('pwList').length * list('spList').length;
+    if (!list('pwList').length || !list('spList').length) return 'Give at least one power and one speed.';
+    if (n > MAXC) return n + ' squares: 25 at most, one layer colour each.';
+    if (bad(trio('lb')) || ($('lFrame').checked && bad(trio('fr')))) return 'Every speed and power needs a number.';
+  }
+  if (p.test === 'kerf' && bad(trio('kc'))) return 'Every speed and power needs a number.';
+  if (p.test === 'scan' && !list('scList').length) return 'Give at least one speed.';
+  return '';
+}
+var SVGNS = 'http://www.w3.org/2000/svg';
+function render(d) {
+  var sheet = $('sheet'); sheet.textContent = '';
+  if (!d) return;
+  var b = d.bounds(), m = 4, svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', [b[0] - m, b[1] - m, b[2] - b[0] + 2 * m, b[3] - b[1] + 2 * m].join(' '));
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  Object.keys(d.layers).map(Number).forEach(function (ci) {
+    var L = d.layers[ci], g = document.createElementNS(SVGNS, 'g'), col = '#' + LC.LB[ci];
+    g.setAttribute('stroke', col); g.setAttribute('fill', L.mode === 'scan' ? col : 'none'); g.setAttribute('class', ci === 0 ? 'lab' : 'cut');
+    if (L.mode === 'scan') g.setAttribute('fill-opacity', '.75');
+    d.items.forEach(function (it) {
+      if (it[0] !== ci) return;
+      var path = document.createElementNS(SVGNS, 'path');
+      path.setAttribute('d', 'M' + it[1].map(function (q) { return q[0].toFixed(3) + ',' + q[1].toFixed(3); }).join('L') + (it[2] ? 'Z' : ''));
+      g.appendChild(path);
+    });
+    svg.appendChild(g);
+  });
+  var order = d.runOrder();
+  d.cells.forEach(function (c) {
+    var r = document.createElementNS(SVGNS, 'rect');
+    r.setAttribute('x', c.x - 3); r.setAttribute('y', c.y - 3); r.setAttribute('width', c.w + 6); r.setAttribute('height', c.h + 6);
+    r.setAttribute('class', 'hit'); r.setAttribute('data-ci', c.ci);
+    svg.appendChild(r);
+  });
+  svg.addEventListener('pointerover', function (e) {
+    var ci = e.target.getAttribute && e.target.getAttribute('data-ci');
+    if (ci === null || ci === undefined) return;
+    var L = d.layers[ci], k = order.indexOf(+ci) + 1;
+    readout('C' + (ci < 10 ? '0' : '') + ci + ' · ' + LC.num(L.max) + '% · ' + LC.num(L.speed) + 'mm/s · ' + (L.mode === 'scan' ? 'ENGRAVE' : 'MIN ' + LC.num(L.min) + '%') + ' · RUNS ' + k + ' OF ' + order.length, true);
+  });
+  svg.addEventListener('pointerleave', function () { readout(summary(d)); });
+  sheet.appendChild(svg);
+}
+function summary(d) {
+  var b = d.bounds();
+  return 'READY · ' + Math.round(b[2] - b[0]) + ' × ' + Math.round(b[3] - b[1]) + 'mm · ' + d.runOrder().length + ' LAYERS';
+}
+function readout(t, live) { $('readText').textContent = t; $('readout').classList.toggle('busy', !!live); }
+
+function update() {
+  var p = test(), err = check();
+  if (isGrid(p)) {
+    var np = list('pwList').length, ns = list('spList').length;
+    $('pwSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, ns))); $('spSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, np)));
+    $('cellHint').textContent = np + ' × ' + ns + ' = ' + (np * ns) + ' squares of 25. Each square is a layer of its own.';
+    if (!dirty.fr && !err) setTrio('fr', p.frame || LC.frameAuto(gridSpec()));
+    $('frameSet').hidden = !$('lFrame').checked;
+  }
+  msg(err);
+  drawing = err ? null : build();
+  render(drawing);
+  if (drawing) readout(summary(drawing)); else readout('CHECK THE SETTINGS');
+  var scanning = drawing && drawing.runOrder().some(function (ci) { return drawing.layers[ci].mode === 'scan'; });
+  ['sRld', 'sLb', 'sSvg', 'sDxf', 'sCsv'].forEach(function (id) { $(id).disabled = !drawing; });
+  $('sRd').disabled = !drawing || scanning;
+  $('sRd').title = scanning ? 'Engraving (scan) is not decoded for .rd yet: use the .rld and send it from RDWorks.' : '';
+  $('rdNote').textContent = scanning ? 'Engraving is not decoded for Ruida jobs yet, so this test has no .rd: open the .rld in RDWorks and send it from there.' : '';
+  if (drawing) {
+    var b = drawing.bounds();
+    $('under').textContent = 'Layer order: ' + drawing.runOrder().map(function (ci) { return drawing.layers[ci]; }).filter(function (L, i, a) { return i === 0 || i === a.length - 1 || a.length < 5; })
+      .map(function (L) { return L.name; }).join(', ').replace(/, ([^,]*)$/, drawing.runOrder().length >= 5 ? ', the squares row by row, $1' : ', $1');
+  } else $('under').textContent = '';
+  if (share) share.refresh();
+}
+function msg(t, warn) { var m = $('msg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('warn', !!warn); }
+
+// --------------------------------------------------------------------- saving --
+function slug() {
+  var p = test();
+  if (p.test === 'kerf') return 'laser-kerf-' + LC.num(val('kT')) + 'mm';
+  return 'laser-' + p.key;
+}
+function save(data, ext, type) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' }));
+  a.download = slug() + ext; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function gunzip(url) {
+  return fetch(url).then(function (r) {
+    if (!r.ok) throw new Error('Could not load ' + url);
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unpack the RDWorks machine file. Try a current Chrome, Edge, Firefox, or Safari.');
+    return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  });
+}
+function template() {
+  if ($('lTpl').value === 'own') {
+    if (tplOwn) return Promise.resolve(tplOwn);
+    return Promise.reject(new Error('Choose your two RDWorks files under Ruida options first.'));
+  }
+  if (tplLab) return Promise.resolve(tplLab);
+  return Promise.all([gunzip('rdworks-empty.rld.gz'), gunzip('rdworks-one-rect.rld.gz')]).then(function (f) { return (tplLab = new LC.Template(f[0], f[1])); });
+}
+function notes() {
+  var d = drawing;
+  return 'Run order = layer order: labels first (a light score), the test, the frame last. ' +
+         'Settings are starting points for a 150W CO2 tube; scale them for your machine. Made with yardenamir.com/tools/laser-calibration/' + (d ? '' : '');
+}
+function readFile(input) {
+  return new Promise(function (ok, no) { var f = input.files[0]; if (!f) return no(new Error('')); var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsArrayBuffer(f); });
+}
+function loadOwn() {
+  tplOwn = null;
+  if (!$('fEmpty').files[0] || !$('fRect').files[0]) return;
+  Promise.all([readFile($('fEmpty')), readFile($('fRect'))]).then(function (f) {
+    tplOwn = new LC.Template(f[0], f[1]);
+    msg('Your RDWorks files are read: bed ' + Math.round(tplOwn.bed[0]) + ' × ' + Math.round(tplOwn.bed[1]) + 'mm.');
+  }).catch(function (e) { msg(e.message || 'Those files could not be read.', true); });
+}
+
+$('sRld').addEventListener('click', function () {
+  template().then(function (t) { save(LC.rld(t, drawing, $('lFlip').checked), '.rld'); }).catch(function (e) { msg(e.message, true); });
+});
+$('sRd').addEventListener('click', function () {
+  template().then(function (t) { var b = LC.rd(t, drawing); if (b) save(b, '.rd'); }).catch(function (e) { msg(e.message, true); });
+});
+$('sLb').addEventListener('click', function () { save(LC.lbrn(drawing, notes()), '.lbrn2', 'application/xml'); });
+$('sSvg').addEventListener('click', function () { save(LC.svg(drawing), '.svg', 'image/svg+xml'); });
+$('sDxf').addEventListener('click', function () { save(LC.dxf(drawing), '.dxf', 'application/dxf'); });
+$('sCsv').addEventListener('click', function () { save(LC.csv(drawing), '-settings.csv', 'text/csv'); });
+
+// -------------------------------------------------------------------- wiring --
+$('lTest').addEventListener('change', function () { load(test()); });
+$('bReset').addEventListener('click', function () { load(test()); });
+['pw', 'sp'].forEach(function (k) {
+  var other = k === 'pw' ? 'sp' : 'pw';
+  var regen = function () {
+    var a = val(k + 'From'), b = val(k + 'To'), n = Math.round(val(k + 'Steps'));
+    if (!isFinite(a) || !isFinite(b) || !isFinite(n)) return;
+    var cap = Math.max(1, Math.floor(MAXC / Math.max(1, list(other + 'List').length)));
+    n = Math.max(1, Math.min(n, cap, 12)); $(k + 'Steps').value = n;     // stops at the last count that fits 25 squares
+    if (k === 'pw') { a = Math.min(a, 100); b = Math.min(b, 100); }
+    var v = n === 1 ? [nice(a, 1)] : spread(a, b, n);
+    $(k + 'List').value = v.map(LC.num).join(', ');
+    update();
+  };
+  [k + 'From', k + 'To', k + 'Steps'].forEach(function (id) { $(id).addEventListener('input', regen); });
+  $(k + 'List').addEventListener('input', update);
+  $(k + 'List').addEventListener('change', function () { var v = list(k + 'List'); if (v.length) showAxis(k, v); update(); });
+});
+['fr', 'kc'].forEach(function (k) { ['Speed', 'Min', 'Max'].forEach(function (s) { $(k + s).addEventListener('input', function () { dirty[k] = true; update(); }); }); });
+['lbSpeed', 'lbMin', 'lbMax', 'lTitle', 'lSub', 'scList', 'scPower', 'lConst', 'lFrame'].forEach(function (id) { $(id).addEventListener('input', update); });
+$('kT').addEventListener('input', function () { if (!dirty.kc && isFinite(val('kT'))) setTrio('kc', LC.kerfCut(val('kT'))); update(); });
+$('lTpl').addEventListener('change', function () { $('ownTpl').hidden = $('lTpl').value !== 'own'; });
+$('fEmpty').addEventListener('change', loadOwn); $('fRect').addEventListener('change', loadOwn);
+
+// ------------------------------------------------------- the Instagram image --
+function picture(w, h) {   // the coupon on white, each layer in its colour, at about w × h
+  var d = drawing, b = d.bounds(), bw = b[2] - b[0], bh = b[3] - b[1], k = Math.min(w / bw, h / bh);
+  var cv = document.createElement('canvas'); cv.width = Math.round(bw * k + 2 * 8); cv.height = Math.round(bh * k + 2 * 8);
+  var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  g.lineJoin = g.lineCap = 'round';
+  d.runOrder().forEach(function (ci) {
+    var L = d.layers[ci], col = '#' + LC.LB[ci];
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1.5, k * (ci === 0 ? 0.22 : 0.3));
+    d.items.forEach(function (it) {
+      if (it[0] !== ci) return;
+      g.beginPath();
+      it[1].forEach(function (q, i) { var x = 8 + (q[0] - b[0]) * k, y = 8 + (q[1] - b[1]) * k; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      if (it[2]) g.closePath();
+      if (L.mode === 'scan') { g.globalAlpha = 0.8; g.fill('evenodd'); g.globalAlpha = 1; }
+      g.stroke();
+    });
+  });
+  return cv;
+}
+function shareTitle() {
+  var p = test();
+  if (!isGrid(p)) return p.name;
+  return ({ cut: 'Cut', score: 'Score', engrave: 'Engrave' })[p.kind] + ': ' + p.name.charAt(0).toLowerCase() + p.name.slice(1);
+}
+function range(v, u) { var a = Math.min.apply(null, v), b = Math.max.apply(null, v); return (a === b ? LC.num(a) : LC.num(a) + '–' + LC.num(b)) + u + ', ' + v.length + ' step' + (v.length > 1 ? 's' : ''); }
+function shareDetails() {
+  var p = test(), d = drawing, b = d.bounds(), o = [];
+  if (isGrid(p)) { o.push('Power ' + range(list('pwList'), '%')); o.push('Speed ' + range(list('spList'), 'mm/s')); }
+  else if (p.test === 'kerf') o.push('Sheet ' + LC.num(val('kT')) + 'mm, slots −0.4 to +0.3mm');
+  else if (p.test === 'scan') o.push('Speed ' + range(list('scList').slice(0, MAXC), 'mm/s') + ', power ' + LC.num(val('scPower')) + '%');
+  o.push(d.runOrder().length + ' layers, ' + Math.round(b[2] - b[0]) + ' × ' + Math.round(b[3] - b[1]) + 'mm');
+  return o;
+}
+share = window.YAShare ? YAShare.attach({ tool: 'Laser calibration', url: 'yardenamir.com/tools/laser-calibration', button: $('moreRow'), note: $('private'),
+  ready: function () { return !!drawing; }, picture: picture, title: shareTitle, details: shareDetails, file: slug }) : null;
+
+$('lTest').value = 'cut-wood-thin';
+load(test());
+})();

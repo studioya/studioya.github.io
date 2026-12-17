@@ -32,6 +32,9 @@ TOOLS = [
          alt='Render of a weave in pine, the word HANDMADE woven into the pattern',
          line='Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.',
          takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=False),
+    dict(slug='laser-calibration', title='Laser calibration', img='laser-calibration.jpg', alt='Line drawing of a laser test coupon: a grid of squares, each cut at its own power and speed',
+         line='Makes test coupons for a laser cutter: a grid of powers and speeds for a material, a kerf and fit comb, and a scan offset test, with every setting already in the file.',
+         takes='A material', gives='RDWorks, Ruida, LightBurn, SVG, or DXF', work=('https://github.com/studioya/ruida_tools', 'The code'), page=True),
 ]
 
 # the only styles the section adds to the site's own: the "takes / gives" line of a tool, and its status
@@ -61,7 +64,7 @@ def index():
     return ('<div class="wrap"><section class="page-head"><div><span class="tape">Digital Tools</span><h1>Digital Tools</h1></div>'
             '<div class="prose"><p>%s</p></div></section>'
             '<section class="section" style="padding-top:16px"><span class="tape r">01 Tools</span><ul class="reads tools">%s</ul></section></div>') % (
-        glue('Three of my Grasshopper scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.'), rows)
+        glue('My scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.'), rows)
 
 
 def muddler():
@@ -127,6 +130,67 @@ def muddler():
         stage, panel)
 
 
+def laser():
+    """the laser calibration bench: the coupon on the left, the test and its settings on the right"""
+    n = lambda i, lab, v, mn, mx, st: ('<div class="field"><label class="lab" for="%s">%s</label><input type="number" id="%s" value="%s" min="%s" max="%s" step="%s"></div>'
+                                       % (i, lab, i, v, mn, mx, st))
+    axis = lambda k, lab, unit: ('<div class="axis" id="%sBox"><p class="lab">%s</p><div class="grid3">%s%s%s</div>'
+                                 '<div class="field exact"><input type="text" id="%sList" inputmode="decimal" spellcheck="false" aria-label="Exact values, %s" title="Exact values, %s: type your own, separated by commas"></div></div>') % (
+        k, lab, n(k + 'From', 'From, ' + unit, '', 0.1, 1000, 'any'), n(k + 'To', 'To, ' + unit, '', 0.1, 1000, 'any'), n(k + 'Steps', 'Steps', 5, 2, 12, 1), k, unit, unit)
+    trio = lambda k, lab: '<p class="lab">%s</p><div class="grid3">%s%s%s</div>' % (lab, n(k + 'Speed', 'Speed, mm/s', '', 0.1, 1000, 'any'),
+                                                                                  n(k + 'Min', 'Min, %', '', 0, 100, 'any'), n(k + 'Max', 'Max, %', '', 0, 100, 'any'))
+    groups = []
+    for t in ['Cut', 'Score and fold', 'Engrave', 'Fit and machine']:
+        groups.append('<optgroup label="%s">%s</optgroup>' % (t, ''.join('<option value="%s">%s</option>' % (k, html.escape(nm)) for k, g, nm in LASER_TESTS if g == t)))
+    panel = ('<div class="col"><span class="tape r">Test</span>'
+             + '<div class="field"><label class="lab" for="lTest">Material and test</label><select id="lTest">%s</select></div>' % ''.join(groups)
+             + '<div id="gridBox">' + axis('pw', 'Power, one row each', '%') + axis('sp', 'Speed, one column each', 'mm/s')
+             + '<label class="tick"><input type="checkbox" id="lConst"> <span>Min power = max, so corners cut fully</span></label>'
+             + '<p class="hint" id="cellHint"></p></div>'
+             + '<div id="kerfBox" hidden>' + n('kT', 'Sheet thickness, mm', 3, 1, 20, 'any') + trio('kc', 'Cut setting, from your grid') + '</div>'
+             + '<div id="scanBox" hidden><div class="field"><label class="lab" for="scList">Speeds, mm/s, one row each</label><input type="text" id="scList" inputmode="decimal" spellcheck="false"></div>'
+             + n('scPower', 'Power, %', 20, 1, 100, 'any') + '</div>'
+             + '<div id="orientBox" hidden><p class="hint">%s</p></div>' % glue('A 70 × 34mm card with TOP F and an arrow to the right, at very low power. Run it once on scrap: if the F reads backwards or upside down, the machine mirrors this file.')
+             + '</div><div class="col"><span class="tape">Details</span>'
+             + '<div id="labelBox">' + trio('lb', 'Labels, a light score, run first') + '</div>'
+             + '<div id="frameBox"><label class="tick"><input type="checkbox" id="lFrame" checked> <span>Frame: cut the coupon free, last</span></label>'
+             + '<div id="frameSet">' + trio('fr', '') + '</div></div>'
+             + '<div class="field" id="titleBox"><label class="lab" for="lTitle">Title on the coupon</label><input type="text" id="lTitle" maxlength="60" spellcheck="false"></div>'
+             + '<div class="field" id="subBox"><label class="lab" for="lSub">Second line</label><input type="text" id="lSub" maxlength="60" spellcheck="false" value="RUIDA 150W  BEZALEL"></div>'
+             + '<button class="btn small" type="button" id="bReset">Reset this test</button>'
+             + '</div><div class="col save"><div class="rule"></div><span class="tape r">Save</span>'
+             + '<p class="msg" id="msg" role="status" hidden></p>'
+             + '<div class="saves"><button class="btn primary" type="button" id="sRld">RDWorks .rld</button><button class="btn primary" type="button" id="sRd">Ruida .rd</button>'
+               '<button class="btn primary" type="button" id="sLb">LightBurn</button></div>'
+               '<div class="row more" id="moreRow"><button class="btn" type="button" id="sSvg">SVG</button><button class="btn" type="button" id="sDxf">DXF</button>'
+               '<button class="btn" type="button" id="sCsv">Settings .csv</button></div>'
+             + '<p class="hint" id="rdNote"></p><p class="hint">%s</p>' % glue('The RDWorks and Ruida files match RDWorks’ own bytes, but the Ruida jobs have not run on a machine yet, and one generated project cut mirrored top to bottom. Run the orientation check on scrap first.')
+             + '<details class="ruida"><summary>Ruida options</summary>'
+               '<div class="field"><label class="lab" for="lTpl">RDWorks machine file</label><select id="lTpl"><option value="lab">Bezalel’s 150W, 1300 × 900mm bed</option>'
+               '<option value="own">My own RDWorks files…</option></select></div>'
+               '<div id="ownTpl" hidden><p class="hint">%s</p><div class="grid2"><div class="field"><label class="lab" for="fEmpty">Empty project</label><input type="file" id="fEmpty" accept=".rld"></div>'
+               '<div class="field"><label class="lab" for="fRect">One rectangle</label><input type="file" id="fRect" accept=".rld"></div></div></div>'
+               '<label class="tick"><input type="checkbox" id="lFlip"> <span>Flip the .rld top to bottom</span></label></details>' % glue('Save two files from your RDWorks: an empty project, and one rectangle on the default layer. They set your bed and layer colours.')
+             + '<p class="private" id="private">%s</p></div>' % glue('The files are made in your browser. Nothing is uploaded.'))
+    stage = ('<div class="stage" id="stage"><div class="sheet" id="sheet" aria-label="The test coupon, each layer in its own colour"></div>'
+             '<p class="readout" id="readout"><span class="dot"></span><span id="readText">READY</span></p>'
+             '</div>'
+             '<div class="under" id="under"></div>')
+    return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Laser calibration</h1><p>%s</p></section>'
+            '<section class="bench laser"><div>%s</div><div class="panel">%s</div></section></div>') % (
+        glue('Test coupons for a CO2 laser: a grid of powers and speeds for one material, a kerf and fit comb, and a scan offset test. Each square is its own layer with its setting already in the file, for RDWorks, a Ruida controller, LightBurn, or anything that reads SVG or DXF.'),
+        stage, panel)
+
+
+LASER_TESTS = [('cut-thin', 'Cut', 'Paper, textile, veneer, up to 1mm'), ('cut-paper', 'Cut', 'Paper and card, 120–250gsm'),
+               ('cut-cardboard', 'Cut', 'Cardboard, greyboard, 1–4mm'), ('cut-wood-thin', 'Cut', 'Plywood, MDF, solid wood, 3–5mm'),
+               ('cut-wood-thick', 'Cut', 'Plywood 6–8mm, solid wood 6–10mm'), ('cut-acrylic-thin', 'Cut', 'Cast acrylic, 3–5mm'),
+               ('cut-acrylic-thick', 'Cut', 'Cast acrylic, 6–8mm'), ('score-paper', 'Score and fold', 'Paper and card, 120–250gsm'),
+               ('engrave-wood', 'Engrave', 'Wood, plywood, acrylic, cardboard'), ('engrave-thin', 'Engrave', 'Paper, textile, veneer'),
+               ('engrave-paper', 'Engrave', 'Paper and card, 120–250gsm'), ('kerf', 'Fit and machine', 'Kerf and fit comb'),
+               ('scan', 'Fit and machine', 'Scan offset (bidirectional engraving)'), ('orient', 'Fit and machine', 'Orientation check')]
+
+
 def shell(title, desc, body, head='', script=''):
     h = open(os.path.join(REPO, 'documents', 'index.html'), encoding='utf-8').read()
     h = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % html.escape(title), h, count=1)
@@ -170,4 +234,9 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
               muddler(), '\n<link rel="stylesheet" href="bench.css?v=30">', '<script src="bench.js?v=30"></script>\n'))
+    os.makedirs(os.path.join(REPO, 'tools', 'laser-calibration'), exist_ok=True)
+    open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
+        shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
+              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=1">\n<link rel="stylesheet" href="laser.css?v=1">',
+              '<script src="laser-engine.js?v=1"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="laser.js?v=1"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
