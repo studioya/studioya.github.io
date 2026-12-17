@@ -18,7 +18,7 @@ var TIPS = {
   labelBox: 'The title and numbers are single-stroke text on the first layer. It should mark the surface, not cut it.',
   frameBox: 'A rectangle round the coupon on the last layer, at the strongest cut of the grid unless you change it.',
   titleBox: 'Scored along the top of the coupon. Latin letters and numbers.',
-  subBox: 'A smaller second line, for the machine or the material’s batch.',
+  subBox: 'A smaller line under the title, for your own notes: the machine, the lens, the material’s batch.',
   matField: 'What is on the bed. The tool suggests powers and speeds for it; every number can be changed.',
   thickField: 'The suggestion follows the thickness: thicker sheets get more power and less speed. A fit test cuts its slots around this thickness.',
   kcTrio: 'The cut that went through cleanly on your cutting test. Prefilled with the middle of the suggested range.',
@@ -30,7 +30,7 @@ var TIPS = {
   sDxf: 'One DXF layer and colour per setting, in millimetres. Set the speeds and powers by hand from the settings file.',
   sAi: 'Illustrator files for a Universal laser’s driver: its eight pen colours, hairline strokes, one file per speed, a driver settings file (.LAS) for each, and a list of the pen settings. Its power and speed are in percent, not mm/s.',
   sCsv: 'A table of every layer: colour, mode, speed, min and max power, in run order.',
-  tplField: 'An .rld carries its machine’s bed size and layer colours. The built-in one is from Bezalel’s modelling centre.',
+  tplField: 'An .rld carries its machine’s bed size and layer colours. The built-in one is from a 150W machine with a 1300 × 900mm bed.',
   flipTick: 'If a coupon’s text cuts upside down on your machine, save the .rld flipped.',
   bReset: 'Back to the suggested values for this material, thickness, and purpose.',
   under: 'Your tag is scored along the bottom of every coupon, on the labels layer.'

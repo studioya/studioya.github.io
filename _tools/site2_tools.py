@@ -155,7 +155,7 @@ def laser():
              + '<div id="frameBox"><label class="tick"><input type="checkbox" id="lFrame" checked> <span>Frame: cut the coupon free, last</span></label>'
              + '<div id="frameSet">' + trio('fr', '') + '</div></div>'
              + '<div class="field" id="titleBox"><label class="lab" for="lTitle">Title on the coupon</label><input type="text" id="lTitle" maxlength="60" spellcheck="false"></div>'
-             + '<div class="field" id="subBox"><label class="lab" for="lSub">Second line</label><input type="text" id="lSub" maxlength="60" spellcheck="false" value="RUIDA 150W  BEZALEL"></div>'
+             + '<div class="field" id="subBox"><label class="lab" for="lSub">Notes</label><input type="text" id="lSub" maxlength="60" spellcheck="false" value=""></div>'
              + '<button class="btn small" type="button" id="bReset">Back to suggested</button>'
              + '</div><div class="col save"><div class="rule"></div><span class="tape r" data-tip="The files are made in your browser. Nothing is uploaded.">Save</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
@@ -164,7 +164,7 @@ def laser():
                '<div class="row more" id="moreRow"><button class="btn" type="button" id="sSvg">SVG</button><button class="btn" type="button" id="sDxf">DXF</button><button class="btn" type="button" id="sAi">Illustrator</button>'
                '<button class="btn" type="button" id="sCsv">Settings</button></div>'
              + '<details class="ruida"><summary>Ruida options</summary>'
-               '<div class="field" id="tplField"><label class="lab" for="lTpl">RDWorks machine file</label><select id="lTpl"><option value="lab">Bezalel’s 150W, 1300 × 900mm bed</option>'
+               '<div class="field" id="tplField"><label class="lab" for="lTpl">RDWorks machine file</label><select id="lTpl"><option value="lab">150W, 1300 × 900mm bed</option>'
                '<option value="own">My own RDWorks files…</option></select></div>'
                '<div id="ownTpl" hidden data-tip="%s"><div class="grid2"><div class="field"><label class="lab" for="fEmpty">Empty project</label><input type="file" id="fEmpty" accept=".rld"></div>'
                '<div class="field"><label class="lab" for="fRect">One rectangle</label><input type="file" id="fRect" accept=".rld"></div></div></div>'
@@ -228,5 +228,5 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
         shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
               laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=1">\n<link rel="stylesheet" href="laser.css?v=4">',
-              '<script src="laser-engine.js?v=5"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="laser.js?v=4"></script>\n'))
+              '<script src="laser-engine.js?v=5"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="laser.js?v=5"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

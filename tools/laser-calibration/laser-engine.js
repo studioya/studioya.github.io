@@ -64,7 +64,7 @@ Drawing.prototype.layer = function (ci, L) { this.layers[ci] = L; };
 Drawing.prototype.runOrder = function () { var L = this.layers; return Object.keys(L).map(Number).sort(function (a, b) { return L[a].order - L[b].order; }); };
 
 // ------------------------------------------------------------------ presets --
-// starting points for a 150W CO2 tube (Bezalel's Ruida), not measured; from ruida_tools
+// starting points for a 150W CO2 tube (a Ruida machine), not measured; from ruida_tools
 var LABEL_SET = { thin: [400, 10, 10], cardboard: [300, 12, 10], wood: [200, 18, 12], acrylic: [200, 16, 12], paper: [700, 10, 10] };
 var PRESETS = [
   { key: 'cut-thin', group: 'Cut', name: 'Paper, textile, veneer, up to 1mm', title: 'CUT  paper / textile / veneer  <=1mm', family: 'thin', kind: 'cut',
