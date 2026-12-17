@@ -67,7 +67,8 @@ CSS = css + r"""
 html, body { background: #FFFFFF; }
 /* as tall as the intro needs, and no taller: the intro sits just under the header, the gauges below it */
 .band { position: relative; z-index: 0; width: 100%; overflow: hidden; margin-bottom: 32px; cursor: col-resize; }
-@media (min-width: 900px) { .band { overflow: visible; } .stage { overflow: hidden; } .band ~ * { position: relative; z-index: 1; } }   /* the bowl runs on behind the first section */
+@media (min-width: 900px) { .band { overflow: visible; margin-bottom: 0; } .band + .wrap > .section:first-child { padding-top: 28px; }   /* the first section comes up under the band */
+  .band { overflow: visible; } .stage { overflow: hidden; } .band ~ * { position: relative; z-index: 1; } }   /* the bowl runs on behind the first section */
 /* the looks (a study: five appearances for the same machine). Birch: the warm ground. Charcoal: the dark theme, the
    gauges and readout in birch, the intro panel kept light so its text and buttons read as on the page */
 .band.birch { background-color: #f1e9dc; }
@@ -91,11 +92,11 @@ html, body { background: #FFFFFF; }
 .intro { pointer-events: auto; max-width: 540px; padding: 30px 34px 28px; background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); cursor: auto; }
 .intro .roles { margin-bottom: 16px; }
 .intro .profile { margin-top: 18px; }
-.bandfoot { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: space-between; gap: 16px; padding: 0 max(48px, calc((100vw - 1296px) / 2 + 48px)); font: 500 12px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
+.bandfoot { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: space-between; gap: 16px; padding: 0 max(48px, calc((100% - 1296px) / 2 + 48px)); font: 500 12px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
 .bandfoot .ro { background: rgba(255,255,255,.86); padding: 4px 8px; font-variant-numeric: tabular-nums; }
 /* the print gauge: no control, only a reading. A vertical ink rule at the band's right edge with hand-set ticks; a
    square marker rides it at the mouse's height, which is how far along the print is (bottom the start, top done) */
-.gauge { position: absolute; right: calc(max(48px, calc((100vw - 1296px) / 2 + 48px)) - 13px);   /* its rule on the content's right edge */ top: 90px; bottom: 90px; /* top and bottom set from the intro panel */ width: 64px; display: grid; grid-template-rows: auto 1fr auto; justify-items: end; gap: 8px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
+.gauge { position: absolute; right: calc(max(48px, calc((100% - 1296px) / 2 + 48px)) - 13px);   /* its rule on the content's right edge */ top: 90px; bottom: 90px; /* top and bottom set from the intro panel */ width: 64px; display: grid; grid-template-rows: auto 1fr auto; justify-items: end; gap: 8px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
 .gauge .cap { font-weight: 700; text-transform: uppercase; letter-spacing: .01em; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .gauge output { font-variant-numeric: tabular-nums; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .gauge .rule { position: relative; width: 1px; height: 100%; margin-right: 12px; background: var(--ink); }
@@ -104,7 +105,7 @@ html, body { background: #FFFFFF; }
 .gauge .rule span:nth-of-type(1) { top: 0; } .gauge .rule span:nth-of-type(2) { top: 50%; } .gauge .rule span:nth-of-type(3) { top: 100%; }
 .gauge .mk { position: absolute; left: -6px; width: 13px; height: 13px; background: var(--ink); transform: translateY(-50%); top: 50%; }
 /* its partner along the bottom: the jitter, 0% to 1%, the mouse's position across the band */
-.hgauge { position: absolute; left: calc(max(48px, calc((100vw - 1296px) / 2 + 48px)) - 28px);   /* sticks out a little to the left of the intro panel */ right: calc(max(48px, calc((100vw - 1296px) / 2 + 48px)) + 69px); bottom: 66px;   /* ends short of the print gauge */ height: 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
+.hgauge { position: absolute; left: max(48px, calc((100% - 1296px) / 2 + 48px)); right: max(48px, calc((100% - 1296px) / 2 + 48px)); bottom: 66px;   /* from the content's left edge to its right edge, in line with the intro panel, the readout, and the button */ height: 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
 .hgauge .cap { font-weight: 700; text-transform: uppercase; letter-spacing: .01em; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .hgauge output { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .hgauge .rule { position: relative; height: 1px; background: var(--ink); }
@@ -112,6 +113,14 @@ html, body { background: #FFFFFF; }
 .hgauge .rule span { position: absolute; top: 9px; font: 400 10px/1 var(--mono); color: var(--muted); white-space: nowrap; transform: translateX(-50%); }
 .hgauge .rule span:nth-of-type(1) { left: 0; transform: none; } .hgauge .rule span:nth-of-type(2) { left: 50%; } .hgauge .rule span:nth-of-type(3) { right: 0; transform: none; }
 .hgauge .mk { position: absolute; top: -6px; width: 13px; height: 13px; background: var(--ink); transform: translateX(-50%); left: 100%; }
+@media (min-width: 900px) {
+  /* both gauges on a panel like the intro's (white at 70%, the page blurred behind it), their outer edges on the content's edges */
+  .gauge, .hgauge { background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); }
+  .gauge .cap, .gauge output, .hgauge .cap, .hgauge output { background: none; padding: 0; }
+  .gauge { right: max(48px, calc((100% - 1296px) / 2 + 48px)); width: 86px; padding: 10px 8px; }
+  .gauge .rule { margin-right: 6px; }
+  .hgauge { height: 46px; padding: 0 10px; bottom: 58px; }
+}
 .bandfoot b { color: var(--ink); font-weight: 700; } .bandfoot b.on { color: #E5322B; }
 .what { display: flex; align-items: center; gap: 10px; }
 .tagline { font: 400 12px/1 var(--mono); color: var(--muted); background: rgba(255,255,255,.86); padding: 6px 8px; }
@@ -321,11 +330,12 @@ JS = r"""
     /* on a wide screen the stage runs on below the band, behind the first section: the bowl's foot comes down to where
        that section starts, and its shadow falls behind the first pictures */
     const big = !MOBILE && innerWidth >= 900 && layers, next = band.nextElementSibling, mark1 = next && (next.querySelector('.tape') || next);
-    let gap = 0;
+    let gap = 0, lift = 0;
     if (big && mark1) {
       gap = Math.max(0, mark1.getBoundingClientRect().top - band.getBoundingClientRect().bottom - 28);
       stage.style.bottom = -Math.round(gap + innerWidth * .5 * SQ + 24) + 'px';   /* the gap, and room for the shadow */
-    } else stage.style.bottom = '';
+      lift = Math.round(band.getBoundingClientRect().top + scrollY); stage.style.top = -lift + 'px';   /* and up behind the header, for the nozzle over the rim */
+    } else { stage.style.bottom = ''; stage.style.top = ''; lift = 0; }
     let b = stage.getBoundingClientRect();
     if (MOBILE && layers) {   /* on the phone: the bowl across the whole width, centred, and the stage exactly as tall as it needs, with room above for the nozzle */
       const s0 = b.width * .98 / (2 * (R + XY_MM)), t0 = ZMAX + 2 * (R + XY_MM) * SQ;
@@ -342,11 +352,35 @@ JS = r"""
     base = (MOBILE ? H - tall * sc - 2 * sc : narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
     if (big && mark1) {   /* as wide as the window, or as tall as the room from under the header to the first section */
       let low = 0; for (const L of layers) low = Math.max(low, L.rmax * SQ - L.z);   /* the lowest point drawn, below the bed line */
-      const bottom = band.getBoundingClientRect().height + gap, up = ZMAX + (R + XY_MM) * SQ;
-      sc = Math.min(W * .99 / wide, (bottom - 36) / (up + low)); base = bottom - low * sc;
+      /* the bowl hangs from the top: its rim just under the header, as wide as the window (or as tall as the room down to the first section) */
+      const bottom = band.getBoundingClientRect().height + gap, up = ZMAX + (R + XY_MM) * SQ, top = 20;
+      sc = Math.min(W * .99 / wide, (bottom - top) / (up + low)); base = lift + top + up * sc;
+      /* and it grows, past the window's sides if need be, until its shadow reaches 70px into the first pictures */
+      const pics = next.querySelector('.doors, ul, img');
+      if (pics) {
+        const reach = pics.getBoundingClientRect().top - band.getBoundingClientRect().top + 70, sh = .92 * R * SQ;
+        sc = Math.max(sc, (reach - top) / (up + sh)); base = lift + top + up * sc;
+      }
     }
     if (MOBILE) placeGauge();
+    zoom = 1;
   }
+  /* the mouse wheel zooms the print, about the pointer, while the pointer is inside the frame the intro panel and the
+     gauges make; outside it, and whenever there is nothing left to zoom out of, the wheel scrolls the page as usual */
+  let zoom = 1, zraf = 0, home = null;
+  band.addEventListener('wheel', (e) => {
+    if (MOBILE || !layers || innerWidth < 900) return;
+    const b = band.getBoundingClientRect(), l = intro.getBoundingClientRect().left, r = mark.closest('.gauge').getBoundingClientRect().right;
+    if (e.clientX < l || e.clientX > r || e.clientY < b.top || e.clientY > b.bottom) return;
+    const k = Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0015)), z = Math.max(1, Math.min(6, zoom * k));
+    if (z === zoom) return;   /* fully out (or fully in): let the page scroll */
+    e.preventDefault();
+    if (zoom === 1) home = [cx, base, sc];
+    const s = stage.getBoundingClientRect(), mx = e.clientX - s.left, my = e.clientY - s.top, q = z / zoom;
+    if (z === 1) [cx, base, sc] = home; else { cx = mx + (cx - mx) * q; base = my + (base - my) * q; sc *= q; }
+    zoom = z; still = performance.now() + IDLE;
+    cancelAnimationFrame(zraf); zraf = requestAnimationFrame(() => { hatch = null; if (!gl) { cps = []; done = -1; } go(); });
+  }, { passive: false });
   const P = (x, y, z) => [cx + x * sc, base - z * sc + y * sc * SQ];
   function strokeSegs(g, a, b, width, colour, dy, only) {   /* only: 'wall' or 'skin' to draw just those moves */
     g.beginPath();
