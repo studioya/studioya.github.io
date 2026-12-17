@@ -204,7 +204,7 @@
   }
 
   // ---------- weaving: the pieces are worked out here (a few milliseconds even at 240 strands); the STL in the worker ----------
-  const worker = new Worker('weave-worker.js?v=6');
+  const worker = new Worker('weave-worker.js?v=7');
   const inkOf = (mask) => mask ? (x, y) => { const i = Math.floor(x * mask.sc), j = Math.floor((mask.L - y) * mask.sc); return i >= 0 && j >= 0 && i < mask.W && j < mask.W && mask.a[j * mask.W + i] > 127; } : null;
   async function make() {
     const seq = ++S.seq, o = opts(), mask = await inker(o);
@@ -249,13 +249,15 @@
     // one small tube, bent on the graphics card into each piece of strand: its centre runs from A to B, rising or falling
     // between them in an S (how round: `bend`, from the .gh's fillet), its section an ellipse R.x wide and R.y thick
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
-      in vec2 q; in vec3 A; in vec3 B; in float w; uniform mat4 M; uniform vec2 R; uniform float bend;
+      in vec2 q; in vec3 A; in vec3 B; in float w; in vec4 TT; uniform mat4 M; uniform vec2 R; uniform float bend;
       out vec3 vn; out vec3 vp; out float vw;
       void main(){
         float t = q.x, f = q.y, dz = B.z - A.z;
         float s = mix(t, t * t * (3.0 - 2.0 * t), bend), ds = mix(1.0, 6.0 * t * (1.0 - t), bend);
-        vec2 d = B.xy - A.xy;
-        vec3 c = vec3(A.xy + d * t, A.z + dz * s);
+        float t2 = t * t, t3 = t2 * t;                                        // across the cloth the centre follows a smooth curve through the crossings
+        vec2 xy = (2.0 * t3 - 3.0 * t2 + 1.0) * A.xy + (t3 - 2.0 * t2 + t) * TT.xy + (-2.0 * t3 + 3.0 * t2) * B.xy + (t3 - t2) * TT.zw;
+        vec2 d = (6.0 * t2 - 6.0 * t) * A.xy + (3.0 * t2 - 4.0 * t + 1.0) * TT.xy + (-6.0 * t2 + 6.0 * t) * B.xy + (3.0 * t2 - 2.0 * t) * TT.zw;
+        vec3 c = vec3(xy, A.z + dz * s);
         vec3 T = normalize(vec3(d, dz * ds));
         vec3 side = normalize(vec3(-d.y, d.x, 0.0));
         vec3 up = normalize(cross(side, T)); if (up.z < 0.0) up = -up;
@@ -278,7 +280,7 @@
         vec3 c = col * (0.30 + 0.24 * sky + 0.70 * d) * occ * (1.0 - 0.45 * rim * rim) + sp * occ;
         o = vec4(pow(c, vec3(0.95)), 1.0);
       }`));
-    gl.bindAttribLocation(prog, 0, 'q'); gl.bindAttribLocation(prog, 1, 'A'); gl.bindAttribLocation(prog, 2, 'B'); gl.bindAttribLocation(prog, 3, 'w');
+    gl.bindAttribLocation(prog, 0, 'q'); gl.bindAttribLocation(prog, 1, 'A'); gl.bindAttribLocation(prog, 2, 'B'); gl.bindAttribLocation(prog, 3, 'w'); gl.bindAttribLocation(prog, 4, 'TT');
     gl.linkProgram(prog);
     for (const k of ['M', 'R', 'bend', 'C', 'C2', 'Z', 'E']) U[k] = gl.getUniformLocation(prog, k);
     vao = gl.createVertexArray();
@@ -325,8 +327,8 @@
     tube(m.count);
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.inst); gl.bufferData(gl.ARRAY_BUFFER, m.inst, gl.DYNAMIC_DRAW);
-    for (const [loc, size, off] of [[1, 3, 0], [2, 3, 12], [3, 1, 24]]) {
-      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 28, off); gl.vertexAttribDivisor(loc, 1);
+    for (const [loc, size, off] of [[1, 3, 0], [2, 3, 12], [3, 1, 24], [4, 4, 28]]) {
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 44, off); gl.vertexAttribDivisor(loc, 1);
     }
     S.shown = m;
   }

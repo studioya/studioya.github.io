@@ -195,11 +195,14 @@
   // page's own work grows with the crossings (n²), not with the triangles, and a slider can move at 240 strands.
   function pieces(opt, ink) {
     const o = Object.assign({}, DEF, opt), g = grid(o, ink), st = strands(o, g);
-    const count = (st.warp.length + st.weft.length) * (g.n - 1), inst = new Float32Array(count * 7);
+    const count = (st.warp.length + st.weft.length) * (g.n - 1), inst = new Float32Array(count * 11);
     let q = 0;
+    // each piece also carries the strand's direction at its two ends (half the step between the neighbouring crossings),
+    // so the pieces of one strand join as one smooth curve even when randomness has moved the crossings off the line
     for (const [set, w] of [[st.warp, 1], [st.weft, 0]]) for (const s of set) for (let i = 0; i < s.p.length - 1; i++) {
-      const A = s.p[i], B = s.p[i + 1];
+      const A = s.p[i], B = s.p[i + 1], P = s.p[i - 1] || A, N = s.p[i + 2] || B, ka = i > 0 ? 0.5 : 1, kb = i + 2 < s.p.length ? 0.5 : 1;
       inst[q++] = A[0]; inst[q++] = A[1]; inst[q++] = A[2]; inst[q++] = B[0]; inst[q++] = B[1]; inst[q++] = B[2]; inst[q++] = w;
+      inst[q++] = (B[0] - P[0]) * ka; inst[q++] = (B[1] - P[1]) * ka; inst[q++] = (N[0] - A[0]) * kb; inst[q++] = (N[1] - A[1]) * kb;
     }
     const b = o.D / 2 / Math.max(1, o.flat), th = 2 * Math.atan(2 * o.wave / g.s);
     const bend = Math.min(1, 2 * Math.min(o.bump * Math.tan(th / 2), g.s / 2) / g.s);   // how much of each piece the fillet rounds

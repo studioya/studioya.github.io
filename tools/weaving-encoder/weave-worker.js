@@ -1,6 +1,6 @@
 /* The weaving encoder's worker: weaves off the page's own thread, so the page keeps turning while a slider moves.
    It also makes the STL at full detail when Save is pressed. */
-importScripts('weave-engine.js?v=7');
+importScripts('weave-engine.js?v=9');
 const STL_MOST = 6e6;   // the most triangles an STL gets (about 300MB); past that the strands are made a little coarser
 onmessage = (ev) => {
   const { seq, o, mask, detail, rough, stl } = ev.data;
