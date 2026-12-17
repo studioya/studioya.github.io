@@ -251,7 +251,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .tools .soon { color: var(--muted); }
 @media (max-width: 800px) { .tools .links { flex-direction: row; align-items: baseline; gap: 20px; } }
 </style>
-<link rel="stylesheet" href="bench.css?v=30">
+<link rel="stylesheet" href="bench.css?v=31">
+<link rel="stylesheet" href="/tools/share.css?v=1">
 </head>
 <body>
 <div id="app">
@@ -309,6 +310,7 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
   let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(tags, 120); });
 })();
 </script>
-<script src="bench.js?v=30"></script>
+<script src="/tools/share.js?v=1"></script>
+<script src="bench.js?v=31"></script>
 </body>
 </html>

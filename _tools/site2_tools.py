@@ -9,6 +9,7 @@ TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without 
 
 The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
 hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
+The Instagram image button and the credit note that every tool page shares are kept by hand in tools/share.js and tools/share.css.
 
 Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's index.html>]"""
 import html, os, re, sys
@@ -169,5 +170,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=30">', '<script src="bench.js?v=30"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=31">\n<link rel="stylesheet" href="/tools/share.css?v=1">',
+              '<script src="/tools/share.js?v=1"></script>\n<script src="bench.js?v=31"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

@@ -5,6 +5,7 @@
   const SITE = { jitter: 0.3, shift: 3, reach: 1, seed: 7, dir: 'random', extrude: 'flow', skirt: false, prog: false };   // the settings the page opens with: the homepage's, but shifting each move its own way
   const fmt = (v, nd) => (+v).toFixed(nd);
   const S = { name: '', layers: 0, moves: 0, clean: null, mud: null, text: '', rep: null, show: 'mud', colour: 'clay', pts: [], arcFound: null, yaw: -0.6, pitch: 1.0, zoom: 1, cx: 0, cy: 0, cz: 0, r: 1, px: 0, py: 0, sl: null, slicer: '', notes: [], busy: false, again: false, seq: 0, drag: null };
+  let share = null;           // the Instagram image button, once /tools/share.js has attached it
   const cv = $('cv'), G = glStart(cv), ctx = G ? null : cv.getContext('2d');   // drawn on the graphics card; the 2D canvas is the fallback
   let worker = null;
 
@@ -74,6 +75,7 @@
      
       + (S.slicer ? '\n' + S.slicer : '') + (b ? '\nbead ' + mm(b.w) + ' × ' + mm(b.h) + 'mm' : '') : '');
     $('bSave').disabled = !S.text || S.busy;
+    if (share) share.refresh();
   }
   function say(kind, text) { const m = $('msg'); m.hidden = !text; m.className = 'msg' + (kind ? ' ' + kind : ''); m.textContent = text; }
   function numbers() {
@@ -176,6 +178,7 @@
     S.zoom = 0.8 * Math.min(W / Math.max(u1 - u0, 1e-3), H / Math.max(v1 - v0, 1e-3)) / (Math.min(W, H) * 0.44 / S.r); S.px = (u0 + u1) / 2; S.py = (v0 + v1) / 2;
   }
   function size() {
+    if (S.shot) { const [w, h] = S.shot; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return Math.max(1, Math.max(w, h) / 900); }   // a still for the Instagram image
     const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     return d;
@@ -396,11 +399,30 @@
   });
   $('bSave').addEventListener('click', () => {
     if (!S.text) return;
-    const m = S.rep, tag = (m.ramp ? m.ramp.split(' ').map((q) => 'L' + q.replace(':', 'j')).join(' ') : 'j' + m.jitter_pct) + ' s' + m.seed;   // named as the skill names it
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.text], { type: 'text/plain' }));
-    a.download = S.name.replace(/\.(gcode|gco|g)$/i, '') + ' muddled ' + tag + '.gcode'; document.body.appendChild(a); a.click(); a.remove();
+    a.download = S.name.replace(/\.(gcode|gco|g)$/i, '') + ' muddled ' + tag() + '.gcode';   // named as the skill names it
+    document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   });
+
+  // ---------- the Instagram image (/tools/share.js) ----------
+  function still(w, h) {     // the print at its current angle, drawn w × h and framed to fill 80% of it, copied before the browser clears it
+    const k = Math.min(1, 2400 / Math.max(w, h)), keep = { zoom: S.zoom, px: S.px, py: S.py };
+    S.shot = [Math.round(w * k), Math.round(h * k)]; S.refit = true;
+    try { paint(false); const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; }
+    finally { S.shot = null; S.refit = false; Object.assign(S, keep); draw(); }
+  }
+  const tag = () => { const m = S.rep; return (m.ramp ? m.ramp.split(' ').map((q) => 'L' + q.replace(':', 'j')).join(' ') : 'j' + m.jitter_pct) + ' s' + m.seed; };
+  share = window.YAShare ? YAShare.attach({
+    tool: 'G-code muddler', url: 'yardenamir.com/tools/muddler', button: $('bReset').parentNode, note: document.querySelector('.bench'),
+    ready: () => !!S.text && !S.busy, picture: still,
+    title: () => S.name.replace(/\.(gcode|gco|g)$/i, '') + ', muddled',
+    details: () => {
+      const p = $('mProg').checked && S.pts.length ? 'Jitter ' + S.pts.map((q) => fmt(q[1], 2) + '%').join(' to ') : 'Jitter ' + fmt($('mJitter').value, 2) + '%';
+      return [p, 'Shift ' + fmt($('mShift').value, 1) + 'mm', 'Reach ' + fmt($('mReach').value, 1), 'Seed ' + $('mSeed').value, S.moves.toLocaleString('en') + ' moves'];
+    },
+    file: () => S.name.replace(/\.(gcode|gco|g)$/i, '') + ' muddled ' + tag(),
+  }) : null;
 
   // ---------- the controls ----------
   function set(p) {
