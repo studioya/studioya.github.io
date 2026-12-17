@@ -28,7 +28,7 @@ var TIPS = {
   sLb: 'A LightBurn project (.lbrn2): each square on its own layer, speed and power set.',
   sSvg: 'One colour per setting, in LightBurn’s layer colours. Set the speeds and powers by hand from the settings file.',
   sDxf: 'One DXF layer and colour per setting, in millimetres. Set the speeds and powers by hand from the settings file.',
-  sAi: 'Illustrator files for a Universal laser’s driver: its eight pen colours, hairline strokes, one file per speed, and a list of the pen settings. Its power and speed are in percent, not mm/s.',
+  sAi: 'Illustrator files for a Universal laser’s driver: its eight pen colours, hairline strokes, one file per speed, a driver settings file (.LAS) for each, and a list of the pen settings. Its power and speed are in percent, not mm/s.',
   sCsv: 'A table of every layer: colour, mode, speed, min and max power, in run order.',
   tplField: 'An .rld carries its machine’s bed size and layer colours. The built-in one is from Bezalel’s modelling centre.',
   flipTick: 'If a coupon’s text cuts upside down on your machine, save the .rld flipped.',

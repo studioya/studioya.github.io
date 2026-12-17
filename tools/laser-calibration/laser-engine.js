@@ -585,6 +585,39 @@ function ai(d, items, pen, title) {
   return out;
 }
 
+// Universal's settings file (.LAS), as its driver's Save button writes it. The layout is read from twelve real files
+// (VLS4.60 and VLS6.60, 2010s drivers): text, CRLF, a machine name in brackets, then Key=values with a trailing space;
+// the Pen keys hold eight values in pen order. Power and speed are percent x 10, PenRates is PPI, PenMode 1 = raster, 2 = vector.
+// pens: eight of {power, speed, mode} or null for a pen the drawing doesn't use.
+var LAS_MODELS = { 'VLS4.60': [6096, 4572], 'VLS6.60': [8128, 4572] };   // page, in tenths of a mm
+function las(model, pens) {
+  var page = LAS_MODELS[model], z16 = '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0', L = ['[' + model + ']'];
+  var kv = function (k, v) { L.push(k + '=' + v + ' '); }, row = function (k, f) { L.push(k + '=' + pens.map(f).join(' ') + '        '); };
+  var x10 = function (v) { return Math.max(1, Math.min(1000, Math.round(v * 10))); };
+  [['VectorPerformance', 1], ['VectorOptimizer', 3], ['RasterOptimizer', 2], ['DitherType', 1], ['MechTweak', 0], ['PrintMode', 0], ['PrintDir', 68],
+    ['FixtureType', 0], ['ShoulderResourceID', 0], ['ImageDensity', 53], ['RastMarkingAdj', 0], ['VectMarkingAdj', 0], ['VectCuttingAdj', 0],
+    ['FrameRasters', 0], ['LaserWatts1', 60], ['LaserWatts2', 0], ['LaserMode', 0], ['PageHeight', page[0]], ['PageWidth', page[1]],
+    ['RotaryOverlap', 19200], ['RotorCircumference', 0], ['RotaryFactor', 10000], ['VectorXScale', 10000], ['VectorYScale', 10000],
+    ['Enhanced', 0], ['Definition', 0], ['Contrast', 0], ['Density', 0], ['MaterialCode', 0], ['MaterialOrigin', 0], ['ShoulderMils', 0],
+    ['CustomHeightMils', 0], ['MaterialThickness', 0], ['Texture', '0 0']].forEach(function (p) { kv(p[0], p[1]); });
+  L.push('3DPwrCalib=' + z16 + '                ');
+  '0123456789ABCDEF'.split('').forEach(function (h) { L.push('ShoulderProfile' + h + '0=' + z16 + '                '); });
+  [['ShoulderName', ''], ['InvertColor', 0], ['MetricPage', 0], ['Mirror', 0], ['DualHeadInstalled', 0], ['SuperMode', 0], ['UseZPos', 0]].forEach(function (p) { kv(p[0], p[1]); });
+  row('PenPowers', function (p) { return p ? x10(p.power) : 500; });
+  row('PenSpeedsCips', function (p) { return p ? x10(p.speed) : 1000; });
+  row('PenRates', function () { return 500; });
+  row('PenKHz', function () { return 30000; });
+  row('PenSimmer', function () { return 200; });
+  row('PenWaveform', function () { return 0; });
+  row('PenZDisp', function () { return 0; });
+  row('PenColorOrder', function (p, i) { return i; });
+  row('PenAirAssist', function () { return 0; });
+  row('PenLaser', function () { return 1; });
+  row('PenMode', function (p) { return p ? p.mode : 0; });
+  kv('Language', 'English');
+  return L.join('\r\n') + '\r\n';
+}
+
 // the drawing for Universal's driver: {files: [{name, text}], why} — files is null when the pens don't suffice
 function uls(d, name) {
   var order = d.runOrder(), tests = order.filter(function (ci) { return ci !== LABEL && ci !== FRAME; });
@@ -595,15 +628,21 @@ function uls(d, name) {
   if (keys.length > ULS_TEST.length) return { files: null, why: 'Universal’s driver has eight pens: six ' + (grid ? 'powers (rows)' : 'settings') + ' at most, and this test has ' + keys.length + '.' };
   var pen = function (ci) { return ci === LABEL ? 0 : ci === FRAME ? ULS_FRAME : ULS_TEST[keys.indexOf(keyOf(ci))]; };
   var cols = grid ? tests.map(function (ci) { return d.layers[ci].col; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) : [null];
+  var base = [null, null, null, null, null, null, null, null], over = false;
+  var set = function (i, L, speed) { if (L.max > 100 || speed > 100) over = true; base[i] = { power: L.max, speed: speed, mode: L.mode === 'scan' ? 1 : 2 }; };
+  if (d.layers[LABEL]) set(0, d.layers[LABEL], d.layers[LABEL].speed);
   var pct = function (v) { return num(v) + '%'; }, pad = function (t, n) { t = String(t); while (t.length < n) t += ' '; return t; };
   lines.push(d.title, '', 'For a Universal laser, printed from Illustrator through its driver (manual control).',
     'The driver has eight pens. Lines are hairlines (0.001in), which it cuts as vectors; filled shapes are engraved.',
     'Its power and speed are in percent of the machine, not mm/s: the numbers here are the ones on the coupon. Change them to suit.', '');
-  lines.push(pad('Pen', 9) + pad('Mode', 8) + pad('Power', 8) + 'Speed', pad('Black', 9) + pad('Vector', 8) + pad('low', 8) + 'fast     labels: mark the surface only');
+  var lab = d.layers[LABEL];
+  lines.push(pad('Pen', 9) + pad('Mode', 8) + pad('Power', 8) + 'Speed', pad('Black', 9) + pad('Vector', 8) + pad(lab ? pct(lab.max) : 'low', 8) + (lab ? pct(lab.speed) : 'fast') + '     labels: mark the surface only');
   keys.forEach(function (k, i) {
     var ci = tests.filter(function (c) { return keyOf(c) === k; })[0], L = d.layers[ci];
+    set(ULS_TEST[i], L, L.speed);
     lines.push(pad(ULS[ULS_TEST[i]][0], 9) + pad(L.mode === 'scan' ? 'Raster' : 'Vector', 8) + pad(pct(L.max), 8) + (grid ? 'see below' : pct(L.speed)) + (grid ? '' : '     ' + L.name));
   });
+  if (d.layers[FRAME]) set(ULS_FRAME, d.layers[FRAME], d.layers[FRAME].speed);
   if (d.layers[FRAME]) lines.push(pad('Cyan', 9) + pad('Vector', 8) + pad(pct(d.layers[FRAME].max), 8) + pct(d.layers[FRAME].speed) + '     frame: cuts the coupon free, in the last file');
   if (grid) {
     lines.push('', 'One file per speed. Leave the sheet where it is, open the files in order, and before each print set this speed on the ' +
@@ -619,8 +658,23 @@ function uls(d, name) {
     });
     var fn = name + (grid ? '-' + (n + 1) + '-speed-' + num(sp) : '') + '.ai';
     files.push({ name: fn, text: ai(d, mine, pen, d.title + (grid ? ', speed ' + num(sp) : '')) });
+    Object.keys(LAS_MODELS).forEach(function (m) {
+      var pens = base.map(function (p, i) {
+        if (!p) return null;
+        if (i === 0) return n === 0 ? p : null;
+        if (i === ULS_FRAME) return n === cols.length - 1 ? p : null;
+        return { power: p.power, speed: grid ? sp : p.speed, mode: p.mode };
+      });
+      files.push({ name: 'driver-settings-' + m + '/' + fn.replace(/\.ai$/, '.LAS'), text: las(m, pens) });
+    });
     if (grid) lines.push(pad(fn, 44) + 'speed ' + pct(sp) + (n === 0 ? ', with the labels' : '') + (n === cols.length - 1 && d.layers[FRAME] ? ', with the frame' : ''));
   });
+  lines.push('', 'Driver settings (.LAS): each drawing has a settings file of the same name, in a folder per machine (' + Object.keys(LAS_MODELS).join(', ') + ').',
+    'In the driver’s manual control tab press Load, pick the file for your machine, look the pens over, then print.',
+    'The layout follows settings files saved by real VLS4.60 and VLS6.60 drivers. These ones have not been loaded on a machine yet:',
+    'check the pens against this list the first time. The files say a 60W laser and move no Z: focus by hand as usual.',
+    'Pens the drawing doesn’t use are left at the driver’s 50% power, 100% speed.');
+  if (over) lines.push('A number above 100 was written as 100%.');
   if (d.credit) lines.push('', d.credit);
   files.push({ name: name + '-pens.txt', text: lines.join('\r\n') + '\r\n' });
   return { files: files };
@@ -671,6 +725,6 @@ function csv(d) {
 var LC = { LB: LB, ACI: ACI, TEST_COLORS: TEST_COLORS, MAX_CELLS: MAX_CELLS, LABEL_SET: LABEL_SET, PRESETS: PRESETS, KERF_CUT: KERF_CUT, SCAN_SPEEDS: SCAN_SPEEDS,
   FILL_INTERVAL: FILL_INTERVAL, NEUTRAL: NEUTRAL, MATERIALS: MATERIALS, PURPOSES: PURPOSES, suggest: suggest, textLines: textLines, textWidth: textWidth, Drawing: Drawing, grid: grid, kerf: kerf, kerfCut: kerfCut, scan: scan,
   orient: orient, frameAuto: frameAuto, merged: merged, svg: svg, dxf: dxf, lbrn: lbrn, Template: Template, buildRld: buildRld, rld: rld, buildRd: buildRd, rd: rd,
-  scramble: scramble, unscramble: unscramble, csv: csv, ai: ai, uls: uls, zip: zip, num: num };
+  scramble: scramble, unscramble: unscramble, csv: csv, ai: ai, uls: uls, las: las, zip: zip, num: num };
 if (typeof module !== 'undefined' && module.exports) module.exports = LC; else root.LC = LC;
 })(typeof self !== 'undefined' ? self : this);
