@@ -2,7 +2,7 @@
    around it (dove-worker.js, dove-engine.js), and the joint is drawn on the graphics card, to turn, pull apart, and
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
-import { DEF } from './dove-engine.js?v=3';
+import { DEF } from './dove-engine.js?v=4';
 import { letters, traced, installed } from './dove-text.js?v=3';
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,7 @@ const KEYS = ['font', 'fontName', 'weight', 'text', 'size', 'track', 'stretch', 
 // The ground is the system's white surface.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 const PAIRS = { birch: [hex('#f1e9dc'), hex('#b4593a')], oak: [hex('#c79a5b'), hex('#262422')], white: [hex('#ffffff'), hex('#c79a5b')], terracotta: [hex('#b4593a'), hex('#f1e9dc')] };
-const S = { m: null, seq: 0, pair: 'birch', yaw: 0.4, tilt: 0.36, zoom: 1, px: 0, py: 0, drag: null, apart: 0, goal: 0, warn: '' };
+const S = { m: null, seq: 0, pair: 'birch', yaw: 0.4, tilt: 0.36, zoom: 1, px: 0, py: 0, drag: null, apart: 0, goal: 0, warn: '', fixes: 0 };
 const cv = $('cv');
 
 // ---------- settings ----------
@@ -26,7 +26,7 @@ function opts() {
 function reset() {
   for (const k of KEYS) { const el = $('d_' + k); if (k in DEF) el.value = DEF[k]; }
   $('d_font').value = 'Rubik'; $('d_weight').value = 'heavy';
-  outs();
+  S.lastKey = null; outs();
 }
 const mm = (x) => (Math.round(x * 100) / 100) + 'mm';
 function outs() {
@@ -49,7 +49,7 @@ function font(file) {
 }
 
 // ---------- cutting, in the worker; only the newest request counts ----------
-const worker = new Worker(new URL('dove-worker.js?v=3', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('dove-worker.js?v=4', import.meta.url), { type: 'module' });
 let busy = false, queued = null;
 async function make() {
   const seq = ++S.seq, o = opts();
@@ -78,7 +78,10 @@ async function make() {
     const r = info.o, dw = (o.W - r.W) / 2;
     polys = info.polys.map((p) => p.map(([a, t]) => [a + dw, ((t - r.T1) / r.stretch - r.lift + o.lift) * o.stretch + o.T1]));
     o.fill = info.fill || 'NonZero';
+    // the letters stay inside the boards: a setting that would push them out stops at the last value that still fits
+    if (!model(o, polys)(o)) { if (S.fixes++ < 3) { stop(o, polys); return make(); } }
   }
+  S.fixes = 0; S.good = Object.fromEntries(KEYS.map((k) => [k, $('d_' + k).value]));
   $('d_text').style.fontWeight = o.wt;
   queued = { seq, o, polys, info };
   $('readout').classList.add('busy');
@@ -103,8 +106,50 @@ worker.onmessage = (ev) => {
   }
   pump();
 };
-let timer = 0;
-function later(now) { clearTimeout(timer); timer = setTimeout(make, now ? 0 : 30); }
+// one cut per frame at most while a slider moves (no waiting for it to rest); the worker drops all but the newest
+let pend = 0;
+function later() { if (!pend) pend = requestAnimationFrame(() => { pend = 0; make(); }); }
+
+// ---------- keeping the letters inside the boards ----------
+// The letters must stay 1mm in from the ends of the joint, keep 1mm of base under them, reach up into the upright,
+// and reach down into the base. A model from the letters just drawn says how width and depth follow the settings
+// (width grows with size and spacing, depth with size and stretch), so a slider can be stopped without redrawing.
+const EDGE = 1, FLOOR = 1;
+function model(o, polys) {
+  let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9;
+  for (const p of polys) for (const [a, t] of p) { if (a < s0) s0 = a; if (a > s1) s1 = a; if (t < t0) t0 = t; if (t > t1) t1 = t; }
+  const gaps = Math.max(0, [...o.text].length - 1), ink = s1 - s0 - o.track * gaps;
+  const rb = (t0 - o.T1) / o.stretch - o.lift, rt = (t1 - o.T1) / o.stretch - o.lift;
+  return (q) => {
+    const k = q.size / o.size, b = q.T1 + (rb * k + q.lift) * q.stretch, t = q.T1 + (rt * k + q.lift) * q.stretch;
+    return ink * k + q.track * gaps <= q.W - 2 * EDGE + 1e-6 && b >= FLOOR - 1e-6 && b <= q.T1 - 0.5 && t >= q.T1 + 0.3;
+  };
+}
+function stop(o, polys) {
+  const ok = model(o, polys), key = S.lastKey, good = S.good;
+  // walk the slider back from where it was pushed, a step at a time, to the first value that fits
+  const walk = (k, to) => {
+    const el = $('d_' + k), st = +el.step || 1, v = +el.value, dir = Math.sign(to - v) || -1;
+    for (let i = 1; i < 5000; i++) {
+      const x = +(v + dir * st * i).toFixed(4);
+      if (x < +el.min - 1e-9 || x > +el.max + 1e-9) break;
+      if (ok({ ...o, [k]: x })) { el.value = x; return true; }
+      if (dir > 0 ? x >= to : x <= to) break;
+    }
+    return false;
+  };
+  const range = key && $('d_' + key).type === 'range';
+  if (range && good && walk(key, +good[key])) return outs();
+  // a new font, weight or start: smaller letters
+  if (!range && key !== 'text' && walk('size', 2)) return outs();
+  // typing past the end, or nothing else helps: the last setting that fitted
+  if (good && key) {
+    const el = $('d_' + key), at = el.selectionStart;
+    el.value = good[key];
+    if (key === 'text' && at != null) el.setSelectionRange(Math.max(0, at - 1), Math.max(0, at - 1));
+  }
+  outs();
+}
 
 // ---------- what came out ----------
 function report() {
@@ -120,9 +165,7 @@ function report() {
   $('numbers').hidden = false;
   // warnings: past the ends of the joint, letters that would fall out, letters that never reach the base
   const w = S.fontWarn ? [S.fontWarn] : [];
-  if (m.ext && (m.ext.s0 < -0.01 || m.ext.s1 > o.W + 0.01)) w.push('The message runs past the ends of the joint: make the letters smaller, the spacing tighter, or the boards wider.');
   if (m.upParts > 1) w.push((m.upParts - 1) + (m.upParts > 2 ? ' pieces don’t' : ' piece doesn’t') + ' reach the upright and would fall out: raise the letters into the upright.');
-  if (m.ext && m.ext.t0 > o.T1) w.push('The letters sit above the base, so they join nothing: lower them.');
   if (m.baseParts > 1) w.push('The base comes apart in ' + m.baseParts + ' pieces.');
   S.warn = w.join(' ');
   const msg = $('msg'); msg.hidden = !S.warn; msg.textContent = S.warn;
@@ -198,16 +241,16 @@ function matrix(w, h) {
   S.R0 = R0;
   return out;
 }
-let frame = 0, still = 0;
-function moving() { S.moving = true; clearTimeout(still); still = setTimeout(() => { S.moving = false; draw(); }, 160); }
+let frame = 0;
 function draw() { if (!frame) frame = requestAnimationFrame(paint); }
 function paint() {
   frame = 0;
   if (!gl || !S.m) return;
   // pulling apart: the upright slides out along x, the way it goes in
   if (S.apart !== S.goal) { S.apart += (S.goal - S.apart) * 0.22; if (Math.abs(S.goal - S.apart) < 0.05) S.apart = S.goal; draw(); }
-  // finer than the screen only when still; while turning, the screen's own pixels (at most 1.5 a point)
-  const sys = window.devicePixelRatio || 1, dpr = S.moving ? Math.min(sys, 1.5) : Math.min(2, Math.max(1.25, sys)), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  // one fixed resolution (the screen's, at least 1.25 and at most 2 a point): resizing the canvas when a drag starts
+  // and ends made the picture hitch
+  const sys = window.devicePixelRatio || 1, dpr = Math.min(2, Math.max(1.25, sys)), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const pr = PAIRS[S.pair];
   gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1);
@@ -232,7 +275,6 @@ window.addEventListener('resize', draw);
 cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); S.drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey }; });
 cv.addEventListener('pointermove', (e) => {
   if (!S.drag || !S.m) return;
-  moving();
   const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y; S.drag.x = e.clientX; S.drag.y = e.clientY;
   if (S.drag.pan) { const k = S.R0 * 2.5 / S.zoom / cv.clientHeight; S.px -= dx * k; S.py += dy * k; }
   else { S.yaw += dx * 0.008; S.tilt = Math.max(-1.2, Math.min(1.5, S.tilt + dy * 0.006)); }
@@ -241,7 +283,7 @@ cv.addEventListener('pointermove', (e) => {
 cv.addEventListener('pointerup', () => { S.drag = null; });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('dblclick', () => { fit(); draw(); });
-cv.addEventListener('wheel', (e) => { e.preventDefault(); moving(); S.zoom = Math.max(0.4, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); S.zoom = Math.max(0.4, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
 cv.addEventListener('keydown', (e) => {
   const k = { ArrowLeft: [-0.08, 0], ArrowRight: [0.08, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
   if (k) { e.preventDefault(); S.yaw += k[0]; S.tilt = Math.max(-1.2, Math.min(1.5, S.tilt + k[1])); draw(); }
@@ -306,12 +348,12 @@ function saved(m) {
 $('bSave').addEventListener('click', () => ask('both'));
 $('bBase').addEventListener('click', () => ask('base'));
 $('bUp').addEventListener('click', () => ask('up'));
-$('bReset').addEventListener('click', () => { reset(); fit(); later(true); });
+$('bReset').addEventListener('click', () => { reset(); fit(); later(); });
 
 for (const k of KEYS) {
   const el = $('d_' + k);
-  el.addEventListener('input', () => { outs(); later(false); });
-  el.addEventListener('change', () => { outs(); later(true); });
+  el.addEventListener('input', () => { S.lastKey = k; outs(); later(); });
+  el.addEventListener('change', () => { S.lastKey = k; outs(); later(); });
 }
 // the fonts on this computer, in the menu from the start. Where the browser can list them (Chrome and Edge) and the
 // visitor has said yes before, all of them; otherwise the common ones that are installed, found by measuring, with a

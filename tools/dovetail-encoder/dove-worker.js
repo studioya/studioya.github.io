@@ -1,7 +1,7 @@
 /* The dovetail encoder's worker: cuts the two boards with Manifold off the page's own thread, so the page keeps
    turning while a slider moves, and writes the STLs when Save is pressed. */
 import Module from './lib/manifold.js';
-import { build, triangles, stl, grained } from './dove-engine.js?v=3';
+import { build, triangles, stl, grained } from './dove-engine.js?v=4';
 
 const ready = Module().then((M) => { M.setup(); return M; });
 let last = null;                                              // the newest boards, kept for Save

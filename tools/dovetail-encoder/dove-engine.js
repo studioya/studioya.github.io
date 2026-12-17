@@ -33,14 +33,15 @@ export function build(M, o, letters) {
   // outlines out and holes in; mitred corners keep the outline as light as the font drew it.
   const polys = letters || [];
   const prof = keep(keep(new CrossSection(polys, o.fill || 'NonZero')).offset(0.1, 'Miter', 2));
-  const span = 4 * (L + T1 + T2);
-  const prism = (cs) => keep(keep(cs.extrude(span)).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, -span / 2, 0, 0, 1]));
-  // The upright is a slab between its inner and outer faces, so the part of the prism inside it is three plane cuts,
-  // far cheaper than a boolean with the board. The pins are that part; the holes in the base the same, from the
-  // clearance's wider outline, run 1mm past the outer face and below the floor (a cut exactly on a face leaves a skin).
-  const slab = (m, out, low) => keep(keep(keep(m.trimByPlane(n, face - T2)).trimByPlane([-n[0], 0, -n[2]], -(face + out))).trimByPlane([0, 0, 1], low));
-  const pins = slab(prism(prof), 0, 0);
-  const hole = o.clear > 0 ? slab(prism(keep(prof.offset(o.clear, 'Miter', 2))), 1, -1) : slab(prism(prof), 1, -1);
+  // The upright is a slab between its inner and outer faces, so the part of the prism inside it needs no boolean:
+  // extrude the outline along x for the slab's width at that angle (T2 / sin), then shear it so it leans with the
+  // upright (x falls by t / tan for every t up). The pins are that, above the floor; the holes in the base the same
+  // from the clearance's wider outline, 1mm past the outer face and below the floor (a cut exactly on a face leaves a skin).
+  const sn = Math.sin(th), cot = Math.cos(th) / sn, x0 = (face - T2) / sn;
+  const above = (cs, low) => keep(cs.intersect(keep(CrossSection.square([W + 4 + 2 * T1, 4 * (T1 + T2) + 40]).translate([-2 - T1, low]))));
+  const slab = (cs, len) => keep(keep(cs.extrude(len)).transform([0, 1, 0, 0, -cot, 0, 1, 0, 1, 0, 0, 0, x0, 0, 0, 1]));
+  const pins = slab(above(prof, 0), T2 / sn);
+  const hole = slab(above(o.clear > 0 ? keep(prof.offset(o.clear, 'Miter', 2)) : prof, -1), (T2 + 1) / sn);
   // below the base's top the upright sits inside the base, so what it keeps is the board above the base, and the pins
   const bo = solid(M, keep(base.subtract(hole))), uo = solid(M, keep(keep(up.trimByPlane([0, 0, 1], T1)).add(pins)));
 
