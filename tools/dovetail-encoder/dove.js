@@ -2,11 +2,11 @@
    around it (dove-worker.js, dove-engine.js), and the joint is drawn on the graphics card, to turn, pull apart, and
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
-import { DEF, uprightTop } from './dove-engine.js?v=6';
+import { DEF, uprightTop } from './dove-engine.js?v=7';
 import { letters, traced, installed } from './dove-text.js?v=6';
 
 const $ = (id) => document.getElementById(id);
-const KEYS = ['font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'grainOn', 'grain'];
+const KEYS = ['font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'tex', 'grain', 'layer'];
 // the design system's materials (tokens.json): birch, oak, terracotta, ink and white; the upright's, then the base's.
 // The ground is the system's white surface.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
@@ -19,7 +19,7 @@ const cv = $('cv');
 function opts() {
   const o = {};
   for (const k of KEYS) { const el = $('d_' + k); o[k] = el.type === 'range' ? num(k) : el.type === 'checkbox' ? el.checked : el.value; }
-  if (!o.grainOn) o.grain = 0;
+  if (o.tex !== 'wood') o.grain = 0;          // only the wood grain goes into the STLs
   o.text = o.text.replace(/\s+/g, ' ').trim();
   if (o.font === '__upload') o.font = 'Rubik';
   const ws = $('d_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
@@ -35,12 +35,11 @@ function setVal(k, x) { const el = $('d_' + k); el.value = x; if (el.type === 'r
 const get = (k) => $('d_' + k).type === 'range' ? num(k) : $('d_' + k).value;
 function reset() {
   for (const k of KEYS) if (k in DEF) setVal(k, DEF[k]);
-  $('d_grainOn').checked = true;
   $('d_font').value = 'Rubik'; $('d_weight').value = 'heavy';
   S.lastKey = null; outs();
 }
 function outs() {
-  $('d_grain').disabled = box('grain').disabled = !$('d_grainOn').checked;
+  const tex = $('d_tex').value; document.querySelector('.texWood').hidden = tex !== 'wood'; document.querySelector('.texPrint').hidden = tex !== 'print';
   $('d_weight').disabled = $('d_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
   for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
 }
@@ -57,7 +56,7 @@ function font(file) {
 }
 
 // ---------- cutting, in the worker; only the newest request counts ----------
-const worker = new Worker(new URL('dove-worker.js?v=6', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('dove-worker.js?v=7', import.meta.url), { type: 'module' });
 let busy = false, queued = null;
 async function make() {
   const seq = ++S.seq, o = opts();
@@ -196,6 +195,7 @@ if (gl) {
     // the upright's outer face normal, its grain's direction, (that face, the base's top), groove depth, which piece (0 base,
     // 1 upright), and (width, upright thickness, the upright's top end along its grain)
     uniform vec3 Nf; uniform vec3 Ug; uniform vec2 F; uniform float G; uniform int P; uniform vec3 B;
+    uniform int X; uniform float Lh;   // texture: 0 plain, 1 wood, 2 print layers of height Lh
     float gr(float u, float w) {                                         // the engine's grain(), line for line
       float v = w + 1.6 * sin(u * 0.045 + w * 0.03) + 0.7 * sin(u * 0.11 - w * 0.07 + 1.3) + 0.25 * sin(u * 0.31 + 2.1);
       float r = v / (2.3 + 0.6 * sin(w * 0.09 + 0.5)), f = fract(r) - 0.5;
@@ -214,10 +214,10 @@ if (gl) {
       // the grain pressed into the faces, drawn as light and shade: long grain (1) along the boards, rings (2) on their cut
       // ends, each with the two directions its pattern runs in; it fades where its lines would be finer than pixels
       int k = 0; float a = 0.0, b = 0.0; vec3 A = vec3(0.0), Bd = vec3(0.0, 1.0, 0.0);
-      if (G > 0.0) {
-        if (P == 0) {
+      if (X == 1) {
+        if (P == 0) {                // the base: its far end prints on the bed, so stays flat
           if (n.z > 0.9 && vo.z > F.y - 0.02) { k = 1; a = vo.x; b = vo.y; A = vec3(1.0, 0.0, 0.0); }
-          else if ((n.x < -0.9 && vo.x < 0.02) || (dot(n, Nf) > 0.9 && dot(vo, Nf) > F.x - 0.02)) { k = 2; a = vo.y; b = vo.z; A = vec3(0.0, 1.0, 0.0); Bd = vec3(0.0, 0.0, 1.0); }
+          else if (dot(n, Nf) > 0.9 && dot(vo, Nf) > F.x - 0.02) { k = 2; a = vo.y; b = vo.z; A = vec3(0.0, 1.0, 0.0); Bd = vec3(0.0, 0.0, 1.0); }
         } else {
           if (dot(n, Nf) > 0.9 && dot(vo, Nf) > F.x - 0.02) { k = 1; a = dot(vo, Ug); b = vo.y; A = Ug; }
           else if (dot(n, Ug) > 0.9 && dot(vo, Ug) > B.z - 0.02) { k = 2; a = vo.y; b = dot(vo, Nf) - (F.x - B.y); A = vec3(0.0, 1.0, 0.0); Bd = Nf; }
@@ -230,15 +230,31 @@ if (gl) {
         n = normalize(n + fade * 0.6 * G * (db * Bd + da * A));
         ao = 1.0 - fade * min(G / 0.3, 1.5) * 0.16 * g;
       }
+      // 3D print layers, as each half lies when printed (the base standing on its far end, the upright on its back): on
+      // the walls each layer's edge is a rounded bead Lh tall; the top shows the last layer's lines, 0.42mm wide at 45°
+      float an = 0.0; vec3 Tf = vec3(0.0);                               // the satin streak of printed lines, seen from afar
+      if (X == 2) {
+        vec3 D = P == 0 ? vec3(1.0, 0.0, 0.0) : Nf;                       // the way the print grows
+        float dn = dot(n, D), w = 0.0, q = 0.0; vec3 Q = vec3(0.0);
+        if (abs(dn) < 0.6) { w = Lh; q = dot(vo, D) - (P == 0 ? 0.0 : F.x - B.y); Q = D; }
+        else if (dn > 0.6) { vec3 S = cross(D, vec3(0.0, 1.0, 0.0)); w = 0.42; q = (dot(vo, S) + vo.y) * 0.70710678; Q = normalize(S + vec3(0.0, 1.0, 0.0)); }
+        if (w > 0.0) {
+          float f = fract(q / w), fade = 1.0 - smoothstep(0.25, 0.6, fwidth(q) / w);
+          n = normalize(n - fade * 0.7 * cos(3.14159265 * f) * Q);
+          ao = 1.0 - fade * 0.14 * (1.0 - sin(3.14159265 * f));
+          an = 1.0 - fade; Tf = normalize(cross(normalize(vn), Q));
+        }
+      }
       vec3 V = normalize(E - vp), L = normalize(vec3(0.55, -0.35, 0.75)), L2 = normalize(vec3(-0.6, 0.5, 0.2));
       float d = max(dot(n, L), 0.0), d2 = max(dot(n, L2), 0.0) * 0.25, sky = 0.5 + 0.5 * n.z;
       float sp = pow(max(dot(reflect(-L, n), V), 0.0), 30.0) * 0.12;
+      if (an > 0.0) { float tl = dot(Tf, normalize(L + V)); sp += an * pow(sqrt(max(0.0, 1.0 - tl * tl)), 48.0) * 0.22; }
       vec3 c = (C * (0.36 + 0.2 * sky + 0.58 * d + d2) + sp) * ao;
       o = vec4(pow(c, vec3(0.95)), 1.0);
     }`));
   gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 'n');
   gl.linkProgram(prog);
-  for (const u of ['M', 'E', 'C', 'T', 'Nf', 'Ug', 'F', 'G', 'P', 'B']) U[u] = gl.getUniformLocation(prog, u);
+  for (const u of ['M', 'E', 'C', 'T', 'Nf', 'Ug', 'F', 'G', 'P', 'B', 'X', 'Lh']) U[u] = gl.getUniformLocation(prog, u);
   // the creases, as lines in a darker shade of the same colour
   lines = gl.createProgram();
   gl.attachShader(lines, sh(gl.VERTEX_SHADER, `#version 300 es
@@ -304,6 +320,7 @@ function paint() {
   gl.uniform3fv(U.E, S.eye);
   const o = S.m.o, n = S.m.n, th = o.angle * Math.PI / 180, face = S.m.face;
   gl.uniform1f(U.G, o.grain || 0);
+  gl.uniform1i(U.X, o.tex === 'wood' ? 1 : o.tex === 'print' ? 2 : 0); gl.uniform1f(U.Lh, o.layer || 0.2);
   gl.uniform3f(U.B, o.W, o.T2, uprightTop(o));
   gl.uniform3f(U.Nf, n[0], 0, n[2]); gl.uniform3f(U.Ug, -Math.cos(th), 0, Math.sin(th)); gl.uniform2f(U.F, face, o.T1);
   const parts = [['base', tone, [0, 0, 0]], ['up', tone, [S.apart, 0, 0]]];

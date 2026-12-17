@@ -11,7 +11,7 @@
 
 export const DEF = {
   text: 'HANDMADE', size: 6.5, stretch: 1.1, lift: 0.8, track: 1.4,
-  L: 108.7, W: 63.7, T1: 11.25, T2: 11.25, angle: 90,
+  L: 108.7, W: 63.7, T1: 11.25, T2: 11.25, angle: 90, tex: 'wood', layer: 0.2,
   clear: 0.1, grain: 0.3,
 };
 
@@ -92,8 +92,7 @@ export function grained(m, which, o) {
       if (which === 'base') {
         let px = x, pz = z;
         if (z > o.T1 - e) pz -= k * grain(x, y);                               // long grain on the top
-        if (x < e) px += k * rings(y, z, W);                                    // rings on the far end
-        if (n[0] * x + n[2] * z > face - e) { const g = k * rings(y, z, W); px -= n[0] * g; pz -= n[2] * g; }   // and on the end in the joint
+        if (n[0] * x + n[2] * z > face - e) { const g = k * rings(y, z, W); px -= n[0] * g; pz -= n[2] * g; }   // rings on the end in the joint (the far end prints on the bed, so stays flat)
         P[i] = px; P[i + 2] = pz;
       } else {
         const u = d[0] * x + d[2] * z, t = n[0] * x + n[2] * z;
