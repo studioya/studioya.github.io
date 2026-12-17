@@ -242,7 +242,7 @@
   // ---------- drawing ----------
   const gl = cv.getContext('webgl2', { antialias: true });
   let prog = null, vao = null, nIdx = 0, U = {};
-  const T = { w: 0, h: 0 };
+  const T = { w: 0, h: 0 }, B = { cur: null, to: null, from: null, t0: 0 };
   if (gl) {
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
     prog = gl.createProgram();
@@ -390,7 +390,16 @@
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo);
     } else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, w, h); const cw = tint('weft'), cp = tint('warp'), bg = ground(cw, cp); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0, 0, w, h); const cw = tint('weft'), cp = tint('warp'), to = ground(cw, cp), now = performance.now();
+    // the ground eases to its new colour over a quarter of a second, not in one jump
+    if (!B.cur || S.shot || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (!S.shot) { B.cur = to.slice(); B.to = to; } }
+    else if (!B.to || to.some((v, i) => v !== B.to[i])) { B.from = B.cur.slice(); B.to = to; B.t0 = now; }
+    if (!S.shot && B.from) {
+      const k = Math.min(1, (now - B.t0) / 250), e = k * k * (3 - 2 * k);
+      B.cur = B.from.map((v, i) => v + (B.to[i] - v) * e);
+      if (k < 1) draw(); else B.from = null;
+    }
+    const bg = S.shot ? to : B.cur; gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.useProgram(prog); gl.bindVertexArray(vao);
     const m = S.shown, same = cw.every((v, i) => Math.abs(v - cp[i]) < 0.004);   // compared by colour, not by swatch: two own colours differ
