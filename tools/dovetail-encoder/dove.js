@@ -384,7 +384,9 @@ function zip(files) {     // stored, not compressed: plain and quick
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...dir, e.buffer], { type: 'application/zip' });
 }
-function ask(which) {
+async function ask(which) {
+  if (!S.m || saving) return;
+  if (window.YAShare && !(await YAShare.credit())) return;   // the credit ask comes before every file
   if (!S.m || saving) return;
   saving = which; report();
   $('bSave').textContent = 'Making the STLs…';
@@ -455,7 +457,6 @@ const share = window.YAShare ? YAShare.attach({
   tool: 'Handmade Encoder: dovetail',
   url: 'yardenamir.com/tools/dovetail-encoder',
   button: $('dSaves'),
-  note: $('dPrivate'),
   ready: () => !!(S.m && gl),
   picture: (w, h) => {
     const k = Math.min(1, 2048 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);

@@ -1,8 +1,10 @@
-/* Digital Tools: the Instagram image dialog and the credit note (tools/share.js). Uses the site's own --ink, --muted,
+/* Digital Tools: the Instagram image dialog and the credit ask before a download (tools/share.js). Uses the site's own --ink, --muted,
    --serif and --mono, its .btn and .tape. */
-.ya-credit { margin: 18px 0 0; max-width: 72ch; font: 400 16px/1.4 var(--serif); color: var(--muted); text-wrap: pretty; }
-.ya-credit b { font-weight: 600; color: var(--ink); }
-.ya-credit a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+/* the credit ask before a download (YAShare.credit) */
+.ya-share.ya-ask { max-width: min(440px, calc(100vw - 24px)); }
+.ya-ask .tape { align-self: flex-start; margin: 0; }
+.ya-ask-p { margin: 0; font: 400 18px/1.45 var(--serif); text-wrap: pretty; }
+.ya-ask-p a { color: var(--ink); }
 
 .ya-share { padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); max-width: min(560px, calc(100vw - 24px)); width: 100%; max-height: calc(100dvh - 24px); }
 .ya-share::backdrop { background: rgba(38, 36, 34, .45); }
