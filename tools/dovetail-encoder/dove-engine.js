@@ -73,7 +73,7 @@ export function grained(m, which, o) {
     for (let i = 0; i < count * 3; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2];
       if (which === 'base') { if (z > o.T1 - e) P[i + 2] = z - k * grain(x, y); }
-      else if (n[0] * x + n[2] * z > face - e && z > o.T1 + e) {
+      else if (n[0] * x + n[2] * z > face - e) {                // the front, and the letters' ends in the joint
         const g = k * grain(d[0] * x + d[2] * z, y);
         P[i] = x - n[0] * g; P[i + 2] = z - n[2] * g;
       }
@@ -92,6 +92,34 @@ function solid(M, m) {
 }
 
 // a Manifold as flat-shaded triangles for the screen: positions and normals, three vertices a triangle
+// the creases of a solid (faces meeting at more than about 25°) as line segments: drawn over both pieces so their
+// border shows when they are the same colour. Corners are matched by position, so seams in the mesh don't count.
+export function creases(m, deg = 25) {
+  const g = m.getMesh(), P = g.vertProperties, np = g.numProp, T = g.triVerts, k = T.length / 3, lim = Math.cos(deg * rad);
+  const id = new Map(), at = new Int32Array(P.length / np), N = new Float32Array(k * 3), seen = new Map(), out = [];
+  for (let i = 0; i < at.length; i++) {
+    const key = Math.round(P[i * np] * 1e4) + ',' + Math.round(P[i * np + 1] * 1e4) + ',' + Math.round(P[i * np + 2] * 1e4);
+    let j = id.get(key); if (j === undefined) { j = i; id.set(key, j); } at[i] = j;
+  }
+  for (let i = 0; i < k; i++) {
+    const a = T[i * 3] * np, b = T[i * 3 + 1] * np, c = T[i * 3 + 2] * np;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1;
+    N[i * 3] = nx / l; N[i * 3 + 1] = ny / l; N[i * 3 + 2] = nz / l;
+    for (let j = 0; j < 3; j++) {
+      const p = at[T[i * 3 + j]], q = at[T[i * 3 + (j + 1) % 3]], key = p < q ? p * 4194304 + q : q * 4194304 + p;
+      const o = seen.get(key);
+      if (o === undefined) { seen.set(key, i); continue; }
+      seen.delete(key);
+      if (N[o * 3] * N[i * 3] + N[o * 3 + 1] * N[i * 3 + 1] + N[o * 3 + 2] * N[i * 3 + 2] < lim) out.push(p, q);
+    }
+  }
+  for (const [key] of seen) out.push(Math.floor(key / 4194304), key % 4194304);   // open edges, if any
+  const v = new Float32Array(out.length * 3);
+  out.forEach((i, j) => { v[j * 3] = P[i * np]; v[j * 3 + 1] = P[i * np + 1]; v[j * 3 + 2] = P[i * np + 2]; });
+  return v;
+}
+
 export function triangles(m, flip) {
   const g = m.getMesh(), P = g.vertProperties, np = g.numProp, T = g.triVerts, k = T.length / 3;
   const v = new Float32Array(k * 9), nr = new Float32Array(k * 9);

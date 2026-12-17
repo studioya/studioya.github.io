@@ -2,8 +2,8 @@
 .bench input[type=text] { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 20px/1 'Rubik', var(--mono); letter-spacing: .02em; }
 .bench input[type=text]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .stage canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-/* each colour swatch is a pair: the upright's colour over the base's */
-.stage .shades button { background: linear-gradient(135deg, var(--c) 0 50%, var(--d) 50% 100%); }
+/* each colour swatch: the one colour of both pieces */
+.stage .shades button { background: var(--c); }
 .bench .grid2.fonts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .bench [hidden] { display: none !important; }
 
@@ -39,3 +39,12 @@
 /* warnings sit in the stage, under the readout, as on the weave page, so the panel never moves */
 .stage .msg { position: absolute; left: 0; top: 34px; z-index: 1; max-width: min(100%, 460px); margin: 0; border: 0; padding: 8px 12px 9px; font: 500 12px/1.5 var(--mono); pointer-events: none; }
 .bench .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+/* the exact value beside each slider's name: reads like the bold value it replaces (sized to its digits, unit right after
+   it), and shows a box only when hovered or typed in */
+.bench .field .num { display: inline-flex; align-items: baseline; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.bench .field .num input { box-sizing: content-box; width: 4ch; min-width: 2ch; min-height: 0; height: 1.3em; padding: 0 1px; margin: 0; border: 0; border-radius: 0;
+  box-shadow: 0 0 0 1px transparent; background: transparent; color: inherit; font: inherit; line-height: inherit; text-align: right;
+  -moz-appearance: textfield; appearance: textfield; }
+.bench .field .num input::-webkit-inner-spin-button, .bench .field .num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.bench .field .num input:hover { box-shadow: 0 0 0 1px rgba(38, 36, 34, .35); }
+.bench .field .num input:focus { box-shadow: 0 0 0 1px var(--ink); background: #fff; outline: none; }

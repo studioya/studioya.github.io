@@ -2,7 +2,7 @@
    around it (dove-worker.js, dove-engine.js), and the joint is drawn on the graphics card, to turn, pull apart, and
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
-import { DEF } from './dove-engine.js?v=4';
+import { DEF } from './dove-engine.js?v=5';
 import { letters, traced, installed } from './dove-text.js?v=6';
 
 const $ = (id) => document.getElementById(id);
@@ -10,30 +10,34 @@ const KEYS = ['font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L',
 // the design system's materials (tokens.json): birch, oak, terracotta, ink and white; the upright's, then the base's.
 // The ground is the system's white surface.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
-const PAIRS = { birch: [hex('#f1e9dc'), hex('#b4593a')], oak: [hex('#c79a5b'), hex('#262422')], white: [hex('#ffffff'), hex('#c79a5b')], terracotta: [hex('#b4593a'), hex('#f1e9dc')] };
+// one colour for both pieces (the design system's materials); the border between them is drawn as a darker line
+const TONES = { birch: hex('#f1e9dc'), oak: hex('#c79a5b'), white: hex('#ffffff'), terracotta: hex('#b4593a') };
 const S = { m: null, seq: 0, pair: 'birch', yaw: 0.4, tilt: 0.36, zoom: 1, px: 0, py: 0, drag: null, apart: 0, goal: 0, warn: '', fixes: 0 };
 const cv = $('cv');
 
 // ---------- settings ----------
 function opts() {
   const o = {};
-  for (const k of KEYS) { const el = $('d_' + k); o[k] = el.type === 'range' ? +el.value : el.value; }
+  for (const k of KEYS) { const el = $('d_' + k); o[k] = el.type === 'range' ? num(k) : el.value; }
   o.text = o.text.replace(/\s+/g, ' ').trim();
   if (o.font === '__upload') o.font = 'Rubik';
   const ws = $('d_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
   o.wt = +(o.weight === 'heavy' ? ws[ws.length - 1] : ws[0]);
   return o;
 }
+// a slider's value is the number in the box beside it: the slider moves in steps, the box takes any value in range
+const box = (k) => $('d_' + k + 'N');
+function num(k) { const v = parseFloat(box(k).value), el = $('d_' + k); return Number.isFinite(v) ? Math.min(+el.max, Math.max(+el.min, v)) : +el.value; }
+const tidy = (x) => String(Math.round(x * 1000) / 1000);
+const fitBox = (b) => { b.style.width = Math.max(2, b.value.length) + 'ch'; };
+function setVal(k, x) { const el = $('d_' + k); el.value = x; if (el.type === 'range') { box(k).value = tidy(+x); fitBox(box(k)); } }
+const get = (k) => $('d_' + k).type === 'range' ? num(k) : $('d_' + k).value;
 function reset() {
-  for (const k of KEYS) { const el = $('d_' + k); if (k in DEF) el.value = DEF[k]; }
+  for (const k of KEYS) if (k in DEF) setVal(k, DEF[k]);
   $('d_font').value = 'Rubik'; $('d_weight').value = 'heavy';
   S.lastKey = null; outs();
 }
-const mm = (x) => (Math.round(x * 100) / 100) + 'mm';
 function outs() {
-  const o = opts(), put = (k, s) => { const el = $('d_' + k + 'Out'); if (el) el.textContent = s; };
-  put('size', mm(o.size)); put('track', mm(o.track)); put('stretch', o.stretch + '×'); put('lift', mm(o.lift));
-  put('L', mm(o.L)); put('W', mm(o.W)); put('T1', mm(o.T1)); put('T2', mm(o.T2)); put('angle', o.angle + '°'); put('clear', o.clear ? mm(o.clear) : 'none'); put('grain', o.grain ? mm(o.grain) + ' deep' : 'smooth');
   $('d_weight').disabled = $('d_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
   for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
 }
@@ -50,7 +54,7 @@ function font(file) {
 }
 
 // ---------- cutting, in the worker; only the newest request counts ----------
-const worker = new Worker(new URL('dove-worker.js?v=4', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('dove-worker.js?v=5', import.meta.url), { type: 'module' });
 let busy = false, queued = null;
 async function make() {
   const seq = ++S.seq, o = opts();
@@ -83,7 +87,7 @@ async function make() {
     // the letters stay inside the boards: a setting that would push them out stops at the last value that still fits
     if (!model(o, polys)(o)) { if (S.fixes++ < 3) { stop(o, polys); return make(); } }
   }
-  S.fixes = 0; S.good = Object.fromEntries(KEYS.map((k) => [k, $('d_' + k).value]));
+  S.fixes = 0; S.good = Object.fromEntries(KEYS.map((k) => [k, get(k)]));
   $('d_text').style.fontWeight = o.wt;
   queued = { seq, o, polys, info };
   $('readout').classList.add('busy');
@@ -131,11 +135,11 @@ function stop(o, polys) {
   const ok = model(o, polys), key = S.lastKey, good = S.good;
   // walk the slider back from where it was pushed, a step at a time, to the first value that fits
   const walk = (k, to) => {
-    const el = $('d_' + k), st = +el.step || 1, v = +el.value, dir = Math.sign(to - v) || -1;
+    const el = $('d_' + k), st = +el.step || 1, v = o[k], dir = Math.sign(to - v) || -1;
     for (let i = 1; i < 5000; i++) {
       const x = +(v + dir * st * i).toFixed(4);
       if (x < +el.min - 1e-9 || x > +el.max + 1e-9) break;
-      if (ok({ ...o, [k]: x })) { el.value = x; return true; }
+      if (ok({ ...o, [k]: x })) { setVal(k, x); return true; }
       if (dir > 0 ? x >= to : x <= to) break;
     }
     return false;
@@ -147,7 +151,7 @@ function stop(o, polys) {
   // typing past the end, or nothing else helps: the last setting that fitted
   if (good && key) {
     const el = $('d_' + key), at = el.selectionStart;
-    el.value = good[key];
+    setVal(key, good[key]);
     if (key === 'text' && at != null) el.setSelectionRange(Math.max(0, at - 1), Math.max(0, at - 1));
   }
   outs();
@@ -176,7 +180,7 @@ function report() {
 
 // ---------- drawing ----------
 const gl = cv.getContext('webgl2', { antialias: true });
-let prog = null; const U = {};
+let prog = null, lines = null; const U = {}, UL = {};
 const mesh = { base: null, up: null };
 if (gl) {
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
@@ -212,15 +216,26 @@ if (gl) {
   gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 'n');
   gl.linkProgram(prog);
   for (const u of ['M', 'E', 'C', 'T', 'Nf', 'Ug', 'F', 'G']) U[u] = gl.getUniformLocation(prog, u);
+  // the creases, as lines in a darker shade of the same colour
+  lines = gl.createProgram();
+  gl.attachShader(lines, sh(gl.VERTEX_SHADER, `#version 300 es
+    in vec3 p; uniform mat4 M; uniform vec3 T; void main(){ gl_Position = M * vec4(p + T, 1.0); }`));
+  gl.attachShader(lines, sh(gl.FRAGMENT_SHADER, `#version 300 es
+    precision highp float; uniform vec3 C; out vec4 o; void main(){ o = vec4(C, 1.0); }`));
+  gl.bindAttribLocation(lines, 0, 'p'); gl.linkProgram(lines);
+  for (const u of ['M', 'C', 'T']) UL[u] = gl.getUniformLocation(lines, u);
 } else {
   $('readText').textContent = 'THIS BROWSER CAN’T DRAW IN 3D';
 }
 function part(t, old) {
-  const vao = old ? old.vao : gl.createVertexArray(), b = old ? old.b : [gl.createBuffer(), gl.createBuffer()];
+  const vao = old ? old.vao : gl.createVertexArray(), b = old ? old.b : [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+  const lv = old ? old.lv : gl.createVertexArray();
+  gl.bindVertexArray(lv);
+  gl.bindBuffer(gl.ARRAY_BUFFER, b[2]); gl.bufferData(gl.ARRAY_BUFFER, t.e, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.bufferData(gl.ARRAY_BUFFER, t.v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, b[1]); gl.bufferData(gl.ARRAY_BUFFER, t.nr, gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-  return { vao, b, k: t.v.length / 3 };
+  return { vao, b, k: t.v.length / 3, lv, le: t.e.length / 3 };
 }
 function upload(m) { if (!gl) return; mesh.base = part(m.base, mesh.base); mesh.up = part(m.up, mesh.up); }
 function fit() { S.yaw = 0.4; S.tilt = 0.36; S.zoom = 1; S.px = S.py = 0; }
@@ -254,22 +269,33 @@ function paint() {
   // and ends made the picture hitch
   const sys = window.devicePixelRatio || 1, dpr = Math.min(2, Math.max(1.25, sys)), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const pr = PAIRS[S.pair];
+  const tone = TONES[S.pair], ink = tone.map((c) => c * 0.3);
   gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+  // the faces sit a hair behind the lines drawn on their creases
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
   gl.useProgram(prog);
-  gl.uniformMatrix4fv(U.M, false, matrix(w, h));
+  const mx = matrix(w, h);
+  gl.uniformMatrix4fv(U.M, false, mx);
   gl.uniform3fv(U.E, S.eye);
   const o = S.m.o, n = S.m.n, th = o.angle * Math.PI / 180, face = S.m.face;
   gl.uniform1f(U.G, o.grain || 0);
-  for (const [k, c, t] of [['base', pr[1], [0, 0, 0]], ['up', pr[0], [S.apart, 0, 0]]]) {
+  const parts = [['base', tone, [0, 0, 0]], ['up', tone, [S.apart, 0, 0]]];
+  for (const [k, c, t] of parts) {
     const p = mesh[k]; if (!p) continue;
     gl.bindVertexArray(p.vao);
     gl.uniform3fv(U.C, c); gl.uniform3fv(U.T, t);
     if (k === 'base') { gl.uniform3f(U.Nf, 0, 0, 1); gl.uniform3f(U.Ug, 1, 0, 0); gl.uniform2f(U.F, o.T1, -1e9); }
-    else { gl.uniform3f(U.Nf, n[0], 0, n[2]); gl.uniform3f(U.Ug, -Math.cos(th), 0, Math.sin(th)); gl.uniform2f(U.F, face, o.T1 + 0.04); }
+    else { gl.uniform3f(U.Nf, n[0], 0, n[2]); gl.uniform3f(U.Ug, -Math.cos(th), 0, Math.sin(th)); gl.uniform2f(U.F, face, -1e9); }
     gl.drawArrays(gl.TRIANGLES, 0, p.k);
+  }
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.useProgram(lines);
+  gl.uniformMatrix4fv(UL.M, false, mx); gl.uniform3fv(UL.C, ink);
+  for (const [k, , t] of parts) {
+    const p = mesh[k]; if (!p || !p.le) continue;
+    gl.bindVertexArray(p.lv); gl.uniform3fv(UL.T, t); gl.drawArrays(gl.LINES, 0, p.le);
   }
 }
 window.addEventListener('resize', draw);
@@ -354,8 +380,19 @@ $('bReset').addEventListener('click', () => { reset(); fit(); later(); });
 
 for (const k of KEYS) {
   const el = $('d_' + k);
-  el.addEventListener('input', () => { S.lastKey = k; outs(); later(); });
-  el.addEventListener('change', () => { S.lastKey = k; outs(); later(); });
+  const range = el.type === 'range';
+  el.addEventListener('input', () => { S.lastKey = k; if (range) { box(k).value = el.value; fitBox(box(k)); } outs(); later(); });
+  el.addEventListener('change', () => { S.lastKey = k; if (range) { box(k).value = el.value; fitBox(box(k)); } outs(); later(); });
+  if (!range) continue;
+  // typing: a number in range moves the slider at once; leaving the box tidies it (empty or out of range: the nearest)
+  box(k).addEventListener('input', () => {
+    fitBox(box(k));
+    const v = parseFloat(box(k).value);
+    if (!Number.isFinite(v) || v < +el.min || v > +el.max) return;
+    el.value = v; S.lastKey = k; outs(); later();
+  });
+  box(k).addEventListener('change', () => { setVal(k, num(k)); S.lastKey = k; outs(); later(); });
+  box(k).addEventListener('keydown', (e) => { if (e.key === 'Enter') box(k).blur(); });
 }
 // The fonts, as on the weaving encoder: Rubik from the Grasshopper file (read from this site for its outlines), ten
 // Google Fonts, and any font file the visitor uploads (it stays in the browser). A Google Font's stylesheet is added the

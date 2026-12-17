@@ -195,8 +195,12 @@ def weaver():
 
 def dovetailer():
     """the dovetail encoder's bench: the joint on the left, the message, the boards and the fit on the right"""
-    f = lambda lab, inp, hint='', cls='': '<label class="field%s"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
-        (' ' + cls) if cls else '', lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
+    # each slider has a box beside its name for typing an exact value
+    unit = {'d_stretch': '\u00d7', 'd_angle': '\u00b0'}
+    f = lambda lab, inp, hint='', cls='': ('<div class="field%s"><span><label for="%s">%s</label> <span class="num">'
+        '<input type="number" id="%sN" min="%s" max="%s" step="any" value="%s" inputmode="decimal" aria-label="%s, exact value">%s</span></span>%s%s</div>') % (
+        (' ' + cls) if cls else '', inp[0], lab, inp[0], inp[1], inp[2], inp[4], lab, unit.get(inp[0], 'mm'),
+        '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
     # the same fonts as the weaving encoder: Rubik from the file, ten Google Fonts, and one the visitor uploads
     lat = (('Archivo Black', '400'), ('Rubik Mono One', '400'), ('Bungee', '400'), ('Tiny5', '400'), ('Kode Mono', '400,700'))
     heb = (('Noto Sans Hebrew', '400,900'), ('Heebo', '400,900'), ('Miriam Libre', '400,700'), ('Suez One', '400'), ('Fredoka', '400,700'))
@@ -223,7 +227,7 @@ def dovetailer():
              + '</div>'
              + '<div class="col c-det"><div class="rule"></div><span class="tape">Fit</span>'
              + f('Clearance', ('d_clear', 0, 0.5, 0.05, 0.1), '<p class="hint">%s</p>' % glue('The holes in the base are this much larger all round, so a print slides together. The file had none.'))
-             + f('Wood grain', ('d_grain', 0, 0.6, 0.05, 0.3), '<p class="hint">%s</p>' % glue('Pressed into the base\u2019s top and the upright\u2019s front, the faces that print facing up.'))
+             + f('Wood grain', ('d_grain', 0, 0.6, 0.05, 0.3), '<p class="hint">%s</p>' % glue('Pressed into the base\u2019s top, the upright\u2019s front, and the ends of the letters: the faces that print facing up.'))
              + '</div>'
              + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
@@ -239,10 +243,9 @@ def dovetailer():
              '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
              '<path d="M3 21h11v-5"/><path d="M14 16V4"/><path d="M18 4v17"/><path d="M20 12.5h4.5M22.5 10.5l2 2-2 2"/></svg></button>'
              '<div class="shades" id="dColour" role="radiogroup" aria-label="Colours">'
-             + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s;--d:%s"></button>'
-                       % ('true' if i == 0 else 'false', k, n, n, c, d) for i, (k, n, c, d) in enumerate(
-                           (('birch', 'Birch on terracotta', '#f1e9dc', '#b4593a'), ('oak', 'Oak on ink', '#c79a5b', '#262422'),
-                            ('white', 'White on oak', '#ffffff', '#c79a5b'), ('terracotta', 'Terracotta on birch', '#b4593a', '#f1e9dc'))))
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
+                       % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
+                           (('birch', 'Birch', '#f1e9dc'), ('oak', 'Oak', '#c79a5b'), ('white', 'White', '#ffffff'), ('terracotta', 'Terracotta', '#b4593a'))))
              + '</div></div>')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Handmade Encoder: dovetail</h1><p>%s</p></section>'
             '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
@@ -302,6 +305,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'dovetail-encoder'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
-              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=5">',
-              '<script type="module" src="dove.js?v=8"></script>\n'))
+              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=8">',
+              '<script type="module" src="dove.js?v=10"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
