@@ -179,6 +179,18 @@
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + r] * V[c * 4 + k]; out[c * 4 + r] = s; }
     return out;
   }
+  // the ground behind the weave: the chosen colour's opposite hue, muted, dark behind a light colour and light behind a dark one
+  function ground(c) {
+    const mx = Math.max(...c), mn = Math.min(...c), d = mx - mn, l = (mx + mn) / 2;
+    let h = 0;
+    if (d > 1e-4) h = mx === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : mx === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+    h = (h / 6 + 0.5) % 1;                                        // the opposite hue
+    const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const L = lum > 0.42 ? 0.2 : 0.9, S = d > 0.08 ? 0.35 : 0;   // greys and whites get a neutral ground
+    const q = L < 0.5 ? L * (1 + S) : L + S - L * S, p = 2 * L - q;
+    const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    return [f(h + 1 / 3), f(h), f(h - 1 / 3)];
+  }
   let frame = 0;
   function draw() { if (!frame) frame = requestAnimationFrame(paint); }
   function paint() {
@@ -186,7 +198,7 @@
     if (!gl || !S.shown) return;
     const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0, 0, w, h); const bg = ground(COL[S.colour]); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.useProgram(prog); gl.bindVertexArray(vao);
     const m = S.shown, c = COL[S.colour];

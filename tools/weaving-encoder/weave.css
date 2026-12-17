@@ -3,9 +3,11 @@
 .bench input[type=text]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .stage canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
 .panel .row .btn + .btn.primary { flex: 1 1 100%; }
-/* the own-colour swatch: the test plate's 45° hatch until a colour is picked, then that colour */
-.stage .shades .pick { position: relative; width: 32px; height: 32px; border: 1px solid var(--ink); background: repeating-linear-gradient(45deg, var(--ink) 0 1.2px, #fff 1.2px 4.4px); box-shadow: inset 0 0 0 3px #fff; cursor: pointer; }
-.stage .shades .pick[style*="--c"] { background: var(--c); }
+/* the own-colour swatch: the usual colour wheel; once a colour is picked, that colour with a small wheel in the corner */
+.stage .shades .pick { position: relative; width: 32px; height: 32px; border: 1px solid var(--ink); background: conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); box-shadow: inset 0 0 0 3px #fff; cursor: pointer; }
+.stage .shades .pick[style*="--c"] { background: radial-gradient(circle at 100% 100%, transparent 7px, var(--c) 7.5px), conic-gradient(from 90deg at 100% 100%, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
 .stage .shades .pick[aria-checked="true"] { box-shadow: none; outline: 2px solid var(--ink); outline-offset: 2px; }
 .stage .shades .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .stage .shades .pick:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* on a dark ground the chosen swatch's ring is white */
+.stage.dark .shades button[aria-checked="true"], .stage.dark .shades .pick[aria-checked="true"] { outline-color: #fff; }
