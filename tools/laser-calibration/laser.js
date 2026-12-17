@@ -261,20 +261,20 @@ function loadOwn() {
   }).catch(function (e) { msg(e.message || 'Those files could not be read.', true); });
 }
 
-$('sRld').addEventListener('click', function () {
+$('sRld').addEventListener('click', async function () { if (window.YAShare && !(await YAShare.credit())) return;
   template().then(function (t) { save(LC.rld(t, drawing, $('lFlip').checked), '.rld'); }).catch(function (e) { msg(e.message, true); });
 });
-$('sRd').addEventListener('click', function () {
+$('sRd').addEventListener('click', async function () { if (window.YAShare && !(await YAShare.credit())) return;
   template().then(function (t) { var b = LC.rd(t, drawing); if (b) save(b, '.rd'); }).catch(function (e) { msg(e.message, true); });
 });
-$('sLb').addEventListener('click', function () { save(LC.lbrn(drawing, notes()), '.lbrn2', 'application/xml'); });
-$('sSvg').addEventListener('click', function () { save(LC.svg(drawing), '.svg', 'image/svg+xml'); });
-$('sDxf').addEventListener('click', function () { save(LC.dxf(drawing), '.dxf', 'application/dxf'); });
-$('sAi').addEventListener('click', function () {
+$('sLb').addEventListener('click', async function () { if (window.YAShare && !(await YAShare.credit())) return; save(LC.lbrn(drawing, notes()), '.lbrn2', 'application/xml'); });
+$('sSvg').addEventListener('click', async function () { if (window.YAShare && !(await YAShare.credit())) return; save(LC.svg(drawing), '.svg', 'image/svg+xml'); });
+$('sDxf').addEventListener('click', async function () { if (window.YAShare && !(await YAShare.credit())) return; save(LC.dxf(drawing), '.dxf', 'application/dxf'); });
+$('sAi').addEventListener('click', async function () { if (window.YAShare && !(await YAShare.credit())) return;
   var u = LC.uls(build('%'), slug());   // Universal's driver takes speed in percent: the coupon says so
   if (u.files) save(LC.zip(u.files), '-illustrator.zip', 'application/zip');
 });
-$('sCsv').addEventListener('click', function () { save(LC.csv(drawing), '-settings.csv', 'text/csv'); });
+$('sCsv').addEventListener('click', async function () { if (window.YAShare && !(await YAShare.credit())) return; save(LC.csv(drawing), '-settings.csv', 'text/csv'); });
 
 // -------------------------------------------------------------------- wiring --
 $('lMat').addEventListener('change', function () { fillThick(); load(test()); });
@@ -338,7 +338,7 @@ function shareDetails() {
   o.push(d.runOrder().length + ' layers, ' + Math.round(b[2] - b[0]) + ' × ' + Math.round(b[3] - b[1]) + 'mm');
   return o;
 }
-share = window.YAShare ? YAShare.attach({ tool: 'Laser calibration', url: 'yardenamir.com/tools/laser-calibration', button: $('moreRow'), note: $('private'),
+share = window.YAShare ? YAShare.attach({ tool: 'Laser calibration', url: 'yardenamir.com/tools/laser-calibration', button: $('moreRow'),
   ready: function () { return !!drawing; }, picture: picture, title: shareTitle, details: shareDetails, file: slug }) : null;
 
 Object.keys(TIPS).forEach(function (id) { tip($(id), TIPS[id]); });

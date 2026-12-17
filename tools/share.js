@@ -1,4 +1,4 @@
-/* Digital Tools: the Instagram image and the credit note, shared by every tool page.
+/* Digital Tools: the Instagram image, and the credit ask before every download, shared by every tool page.
 
    A tool page loads /tools/share.css and /tools/share.js, then calls YAShare.attach() once its own controls exist:
 
@@ -6,7 +6,6 @@
        tool: 'G-code muddler',                    // the tool's name, as on its page
        url: 'yardenamir.com/tools/muddler',       // printed on the image, so a repost still leads back
        button: someRow,                           // the "Share image" button is added at the end of this element
-       note: someElement,                         // the credit note is placed right after this element
        ready: () => true,                         // false while there is nothing to show; the button is disabled then
        picture: (w, h) => canvas,                 // the current result, drawn about w × h pixels (any aspect: it is fitted)
        title: () => 'bowl, muddled',              // set in bold italic over the picture
@@ -17,7 +16,15 @@
 
    The image is drawn in the browser, as a post (1080 × 1350) or a story (1080 × 1920): white paper with a grain, a tape
    label with the tool's name, the result in a browser window that carries the tool's address (as the flyer's story does),
-   a hand-ruled line, and the test-plate mark with Yarden's name. Nothing is uploaded. */
+   a hand-ruled line, and the test-plate mark with Yarden's name. Nothing is uploaded.
+
+   Before a tool hands over any file, it asks for credit (Yarden, 2026-12-17: the ask shows before the file, every time):
+
+     button.addEventListener('click', async () => {
+       if (window.YAShare && !(await YAShare.credit())) return;   // false when they close the dialog without downloading
+       ... make and download the file ...
+     });
+*/
 (() => {
   const INK = '#262422', MUTED = '#5F5A52', BAR = '#EFEDEA';
   const SERIF = '"EB Garamond", Garamond, serif', MONO = '"IBM Plex Mono", ui-monospace, monospace';
@@ -120,16 +127,13 @@
     return c;
   }
 
-  // ---------- the page: a button, a dialog with the picture, and the credit note ----------
+  // ---------- the page: a button and a dialog with the picture ----------
   function attach(o) {
     const touch = matchMedia('(pointer: coarse)').matches;
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn ya-share-open'; btn.textContent = 'Share image'; btn.disabled = true;
     btn.title = 'Make a picture of this result for Instagram';
     o.button.appendChild(btn);
 
-    const note = document.createElement('p'); note.className = 'ya-credit';
-    note.innerHTML = 'Made something with this tool? Please credit <b>Yarden Amir</b> and link to <a href="https://yardenamir.com/tools/">yardenamir.com/tools</a>, or&nbsp;tag&nbsp;<a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">@yardenamirstudio</a>.';
-    if (o.note) o.note.after(note);
 
     const dlg = document.createElement('dialog'); dlg.className = 'ya-share';
     dlg.setAttribute('aria-label', 'Instagram image');
@@ -180,5 +184,30 @@
     return api;
   }
 
-  window.YAShare = { attach, card };
+  // ---------- the credit ask: shown before every download; resolves true when they go on to the file ----------
+  let creditDlg = null;
+  function credit() {
+    if (!creditDlg) {
+      creditDlg = document.createElement('dialog'); creditDlg.className = 'ya-share ya-ask';
+      creditDlg.setAttribute('aria-labelledby', 'ya-ask-t');
+      creditDlg.innerHTML = '<div class="ya-share-in">'
+        + '<span class="tape" id="ya-ask-t">Before your file</span>'
+        + '<p class="ya-ask-p">Made something with this tool? Please credit <b>Yarden&nbsp;Amir</b> and link to <a href="https://yardenamir.com/tools/">yardenamir.com/tools</a>, or tag <a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">@yardenamirstudio</a> on&nbsp;Instagram.</p>'
+        + '<div class="row"><button type="button" class="btn primary ya-ask-ok">I\u2019ll credit you. Download</button>'
+        + '<button type="button" class="btn ya-ask-no">Cancel</button></div></div>';
+      document.body.appendChild(creditDlg);
+    }
+    const d = creditDlg;
+    return new Promise((ok) => {
+      const done = (v) => { d.removeEventListener('close', onClose); if (d.open) d.close(); ok(v); };
+      const onClose = () => done(false);
+      d.querySelector('.ya-ask-ok').onclick = () => done(true);
+      d.querySelector('.ya-ask-no').onclick = () => done(false);
+      d.onclick = (e) => { if (e.target === d) done(false); };
+      d.addEventListener('close', onClose);
+      d.showModal(); d.querySelector('.ya-ask-ok').focus();
+    });
+  }
+
+  window.YAShare = { attach, card, credit };
 })();
