@@ -495,7 +495,7 @@
   }
   const NAMES = { pine: 'pine', oak: 'oak', clay: 'clay', white: 'white', own: 'own colour' };
   share = window.YAShare ? YAShare.attach({
-    tool: 'Handmade Encoder: weave', url: 'yardenamir.com/tools/weaving-encoder', button: $('bReset').parentNode, note: document.querySelector('.bench'),
+    tool: 'Handmade Encoder: weave', url: 'yardenamir.com/tools/weaving-encoder', button: $('bReset').parentNode,
     ready: () => !!S.m && !S.held, picture: snapshot,
     title: () => S.m.o.text ? '“' + S.m.o.text + '”, woven' : S.m.o.mode === 'picture' && pic.name ? pic.name.replace(/\.[^.]+$/, '') + ', woven' : 'Plain weave',
     details: () => {
@@ -511,12 +511,14 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  $('bSave').addEventListener('click', () => {      // the STL is made at full detail, in the worker
+  $('bSave').addEventListener('click', async () => {      // the STL is made at full detail, in the worker
     if (!S.m || saving) return;
+    if (window.YAShare && !(await YAShare.credit())) return;   // the credit note first; the file after it is acknowledged
+    if (saving) return;
     saving = true; $('bSave').disabled = true; $('bSave').textContent = 'Making the STL…';
     worker.postMessage({ seq: S.seq, o: S.m.o, mask: S.mask, stl: true });
   });
-  $('bDraft').addEventListener('click', () => { if (S.m) save(E.svg(S.m), 'weaving-draft-' + slug() + '.svg', 'image/svg+xml'); });
+  $('bDraft').addEventListener('click', async () => { if (window.YAShare && !(await YAShare.credit())) return; if (S.m) save(E.svg(S.m), 'weaving-draft-' + slug() + '.svg', 'image/svg+xml'); });
   $('bReset').addEventListener('click', () => { reset(); pic.inv = false; $('w_inv').setAttribute('aria-pressed', 'false'); fit(); make(false); });
   $('w_seedNew').addEventListener('click', () => { $('w_seed').value = 1 + Math.floor(Math.random() * 99999); if (!$('w_drift').valueAsNumber) { $('w_drift').value = 0.5; } outs(); make(false); });
 
