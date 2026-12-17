@@ -115,7 +115,7 @@ function load(p) {
 function gridSpec(unit) {
   var p = test();
   return { unit: unit, tag: TAG, title: $('lTitle').value, sub: $('lSub').value, kind: p.kind, powers: list('pwList').map(function (v) { return Math.min(v, 100); }),
-           speeds: list('spList'), constant: $('lConst').checked, label: trio('lb'), frame: trio('fr'), frameOn: $('lFrame').checked };
+           speeds: list('spList'), constant: $('lConst').checked, label: trio('lb'), frame: trio('fr'), frameOn: $('lFrame').checked, flaps: !!p.flaps };
 }
 
 // ------------------------------------------------------------------- drawing --
@@ -139,7 +139,7 @@ function check() {
     var n = list('pwList').length * list('spList').length;
     if (!list('pwList').length || !list('spList').length) return 'Give at least one power and one speed.';
     if (n > MAXC) return n + ' squares: 25 at most, one layer colour each.';
-    if (bad(trio('lb')) || ($('lFrame').checked && bad(trio('fr')))) return 'Every speed and power needs a number.';
+    if (bad(trio('lb')) || (($('lFrame').checked || test().flaps) && bad(trio('fr')))) return 'Every speed and power needs a number.';
   }
   if (p.test === 'kerf' && (bad(trio('kc')) || bad(trio('lb')))) return 'Every speed and power needs a number.';
   if (p.test === 'scan' && bad(trio('lb'))) return 'Every speed and power needs a number.';
@@ -193,7 +193,8 @@ function update() {
     var np = list('pwList').length, ns = list('spList').length;
     $('pwSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, ns))); $('spSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, np)));
     if (!dirty.fr && list('pwList').length && list('spList').length) setTrio('fr', p.frame || LC.frameAuto(gridSpec()));
-    $('frameSet').hidden = !$('lFrame').checked;
+    $('frameSet').hidden = !$('lFrame').checked && !p.flaps;
+    tip($('frameBox'), p.flaps ? 'These cutting settings also cut the three free sides of every flap, so they must go right through the sheet. Tick to cut the coupon free as well.' : TIPS.frameBox);
   }
   msg(err);
   drawing = err ? null : build();
@@ -209,7 +210,7 @@ function update() {
   tip($('purposeField'), p.test === 'orient' ? 'A 70 × 34mm card with TOP F and an arrow to the right, at very low power. Run it once on scrap: if the F reads backwards or upside down, the machine mirrors the file.'
     : p.test === 'kerf' ? 'A comb of eight slots from 0.4mm under to 0.3mm over the sheet thickness, a test strip, and a 20mm square. The tightest slot the strip fits is your offset.'
     : p.test === 'scan' ? 'Rows of bars engraved in both directions, one speed each. Doubled or jagged vertical edges show the scan offset to enter in the controller for that speed.'
-    : p.kind === 'score' ? 'A grid of short lines, each scored at its own power and speed. The right one folds crisply without cutting through.'
+    : p.kind === 'score' ? 'A grid of small flaps. Three sides of each are cut through, and the fourth is scored at its own power and speed. Fold every flap up: the right setting bends easily into a sharp, straight crease without cracking or tearing off.'
     : p.kind === 'engrave' ? 'A grid of filled squares, each etched at its own power and speed, 0.1mm between lines.'
     : 'A grid of squares, each cut at its own power and speed. The fastest square that drops out cleanly is your setting.');
   if (drawing) {

@@ -139,6 +139,9 @@ function suggest(matKey, t, purpose) {
   if (purpose === 'score') {
     o.kind = 'score'; o.title = 'SCORE  ' + word + '  ' + asc(th.label); o.file = 'score-' + m.key + '-' + th.file;
     o.powers = [10, 11, 12, 13, 14]; o.speeds = th.v === 'heavy' ? [200, 300, 400, 500, 600] : [300, 400, 500, 600, 700];
+    // each score is the hinge of a flap, and the flaps' other three sides are cut through: the sheet's strongest cutting suggestion
+    var c = suggest(matKey, t, 'cut'), cp = Math.max.apply(null, c.powers);
+    o.flaps = true; o.frame = [Math.min.apply(null, c.speeds), c.constant ? cp : Math.max(10, cp - 10), cp];
     return o;
   }
   // cutting, and the cut a fit test is made with
@@ -198,7 +201,12 @@ function grid(o) {
     speeds.forEach(function (s, j) {
       var ci = TEST_COLORS[k]; k++;
       var x = left + pitch * j + (pitch - cell) / 2, y0 = y + (pitch - cell) / 2;
-      if (o.kind === 'score') d.poly(ci, [[x - 1, y + pitch / 2], [x + cell + 1, y + pitch / 2]], false);
+      if (o.kind === 'score' && o.flaps) {   // a flap to fold: the score is its hinge, the frame layer cuts its other three sides
+        var fx = x - 1, fw = cell + 2, fy = y + 4, fh = 13;
+        d.poly(ci, [[fx, fy], [fx + fw, fy]], false);
+        d.poly(FRAME, [[fx, fy + 0.6], [fx, fy + fh], [fx + fw, fy + fh], [fx + fw, fy + 0.6]], false);
+      }
+      else if (o.kind === 'score') d.poly(ci, [[x - 1, y + pitch / 2], [x + cell + 1, y + pitch / 2]], false);
       else d.rect(ci, x, y0, cell, cell);
       var L = { name: 'P' + num(p) + '_S' + num(s), mode: fill ? 'scan' : 'cut', speed: s, max: p, min: minPower(p, o.kind, o.constant), order: k + 1,
                 purpose: (o.kind === 'engrave' ? 'engrave' : o.kind) + ' cell, row P' + num(p) + ' / column S' + num(s), power: p, row: i, col: j };
@@ -210,10 +218,11 @@ function grid(o) {
   if (o.tag) d.text(LABEL, o.tag, 4, H - 3, tagH(o.tag, W - 8, 2.2));
   var lab = o.label;
   d.layer(LABEL, { name: 'labels', mode: 'cut', speed: lab[0], min: lab[1], max: lab[2], order: 1, purpose: 'labels, a light score; runs first' });
-  if (o.frameOn !== false) {
+  var flaps = o.kind === 'score' && o.flaps;
+  if (o.frameOn !== false || flaps) {
     var f = o.frame || frameAuto(o);
-    d.rect(FRAME, 0, 0, W, H);
-    d.layer(FRAME, { name: 'frame', mode: 'cut', speed: f[0], min: f[1], max: f[2], order: 27, purpose: 'outer frame, frees the coupon; runs last' });
+    if (o.frameOn !== false) d.rect(FRAME, 0, 0, W, H);
+    d.layer(FRAME, flaps ? { name: 'cuts', mode: 'cut', speed: f[0], min: f[1], max: f[2], order: 27, purpose: 'cuts three sides of every flap' + (o.frameOn !== false ? ' and the outer frame' : '') + '; runs last' } : { name: 'frame', mode: 'cut', speed: f[0], min: f[1], max: f[2], order: 27, purpose: 'outer frame, frees the coupon; runs last' });
   }
   return d;
 }
