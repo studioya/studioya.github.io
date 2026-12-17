@@ -74,3 +74,4 @@
 .panel .modes button[aria-checked="true"] { background: var(--ink); color: #fff; }
 .panel .modes button:not([aria-checked="true"]):hover { background: repeating-linear-gradient(45deg, #fff 0 2.4px, #ece9e4 2.4px 4.8px); }
 .panel .modes button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.panel .saves .ya-share-open { flex: 1 1 auto; min-height: 36px; font-size: 13px; justify-content: center; }

@@ -232,6 +232,7 @@
     const warn = S.warn || (m.o.mode === 'picture' && pic.lum && !m.pressed ? 'No crossing falls inside the dark parts: make the picture larger, move the cut-off, or use filled shapes.' : '');
     const msg = $('msg');
     msg.hidden = !warn; msg.textContent = warn;
+    if (share) share.refresh();
     $('bSave').disabled = saving; $('bDraft').disabled = false;
   }
 
@@ -342,7 +343,7 @@
   function paint() {
     frame = 0;
     if (!gl || !S.shown) return;
-    const dpr = window.devicePixelRatio || 1, d = S.moving ? Math.min(dpr, 1.5) : Math.min(3, Math.max(2, dpr * 1.5)), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+    const dpr = window.devicePixelRatio || 1, d = S.moving ? Math.min(dpr, 1.5) : Math.min(3, Math.max(2, dpr * 1.5)), w = S.shot ? S.shot[0] : Math.round(cv.clientWidth * d), h = S.shot ? S.shot[1] : Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); const cw = tint('weft'), cp = tint('warp'), bg = ground(cw.map((v, i) => (v + cp[i]) / 2)); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -417,6 +418,26 @@
   });
   for (const b of $('wWhich').querySelectorAll('button')) b.addEventListener('click', () => { S.which = b.dataset.t; colours(); });
   colours();
+
+  // ---------- the Instagram image (/tools/share.js): the weave as it is turned now, drawn at the card's size ----------
+  let share = null;
+  function snapshot(w, h) {
+    const k = Math.min(1, 2400 / Math.max(w, h));
+    S.shot = [Math.round(w * k), Math.round(h * k)]; const z = S.zoom; S.zoom = z * 1.15;   // a little closer than on the page
+    try { paint(); const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; }
+    finally { S.shot = null; S.zoom = z; draw(); }
+  }
+  const NAMES = { pine: 'pine', oak: 'oak', clay: 'clay', white: 'white', own: 'own colour' };
+  share = window.YAShare ? YAShare.attach({
+    tool: 'Handmade Encoder: weave', url: 'yardenamir.com/tools/weaving-encoder', button: $('bReset').parentNode, note: document.querySelector('.bench'),
+    ready: () => !!S.m && !S.held, picture: snapshot,
+    title: () => S.m.o.text ? '“' + S.m.o.text + '”, woven' : S.m.o.mode === 'picture' && pic.name ? pic.name.replace(/\.[^.]+$/, '') + ', woven' : 'Plain weave',
+    details: () => {
+      const o = S.m.o, n = S.m.n - 2, c = S.key.warp === S.key.weft ? NAMES[S.key.weft] : NAMES[S.key.warp] + ' warp, ' + NAMES[S.key.weft] + ' weft';
+      return [n + ' × ' + n + ' strands, ' + o.L + 'mm', 'Strand ' + o.D + 'mm, gap ' + o.gap + 'mm', o.mode === 'picture' ? 'Picture ' + o.psize + 'mm, turned ' + o.angle + '°' : o.font + ', ' + o.size + 'mm, turned ' + o.angle + '°', c];
+    },
+    file: () => 'handmade-weave-' + slug(),
+  }) : null;
 
   // ---------- saving ----------
   const slug = () => (S.m.o.text || (S.m.o.mode === 'picture' && pic.name.replace(/\.[^.]+$/, '')) || 'plain').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'weave';
