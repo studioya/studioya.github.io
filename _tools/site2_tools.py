@@ -314,6 +314,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'dovetail-encoder'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
-              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="dove.css?v=11">\n<link rel="stylesheet" href="/tools/share.css?v=2">',
-              '<script src="/tools/share.js?v=2"></script>\n<script type="module" src="dove.js?v=19"></script>\n'))
+              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="dove.css?v=11">\n<link rel="stylesheet" href="/tools/share.css?v=3">',
+              '<script src="/tools/share.js?v=3"></script>\n<script type="module" src="dove.js?v=19"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
