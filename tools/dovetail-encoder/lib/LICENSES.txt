@@ -1,0 +1,9 @@
+Libraries copied here unchanged, so the tool runs from this site alone:
+
+manifold.js, manifold.wasm  Manifold 3.5.5 (npm manifold-3d), the solid booleans. Apache License 2.0.
+                            https://github.com/elalish/manifold
+opentype.module.js          opentype.js 1.3.4, reads the fonts' outlines. MIT License.
+                            https://github.com/opentypejs/opentype.js
+
+The fonts in ../fonts/ are Google Fonts under the SIL Open Font License 1.1 (Roboto Slab: Apache License 2.0),
+instanced at one weight and cut down to Latin and Hebrew with fontTools. https://fonts.google.com

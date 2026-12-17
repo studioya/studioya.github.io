@@ -10,6 +10,8 @@ TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without 
 The muddler's page, /tools/muddler/, and the weaving encoder's, /tools/weaving-encoder/, are written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
 hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
 The weaving encoder's bench (weave-engine.js, weave.js, weave.css) is kept by hand in tools/weaving-encoder/; it borrows the muddler's bench.css.
+The dovetail encoder's page, /tools/dovetail-encoder/, is written here too; its bench (dove-engine.js, dove-text.js, dove.js, dove-worker.js,
+dove.css, and lib/ with Manifold and opentype.js, fonts/ with its fonts) is kept by hand in tools/dovetail-encoder/.
 
 Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's index.html>]"""
 import html, os, re, sys
@@ -28,7 +30,7 @@ TOOLS = [
     dict(slug='dovetail-encoder', title='Handmade Encoder: dovetail', img='site/H1521430464244954648802353940438.jpg',
          alt='3D-printed dovetail joint in white and red, the word HANDMADE along its base',
          line='Encodes a message of your own into a dovetail joint, cut so that the two halves can be 3D printed and fitted together.',
-         takes='A message', gives='Two halves to print', work=('/work/creative-research/', 'The project'), page=False),
+         takes='A message', gives='Two halves to print', work=('/work/creative-research/', 'The project'), page=True),
     dict(slug='weaving-encoder', title='Handmade Encoder: weave', img='3f6ac3f4b589a886bd51a7735359b091.jpg', whole=True,
          alt='Render of a weave in pine, the word HANDMADE woven into the pattern',
          line='Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.',
@@ -184,6 +186,74 @@ def weaver():
         stage, panel)
 
 
+# the dovetail encoder's fonts: the same free Google Fonts as the weave's, kept on this site (tools/dovetail-encoder/fonts/,
+# one file a weight) because the joint is cut from the letters' outlines. Each: its file name and its weights.
+DOVE_FONTS = (('Hebrew and Latin', (('Rubik', 'rubik', '400,700'), ('Heebo', 'heebo', '400,800'), ('Secular One', 'secular-one', '400'),
+                                    ('Suez One', 'suez-one', '400'), ('Frank Ruhl Libre', 'frank-ruhl-libre', '400,700'),
+                                    ('Karantina', 'karantina', '400,700'), ('Amatic SC', 'amatic-sc', '400,700'))),
+              ('Latin only', (('Anton', 'anton', '400'), ('Archivo Black', 'archivo-black', '400'), ('Abril Fatface', 'abril-fatface', '400'),
+                              ('Roboto Slab', 'roboto-slab', '400,700'), ('Space Mono', 'space-mono', '400,700'), ('Pacifico', 'pacifico', '400'))))
+
+
+def dovetailer():
+    """the dovetail encoder's bench: the joint on the left, the message, the boards and the fit on the right"""
+    f = lambda lab, inp, hint='', cls='': '<label class="field%s"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
+        (' ' + cls) if cls else '', lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
+    panel = ('<div class="col c-msg"><span class="tape r">Joint</span>'
+             + '<div class="field"><label class="lab" for="d_mode">Cut as</label><select id="d_mode"><option value="text" selected>Letters</option>'
+               '<option value="tails">Tails</option></select></div>'
+             + '<div class="grid2 fonts for-text"><div class="field"><label class="lab" for="d_font">Font</label><select id="d_font">%s</select></div>' % ''.join(
+                 '<optgroup label="%s">%s</optgroup>' % (g, ''.join('<option value="%s" data-w="%s"%s>%s%s</option>' % (
+                     k, w, ' selected' if k == 'rubik' else '', n, ' (file)' if k == 'rubik' else '') for n, k, w in fs)) for g, fs in DOVE_FONTS)
+             + '<div class="field"><label class="lab" for="d_weight">Weight</label><select id="d_weight"><option value="heavy">Bold</option>'
+               '<option value="light">Regular</option></select></div></div>'
+             + '<label class="field for-text"><span>Words to cut in</span><input type="text" id="d_text" maxlength="40" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
+             + f('Letter size', ('d_size', 2, 20, 0.1, 6.5), '', 'for-text')
+             + f('Spacing between letters', ('d_track', 0, 8, 0.1, 1.4), '', 'for-text')
+             + f('Stretched up', ('d_stretch', 0.5, 2.5, 0.05, 1.1), '', 'for-text')
+             + f('Raised into the upright', ('d_lift', -3, 6, 0.1, 0.8), '<p class="hint">%s</p>' % glue('The letters hang from the upright: their tops must reach above the base.'), 'for-text')
+             + f('Tails', ('d_tails', 1, 10, 1, 2), '', 'for-tails')
+             + f('Width at the bottom', ('d_bottom', 0.1, 0.9, 0.01, 0.43), '', 'for-tails')
+             + f('Width at the top', ('d_top', 0.1, 0.9, 0.01, 0.377), '', 'for-tails')
+             + f('Left curve', ('d_curveL', -10, 10, 0.1, 6.8), '', 'for-tails')
+             + f('Right curve', ('d_curveR', -10, 10, 0.1, -10), '', 'for-tails')
+             + f('Blind from below', ('d_blind', 0, 10, 0.1, 0), '', 'for-tails')
+             + '</div>'
+             + '<div class="col c-boards"><div class="rule"></div><span class="tape">Boards</span>'
+             + f('Length', ('d_L', 40, 300, 0.1, 108.7), '<p class="hint">%s</p>' % glue('As in the file: each board this long, the upright standing on the base\u2019s middle.'))
+             + f('Width along the joint', ('d_W', 20, 300, 0.1, 63.7))
+             + f('Base thickness', ('d_T1', 4, 40, 0.05, 11.25))
+             + f('Upright thickness', ('d_T2', 4, 40, 0.05, 11.25))
+             + f('Angle between the boards', ('d_angle', 45, 135, 1, 90))
+             + '</div>'
+             + '<div class="col c-det"><div class="rule"></div><span class="tape">Fit</span>'
+             + f('Clearance', ('d_clear', 0, 0.5, 0.05, 0.1), '<p class="hint">%s</p>' % glue('The holes in the base are this much larger all round, so a print slides together. The file had none.'))
+             + '</div>'
+             + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
+             + '<p class="msg" id="msg" role="status" hidden></p>'
+             + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
+             + '<div class="saves"><button class="btn primary" type="button" id="bSave" disabled>Save both halves</button>'
+               '<button class="btn" type="button" id="bBase" disabled>Base only</button><button class="btn" type="button" id="bUp" disabled>Upright only</button>'
+               '<button class="btn" type="button" id="bReset">Reset</button></div>'
+             + '<p class="hint">%s</p>' % glue('Two STLs in a zip. The upright is laid on its face, so the letters print on the bed.')
+             + '<p class="private">%s</p></div>' % glue('The joint is cut in your browser. Nothing is uploaded.'))
+    stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The joint in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
+             '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">CUTTING</span></p>'
+             '<button class="hold" type="button" id="bApart" title="Hold down to slide the upright out of the base" aria-label="Hold down to slide the upright out of the base">'
+             '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
+             '<path d="M3 21h11v-5"/><path d="M14 16V4"/><path d="M18 4v17"/><path d="M20 12.5h4.5M22.5 10.5l2 2-2 2"/></svg></button>'
+             '<div class="shades" id="dColour" role="radiogroup" aria-label="Colours">'
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s;--d:%s"></button>'
+                       % ('true' if i == 0 else 'false', k, n, n, c, d) for i, (k, n, c, d) in enumerate(
+                           (('photo', 'White on red, as printed', '#ede8e1', '#cc3826'), ('render', 'Blue on green, as rendered', '#5c80bf', '#63b35c'),
+                            ('wood', 'Pine on walnut', '#dbb57a', '#6b4a33'), ('clay', 'Clay on white', '#b4593a', '#ede8e1'))))
+             + '</div></div>')
+    return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Handmade Encoder: dovetail</h1><p>%s</p></section>'
+            '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
+        glue('Cuts a message into a corner joint: the letters hang from the upright board and pass through the end of the base, so the words show in the joint. Save the two halves as STLs to print and slide together. Rebuilt from my Grasshopper file, 004 digital dovetail.'),
+        stage, panel)
+
+
 def shell(title, desc, body, head='', script=''):
     h = open(os.path.join(REPO, 'documents', 'index.html'), encoding='utf-8').read()
     h = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % html.escape(title), h, count=1)
@@ -233,4 +303,9 @@ if __name__ == '__main__':
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
               '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=9">',
               '<script src="weave-engine.js?v=6"></script>\n<script src="weave.js?v=9"></script>\n'))
+    os.makedirs(os.path.join(REPO, 'tools', 'dovetail-encoder'), exist_ok=True)
+    open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
+        shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
+              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=1">',
+              '<script type="module" src="dove.js?v=1"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

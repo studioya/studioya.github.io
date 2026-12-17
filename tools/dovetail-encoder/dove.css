@@ -1,0 +1,31 @@
+/* The dovetail encoder's own few additions to the muddler's bench (../muddler/bench.css), laid out like the weaving encoder's. */
+.bench input[type=text] { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 20px/1 'Rubik', var(--mono); letter-spacing: .02em; }
+.bench input[type=text]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.stage canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+/* each colour swatch is a pair: the upright's colour over the base's */
+.stage .shades button { background: linear-gradient(135deg, var(--c) 0 50%, var(--d) 50% 100%); }
+.stage.dark .shades button[aria-checked="true"] { outline-color: #fff; }
+.bench .grid2.fonts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.bench [hidden] { display: none !important; }
+
+/* the panel's rhythm: four blocks, each a tape then its fields at one even pitch */
+.bench .panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "msg" "boards" "det" "res"; column-gap: 28px; row-gap: 4px; }
+.bench .panel .col { margin: 0; }
+.panel .c-msg { grid-area: msg; } .panel .c-boards { grid-area: boards; } .panel .c-det { grid-area: det; } .panel .c-res { grid-area: res; }
+.panel .col > .rule { margin: 2px 0 12px; }
+.panel .col > .tape { margin-bottom: 14px; }
+.panel .field, .panel .tick { margin-bottom: 14px; }
+.panel .field:has(select), .panel .field:has(input[type=text]) { margin-bottom: 18px; }
+.panel .grid2.fonts .field { margin-bottom: 0; }
+.panel .grid2.fonts { margin-bottom: 18px; column-gap: 12px; }
+.panel .hint { margin-top: 2px; }
+.panel .numbers { margin-bottom: 14px; }
+.panel .saves { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel .saves .btn { justify-content: center; text-align: center; padding: 0 12px; white-space: nowrap; }
+.panel .saves .btn.primary { flex: 1 1 100%; min-height: 44px; font-size: 15px; }
+.panel .saves .btn:not(.primary) { flex: 1 1 auto; min-height: 36px; font-size: 13px; }
+.panel .private { margin-top: 10px; }
+@media (min-width: 1100px) {
+  .bench .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "msg boards" "det res"; align-items: start; }
+  .panel .c-boards > .rule { display: none; }
+}
