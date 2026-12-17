@@ -140,14 +140,14 @@ def weaver():
     f = lambda lab, inp, hint='': '<label class="field"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
         lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
     panel = ('<div class="col"><span class="tape r">Message</span>'
-             '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
-             + f('Letter height', ('w_size', 10, 120, 1, 44))
-             + f('Turned', ('w_angle', 0, 90, 1, 45))
-             + '<div class="grid2"><div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">%s</select></div>' % ''.join(
+             + '<div class="grid2 fonts"><div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">%s</select></div>' % ''.join(
                  '<optgroup label="%s">%s</optgroup>' % (g, ''.join('<option value="%s" data-w="%s"%s>%s%s</option>' % (
-                     n, w, ' selected' if n == 'Rubik' else '', n, ', as in the file' if n == 'Rubik' else '') for n, w in fs)) for g, fs in WEAVE_FONTS)
+                     n, w, ' selected' if n == 'Rubik' else '', n, ' (file)' if n == 'Rubik' else '') for n, w in fs)) for g, fs in WEAVE_FONTS)
              + '<div class="field"><label class="lab" for="w_weight">Weight</label><select id="w_weight"><option value="heavy">Bold</option>'
                '<option value="light">Regular</option></select></div></div>'
+             + '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
+             + f('Letter height', ('w_size', 10, 120, 1, 44))
+             + f('Turned', ('w_angle', 0, 90, 1, 45))
              + '<label class="tick"><input type="checkbox" id="w_float" checked> <span>The letters float, not the ground</span></label>'
              + '<div class="rule"></div><span class="tape view">Weave</span>'
              + f('Size', ('w_L', 100, 600, 10, 320))
@@ -229,6 +229,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=6">',
-              '<script src="weave-engine.js?v=4"></script>\n<script src="weave.js?v=6"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=7">',
+              '<script src="weave-engine.js?v=4"></script>\n<script src="weave.js?v=7"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

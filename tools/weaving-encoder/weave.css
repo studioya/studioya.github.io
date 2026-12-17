@@ -11,3 +11,4 @@
 .stage .shades .pick:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
 /* on a dark ground the chosen swatch's ring is white */
 .stage.dark .shades button[aria-checked="true"], .stage.dark .shades .pick[aria-checked="true"] { outline-color: #fff; }
+.bench .grid2.fonts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
