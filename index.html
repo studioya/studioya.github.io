@@ -253,7 +253,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 html, body { background: #FFFFFF; }
 /* as tall as the intro needs, and no taller: the intro sits just under the header, the gauges below it */
 .band { position: relative; z-index: 0; width: 100%; overflow: hidden; margin-bottom: 32px; cursor: col-resize; }
-@media (min-width: 900px) { .band { overflow: visible; } .stage { overflow: hidden; } .band ~ * { position: relative; z-index: 1; } }   /* the bowl runs on behind the first section */
+@media (min-width: 900px) { .band { overflow: visible; margin-bottom: 0; } .band + .wrap > .section:first-child { padding-top: 28px; }   /* the first section comes up under the band */
+  .band { overflow: visible; } .stage { overflow: hidden; } .band ~ * { position: relative; z-index: 1; } }   /* the bowl runs on behind the first section */
 /* the looks (a study: five appearances for the same machine). Birch: the warm ground. Charcoal: the dark theme, the
    gauges and readout in birch, the intro panel kept light so its text and buttons read as on the page */
 .band.birch { background-color: #f1e9dc; }
@@ -277,11 +278,11 @@ html, body { background: #FFFFFF; }
 .intro { pointer-events: auto; max-width: 540px; padding: 30px 34px 28px; background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); cursor: auto; }
 .intro .roles { margin-bottom: 16px; }
 .intro .profile { margin-top: 18px; }
-.bandfoot { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: space-between; gap: 16px; padding: 0 max(48px, calc((100vw - 1296px) / 2 + 48px)); font: 500 12px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
+.bandfoot { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: space-between; gap: 16px; padding: 0 max(48px, calc((100% - 1296px) / 2 + 48px)); font: 500 12px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
 .bandfoot .ro { background: rgba(255,255,255,.86); padding: 4px 8px; font-variant-numeric: tabular-nums; }
 /* the print gauge: no control, only a reading. A vertical ink rule at the band's right edge with hand-set ticks; a
    square marker rides it at the mouse's height, which is how far along the print is (bottom the start, top done) */
-.gauge { position: absolute; right: calc(max(48px, calc((100vw - 1296px) / 2 + 48px)) - 13px);   /* its rule on the content's right edge */ top: 90px; bottom: 90px; /* top and bottom set from the intro panel */ width: 64px; display: grid; grid-template-rows: auto 1fr auto; justify-items: end; gap: 8px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
+.gauge { position: absolute; right: calc(max(48px, calc((100% - 1296px) / 2 + 48px)) - 13px);   /* its rule on the content's right edge */ top: 90px; bottom: 90px; /* top and bottom set from the intro panel */ width: 64px; display: grid; grid-template-rows: auto 1fr auto; justify-items: end; gap: 8px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
 .gauge .cap { font-weight: 700; text-transform: uppercase; letter-spacing: .01em; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .gauge output { font-variant-numeric: tabular-nums; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .gauge .rule { position: relative; width: 1px; height: 100%; margin-right: 12px; background: var(--ink); }
@@ -290,7 +291,7 @@ html, body { background: #FFFFFF; }
 .gauge .rule span:nth-of-type(1) { top: 0; } .gauge .rule span:nth-of-type(2) { top: 50%; } .gauge .rule span:nth-of-type(3) { top: 100%; }
 .gauge .mk { position: absolute; left: -6px; width: 13px; height: 13px; background: var(--ink); transform: translateY(-50%); top: 50%; }
 /* its partner along the bottom: the jitter, 0% to 1%, the mouse's position across the band */
-.hgauge { position: absolute; left: calc(max(48px, calc((100vw - 1296px) / 2 + 48px)) - 28px);   /* sticks out a little to the left of the intro panel */ right: calc(max(48px, calc((100vw - 1296px) / 2 + 48px)) + 69px); bottom: 66px;   /* ends short of the print gauge */ height: 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
+.hgauge { position: absolute; left: max(48px, calc((100% - 1296px) / 2 + 48px)); right: max(48px, calc((100% - 1296px) / 2 + 48px)); bottom: 66px;   /* from the content's left edge to its right edge, in line with the intro panel, the readout, and the button */ height: 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
 .hgauge .cap { font-weight: 700; text-transform: uppercase; letter-spacing: .01em; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .hgauge output { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.86); padding: 3px 5px; }
 .hgauge .rule { position: relative; height: 1px; background: var(--ink); }
@@ -298,6 +299,20 @@ html, body { background: #FFFFFF; }
 .hgauge .rule span { position: absolute; top: 9px; font: 400 10px/1 var(--mono); color: var(--muted); white-space: nowrap; transform: translateX(-50%); }
 .hgauge .rule span:nth-of-type(1) { left: 0; transform: none; } .hgauge .rule span:nth-of-type(2) { left: 50%; } .hgauge .rule span:nth-of-type(3) { right: 0; transform: none; }
 .hgauge .mk { position: absolute; top: -6px; width: 13px; height: 13px; background: var(--ink); transform: translateX(-50%); left: 100%; }
+@media (min-width: 900px) {
+  /* both gauges on a panel like the intro's (white at 70%, the page blurred behind it), their outer edges on the content's edges */
+  .gauge, .hgauge { background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); }
+  .gauge .cap, .gauge output, .hgauge .cap, .hgauge output { background: none; padding: 0; }
+  .gauge { right: max(48px, calc((100% - 1296px) / 2 + 48px)); width: 70px; padding: 6px 5px; gap: 6px; }   /* just wide enough for its longest label, the ticks, and the marker */
+  .gauge .rule { margin-right: 6px; }
+  .gauge .rule span { right: 9px; }
+  /* each gauge's panel is cut to what it holds (trim(), in the script): a strip behind the scale and a tab behind each label, nothing frosted
+     between them; the hairline round the cut shape is drawn by an SVG laid over it */
+  .gauge, .hgauge { box-shadow: none; }
+  .frost-edge { position: absolute; overflow: visible; pointer-events: none; }
+  .frost-edge polygon { fill: none; stroke: rgba(38,36,34,.08); stroke-width: 2; }   /* centred on the edge and clipped inside by nothing: 1px shows outside, as the intro's hairline does */
+  .hgauge { height: 46px; padding: 0 10px; bottom: 58px; }
+}
 .bandfoot b { color: var(--ink); font-weight: 700; } .bandfoot b.on { color: #E5322B; }
 .what { display: flex; align-items: center; gap: 10px; }
 .tagline { font: 400 12px/1 var(--mono); color: var(--muted); background: rgba(255,255,255,.86); padding: 6px 8px; }
@@ -572,11 +587,12 @@ html, body { background: #FFFFFF; }
     /* on a wide screen the stage runs on below the band, behind the first section: the bowl's foot comes down to where
        that section starts, and its shadow falls behind the first pictures */
     const big = !MOBILE && innerWidth >= 900 && layers, next = band.nextElementSibling, mark1 = next && (next.querySelector('.tape') || next);
-    let gap = 0;
+    let gap = 0, lift = 0;
     if (big && mark1) {
       gap = Math.max(0, mark1.getBoundingClientRect().top - band.getBoundingClientRect().bottom - 28);
       stage.style.bottom = -Math.round(gap + innerWidth * .5 * SQ + 24) + 'px';   /* the gap, and room for the shadow */
-    } else stage.style.bottom = '';
+      lift = Math.round(band.getBoundingClientRect().top + scrollY); stage.style.top = -lift + 'px';   /* and up behind the header, for the nozzle over the rim */
+    } else { stage.style.bottom = ''; stage.style.top = ''; lift = 0; }
     let b = stage.getBoundingClientRect();
     if (MOBILE && layers) {   /* on the phone: the bowl across the whole width, centred, and the stage exactly as tall as it needs, with room above for the nozzle */
       const s0 = b.width * .98 / (2 * (R + XY_MM)), t0 = ZMAX + 2 * (R + XY_MM) * SQ;
@@ -593,8 +609,15 @@ html, body { background: #FFFFFF; }
     base = (MOBILE ? H - tall * sc - 2 * sc : narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
     if (big && mark1) {   /* as wide as the window, or as tall as the room from under the header to the first section */
       let low = 0; for (const L of layers) low = Math.max(low, L.rmax * SQ - L.z);   /* the lowest point drawn, below the bed line */
-      const bottom = band.getBoundingClientRect().height + gap, up = ZMAX + (R + XY_MM) * SQ;
-      sc = Math.min(W * .99 / wide, (bottom - 36) / (up + low)); base = bottom - low * sc;
+      /* the bowl hangs from the top: its rim just under the header, as wide as the window (or as tall as the room down to the first section) */
+      const bottom = band.getBoundingClientRect().height + gap, up = ZMAX + (R + XY_MM) * SQ, top = 20;
+      sc = Math.min(W * .99 / wide, (bottom - top) / (up + low)); base = lift + top + up * sc;
+      /* and it grows, past the window's sides if need be, until its shadow reaches 70px into the first pictures */
+      const pics = next.querySelector('.doors, ul, img');
+      if (pics) {
+        const reach = pics.getBoundingClientRect().top - band.getBoundingClientRect().top + 70, sh = .92 * R * SQ;
+        sc = Math.max(sc, (reach - top) / (up + sh)); base = lift + top + up * sc;
+      }
     }
     if (MOBILE) placeGauge();
   }
@@ -815,6 +838,31 @@ html, body { background: #FFFFFF; }
     }
     const b = band.getBoundingClientRect(), p = intro.getBoundingClientRect(), gg = mark.closest('.gauge');
     gg.style.top = (p.top - b.top) + 'px'; gg.style.bottom = (b.bottom - p.bottom) + 'px';
+    trim();
+  }
+  /* wide screens: cut each gauge's frosted panel to a strip behind its scale and a tab behind each label, and draw the hairline round that shape */
+  function trim() {
+    if (innerWidth < 900) return;
+    const cut = (g, pts) => {
+      const b = band.getBoundingClientRect(), r = g.getBoundingClientRect();
+      g.style.clipPath = 'polygon(' + pts.map((q) => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
+      let e = g.edge; if (!e) { e = g.edge = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('class', 'frost-edge'); e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<polygon/>'; band.insertBefore(e, g); }
+      e.style.left = (r.left - b.left) + 'px'; e.style.top = (r.top - b.top) + 'px'; e.setAttribute('width', r.width); e.setAttribute('height', r.height);
+      e.firstChild.setAttribute('points', pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '));
+    };
+    const box = (el, g) => { const a = el.getBoundingClientRect(), r = g.getBoundingClientRect(); return { l: a.left - r.left, r: a.right - r.left, t: a.top - r.top, b: a.bottom - r.top }; };
+    {   /* the print gauge: the strip down its right side, tabs to the left at the top, halfway, and the bottom */
+      const g = mark.closest('.gauge'), r = g.getBoundingClientRect(), W = r.width, H = r.height, sp = [...g.querySelectorAll('.rule span')].map((x) => box(x, g));
+      const cap = box(g.querySelector('.cap'), g), o = box(out, g), x0 = box(g.querySelector('.rule'), g).l - 12;
+      const t1 = Math.min(cap.l, sp[0].l) - 5, t3 = Math.min(o.l, sp[2].l) - 5, t2 = sp[1].l - 5;
+      cut(g, [[t1, 0], [W, 0], [W, H], [t3, H], [t3, sp[2].t - 4], [x0, sp[2].t - 4], [x0, sp[1].b + 4], [t2, sp[1].b + 4], [t2, sp[1].t - 4], [x0, sp[1].t - 4], [x0, sp[0].b + 4], [t1, sp[0].b + 4]]);
+    }
+    {   /* the jitter gauge: the strip along its scale, tabs below it at 0%, 0.5%, and 1% */
+      const g = hmark.closest('.hgauge'), r = g.getBoundingClientRect(), W = r.width, sp = [...g.querySelectorAll('.rule span')].map((x) => box(x, g));
+      const y = box(g.querySelector('.rule'), g).t, y0 = y - 10, y1 = y + 10, yb = sp[0].b + 3, pts = [[0, y0], [W, y0], [W, y1]];
+      for (const q of sp.slice().reverse()) pts.push([q.r + 4, y1], [q.r + 4, yb], [q.l - 4, yb], [q.l - 4, y1]);
+      pts.push([0, y1]); cut(g, pts);
+    }
   }
   /* the intro panel ends where its longest line ends, not at its maximum width: measured from the laid-out lines
      (text and buttons), plus the panel's own right padding */
