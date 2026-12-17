@@ -58,11 +58,12 @@ def glue(s):
 
 
 # Each tool's picture on the tools page is the tool itself, interface and all: tools/thumbs/<slug>.jpg (1600 × 1000, its bench
-# at a 1440px-wide window, every tool in clay). A tool without one keeps the photo in TOOLS.
+# at a 1440px-wide window, in clay; the weave in two tones, white warp and clay weft, and the dovetail zoomed in on its letters,
+# so each message reads). A tool without one keeps the photo in TOOLS.
 THUMB_ALT = {
     'muddler': 'The G-code muddler: the muddled bowl in clay beside its settings',
-    'weaving-encoder': 'The weaving encoder: HANDMADE floated into a clay-coloured plain weave, beside its settings',
-    'dovetail-encoder': 'The dovetail encoder: a terracotta joint with HANDMADE along its base, beside its settings',
+    'weaving-encoder': 'The weaving encoder: HANDMADE floated in clay weft over a white warp, beside its settings',
+    'dovetail-encoder': 'The dovetail encoder: HANDMADE cut along the base of a birch joint, close up, beside its settings',
     'laser-calibration': 'The laser calibration tool: a cutting coupon of power and speed squares, beside its settings',
 }
 
