@@ -47,3 +47,13 @@
 /* the warning sits over the weave, at the top of the frame under the readout, so nothing on the page moves */
 .stage .msg { position: absolute; left: 0; top: 34px; z-index: 1; max-width: min(100%, 460px); margin: 0; border: 0; padding: 8px 12px 9px; font: 500 12px/1.5 var(--mono); pointer-events: none; }
 .stage .msg[hidden] { display: none; }
+/* the picture: a file button, and a square that shows the two tones the weave reads */
+.bench .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.panel #w_wordsBox[hidden], .panel #w_picBox[hidden] { display: none; }
+.panel .picrow { display: flex; gap: 14px; align-items: center; }
+.panel .picrow canvas { flex: none; width: 72px; height: 72px; border: 1px solid var(--ink); background: #fff; }
+.panel .picrow .hint { margin: 6px 0 0; overflow-wrap: anywhere; }
+.panel .btn.file { cursor: pointer; }
+.panel .btn.file:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.panel #w_picBox > .hint { margin: -4px 0 14px; }
+.panel select:disabled { opacity: .45; }

@@ -3,7 +3,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const E = window.WeaveEngine;
-  const KEYS = ['text', 'size', 'track', 'angle', 'font', 'fontName', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
+  const KEYS = ['mode', 'text', 'size', 'track', 'psize', 'cut', 'angle', 'font', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
+  const DEF = Object.assign({}, E.DEF, { mode: 'words', font: 'Archivo Black', psize: 160, cut: 50 });
   const S = { m: null, plain: null, held: false, colour: 'pine', yaw: 0, tilt: 0.55, zoom: 1, px: 0, py: 0, drag: null, warn: '', seq: 0 };
   const COL = { pine: [0.86, 0.71, 0.48], oak: [0.78, 0.6, 0.36], clay: [0.71, 0.35, 0.23], white: [0.93, 0.91, 0.88] };
   const cv = $('cv');
@@ -15,15 +16,15 @@
       const el = $('w_' + k);
       o[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? +el.value : el.value;
     }
-    o.text = o.text.trim();
-    if (o.font === '__other') o.font = o.fontName.trim() || 'Rubik';
+    o.text = o.mode === 'words' ? o.text.trim() : '';
+    if (o.font === '__upload') o.font = DEF.font;
     const ws = $('w_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
     o.wt = +(o.weight === 'heavy' ? ws[ws.length - 1] : ws[0]);
     return o;
   }
   function reset() {
     for (const k of KEYS) {
-      const el = $('w_' + k), v = E.DEF[k];
+      const el = $('w_' + k), v = DEF[k];
       if (el.type === 'checkbox') el.checked = v; else el.value = v;
     }
     outs();
@@ -36,83 +37,120 @@
     put('drift', o.drift ? '±' + o.drift + 'mm' : 'off');
     put('L', o.L + 'mm, ' + (c.n - 2) + ' strands');
     put('track', (o.track > 0 ? '+' : '') + o.track + 'mm');
-    $('w_fontNameField').hidden = $('w_font').value !== '__other';
-    fontIn(o.font).then(() => { $('w_text').style.fontFamily = '"' + o.font + '", "IBM Plex Sans Hebrew", sans-serif'; $('w_text').style.fontWeight = o.wt; });
+    put('psize', o.psize + 'mm'); put('cut', o.cut + '%');
+    const pic = o.mode === 'picture';
+    $('w_wordsBox').hidden = pic; $('w_picBox').hidden = !pic;
+    $('w_floatLab').textContent = pic ? 'Dark parts float, not the ground' : 'Letters float, not the ground';
+    $('w_weight').disabled = $('w_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
+    fontIn(o.font, o.text).then(() => { $('w_text').style.fontFamily = family(o.font); $('w_text').style.fontWeight = o.wt; });
     $('w_seedField').hidden = !o.drift;
     for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
   }
 
-  // a Google Font's stylesheet, added to the page the first time the font is chosen
+  // The fonts: ten Google Fonts picked because they still read at about 8 strands a letter and at 45°, Rubik from the
+  // Grasshopper file, and any font file the visitor uploads (it stays in the browser). Each Google Font's stylesheet is
+  // added the first time the font is chosen; Hebrew typed in a Latin font comes from Noto Sans Hebrew.
+  const GOOGLE = { 'Archivo Black': '', 'Rubik Mono One': '', 'Bungee': '', 'Tiny5': '', 'Kode Mono': ':wght@400;700', 'Noto Sans Hebrew': ':wght@400;900',
+    'Heebo': ':wght@400;900', 'Miriam Libre': ':wght@400;700', 'Suez One': '', 'Fredoka': ':wght@400;700', 'Rubik': ':wght@400;700' };
+  const family = (name) => '"' + name + '", "Noto Sans Hebrew", sans-serif';
   const fontsIn = {};
-  function fontIn(name) {
-    if (name !== 'Rubik') return Promise.resolve();      // every other font is the visitor's own, already installed
+  function sheet(name) {
+    if (!(name in GOOGLE)) return Promise.resolve();
     if (!fontsIn[name]) fontsIn[name] = new Promise((done) => {
       const l = document.createElement('link'); l.rel = 'stylesheet';
-      l.href = 'https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap';
+      l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + GOOGLE[name] + '&display=swap';
       l.onload = l.onerror = () => done(); document.head.appendChild(l);
     });
     return fontsIn[name];
   }
-  // is a font installed? text in it must measure differently from the browser's fallbacks
-  const probe = document.createElement('canvas').getContext('2d');
-  function installed(name) {
-    if (name === 'Rubik') return true;
-    const c = probe, s = 'HANDMADE mmwwlli עבודת יד 0123';
-    return ['monospace', 'serif', 'sans-serif'].some((fb) => {
-      c.font = '72px ' + fb; const a = c.measureText(s).width;
-      c.font = '72px "' + name + '", ' + fb; return c.measureText(s).width !== a;
-    });
+  function fontIn(name, text) {
+    return Promise.all([sheet(name), /[\u0590-\u05ff]/.test(text || '') ? sheet('Noto Sans Hebrew') : null]);
   }
-  // The fonts on this computer, in the menu from the start. Browsers don't give a page the font list without asking, so
-  // first the well-known fonts of Windows, macOS and Linux (Hebrew ones included) are tried one by one, and those that
-  // are installed go in. Where the browser can list every font (Chrome and Edge), "All my fonts" asks once; after a yes,
-  // the whole list comes in by itself on every visit.
-  const KNOWN = ['Arial', 'Arial Black', 'Arial Narrow', 'Arial Rounded MT Bold', 'Bahnschrift', 'Bookman Old Style', 'Calibri', 'Cambria', 'Candara',
-    'Century Gothic', 'Comic Sans MS', 'Consolas', 'Constantia', 'Corbel', 'Courier New', 'Franklin Gothic Medium', 'Gabriola', 'Garamond', 'Georgia',
-    'Gill Sans MT', 'Impact', 'Ink Free', 'Lucida Console', 'Lucida Sans Unicode', 'Palatino Linotype', 'Segoe Print', 'Segoe Script', 'Segoe UI',
-    'Segoe UI Black', 'Sitka Text', 'Sylfaen', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Rockwell', 'Stencil', 'Haettenschweiler',
-    'Agency FB', 'Bauhaus 93', 'Broadway', 'Cooper Black', 'Copperplate Gothic Bold', 'Elephant', 'Engravers MT', 'Eras Bold ITC', 'Felix Titling',
-    'Footlight MT Light', 'Gill Sans Ultra Bold', 'Goudy Old Style', 'Harlow Solid Italic', 'Jokerman', 'Juice ITC', 'Magneto', 'Matura MT Script Capitals',
-    'OCR A Extended', 'Onyx', 'Playbill', 'Poor Richard', 'Ravie', 'Showcard Gothic', 'Snap ITC', 'Tw Cen MT', 'Wide Latin',
-    'David', 'David Libre', 'FrankRuehl', 'Frank Ruhl Libre', 'Miriam', 'Miriam Fixed', 'Narkisim', 'Gisha', 'Levenim MT', 'Aharoni', 'Guttman Yad',
-    'Guttman Yad-Brush', 'Rod', 'Ebrima', 'Assistant', 'Heebo', 'Alef', 'Secular One', 'Suez One', 'Varela Round', 'Noto Sans Hebrew', 'Noto Serif Hebrew',
-    'Arial Hebrew', 'Raanana', 'Corsiva Hebrew', 'New Peninim MT', 'Lucida Grande',
-    'American Typewriter', 'Avenir', 'Avenir Next', 'Avenir Next Condensed', 'Baskerville', 'Big Caslon', 'Chalkboard', 'Chalkduster', 'Cochin', 'Copperplate',
-    'Didot', 'Futura', 'Geneva', 'Gill Sans', 'Helvetica', 'Helvetica Neue', 'Herculanum', 'Hoefler Text', 'Marker Felt', 'Menlo', 'Monaco', 'Noteworthy',
-    'Optima', 'Palatino', 'Papyrus', 'Phosphate', 'Rockwell', 'Savoye LET', 'SignPainter', 'Skia', 'Snell Roundhand', 'Trattatello', 'Zapfino', 'SF Pro', 'New York',
-    'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono', 'Ubuntu', 'Cantarell', 'Noto Sans', 'Noto Serif',
-    'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Source Sans Pro', 'Source Serif Pro', 'Fira Sans', 'Inter', 'IBM Plex Sans', 'IBM Plex Serif', 'IBM Plex Mono',
-    'Carlito', 'Caladea', 'FreeSans', 'FreeSerif', 'FreeMono', 'Nimbus Sans', 'URW Gothic', 'Bitstream Charter'];
-  function fill(names) {
-    const g = $('w_fontsHere'), keep = $('w_font').value, have = new Set([...g.children].map((x) => x.value));
-    for (const f of names) if (!have.has(f) && f !== 'Rubik') have.add(f);
-    const all = [...have].sort((a, b) => a.localeCompare(b));
-    g.textContent = '';
-    for (const f of all) { const op = document.createElement('option'); op.value = f; op.textContent = f; op.dataset.w = '400,700'; g.appendChild(op); }
-    if ([...$('w_font').options].some((x) => x.value === keep)) $('w_font').value = keep;
+  let owned = 0, lastFont = DEF.font;
+  $('w_font').addEventListener('change', () => {
+    if ($('w_font').value === '__upload') { $('w_font').value = lastFont; $('w_fontFile').click(); } else lastFont = $('w_font').value;
+  });
+  $('w_fontFile').addEventListener('change', async () => {
+    const f = $('w_fontFile').files[0]; $('w_fontFile').value = '';
+    if (!f) return;
+    const name = 'Uploaded font ' + (++owned), label = f.name.replace(/\.[^.]+$/, '');
+    try {
+      const face = new FontFace(name, await f.arrayBuffer()); await face.load(); document.fonts.add(face);
+    } catch (e) { S.warn = '“' + f.name + '” could not be read as a font. TTF, OTF, WOFF, and WOFF2 files work.'; report(); return; }
+    const op = document.createElement('option'); op.value = name; op.textContent = label; op.dataset.w = '400';
+    $('w_fontsOwn').appendChild(op); $('w_fontsOwn').hidden = false;
+    $('w_font').value = lastFont = name; outs(); later();
+  });
+
+  // ---------- a picture: decoded once, turned to two tones at the cut-off; pic is black where it weaves in ----------
+  const pic = { lum: null, alpha: null, W: 0, H: 0, cv: document.createElement('canvas'), name: '', ver: 0, cut: -1, useAlpha: false };
+  function picTones(cut) {
+    if (!pic.lum || pic.cut === cut) return;
+    const { W, H } = pic, x = pic.cv.getContext('2d'), im = x.createImageData(W, H), t = cut * 2.55;
+    for (let i = 0; i < W * H; i++) im.data[i * 4 + 3] = (pic.useAlpha ? pic.alpha[i] > 255 - t : pic.lum[i] < t) ? 255 : 0;
+    x.putImageData(im, 0, 0); pic.cut = cut; pic.ver++;
+    const th = $('w_thumb'), g = th.getContext('2d'), k = Math.min(th.width / W, th.height / H);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, th.width, th.height);
+    g.drawImage(pic.cv, (th.width - W * k) / 2, (th.height - H * k) / 2, W * k, H * k);
   }
-  async function allFonts() {
-    const fams = [...new Set((await window.queryLocalFonts()).map((f) => f.family))];
-    fill(fams); $('w_fontsLoad').hidden = true;
+  async function picLoad(f) {
+    let url, svg = /svg/i.test(f.type) || /\.svg$/i.test(f.name);
+    if (svg) {                                            // an SVG with only a viewBox has no size of its own: give it one
+      const doc = new DOMParser().parseFromString(await f.text(), 'image/svg+xml'), r = doc.documentElement;
+      if (r.nodeName !== 'svg') throw new Error('not an svg');
+      const vb = (r.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      let w = parseFloat(r.getAttribute('width')), h = parseFloat(r.getAttribute('height'));
+      if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) { const k = 1600 / Math.max(vb[2], vb[3]); w = vb[2] * k; h = vb[3] * k; }
+      else if (!(w > 0 && h > 0)) { w = h = 1600; }
+      r.setAttribute('width', w); r.setAttribute('height', h);
+      url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(r)], { type: 'image/svg+xml' }));
+    } else url = URL.createObjectURL(f);
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    URL.revokeObjectURL(url);
+    const k = 1200 / Math.max(img.naturalWidth, img.naturalHeight), W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, lum = new Uint8Array(W * H), alpha = new Uint8Array(W * H);
+    let tinted = 0, seeThrough = 0;
+    const hist = new Float64Array(256);
+    for (let i = 0; i < W * H; i++) {
+      const a = d[i * 4 + 3] / 255, l = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+      lum[i] = Math.round(l * a + 255 * (1 - a)); alpha[i] = d[i * 4 + 3];     // see-through counts as white paper
+      hist[lum[i]]++; if (lum[i] < 200) tinted++; if (a < 0.5) seeThrough++;
+    }
+    // a white drawing on a see-through ground (a white logo, say) has nothing darker than the paper: its shape weaves in
+    const useAlpha = tinted < W * H * 0.002 && seeThrough > W * H * 0.05;
+    Object.assign(pic, { lum, alpha, W, H, name: f.name, cut: -1, useAlpha });
+    // the cut-off starts where the picture splits best into two tones (Otsu's method), so a colour drawing works at once
+    let best = 128, top = -1, sum = 0, sumB = 0, nB = 0;
+    for (let v = 0; v < 256; v++) sum += v * hist[v];
+    for (let v = 0; v < 255; v++) {
+      nB += hist[v]; if (!nB) continue; const nF = W * H - nB; if (!nF) break;
+      sumB += v * hist[v]; const mB = sumB / nB, mF = (sum - sumB) / nF, b = nB * nF * (mB - mF) * (mB - mF);
+      if (b > top) { top = b; best = v + 1; }
+    }
+    $('w_cut').value = useAlpha ? 50 : Math.max(5, Math.min(95, Math.round(best / 2.55)));
+    pic.cv.width = W; pic.cv.height = H;
+    $('w_picName').textContent = f.name;
   }
-  fill([...new Set(KNOWN)].filter(installed));
-  if ('queryLocalFonts' in window) {
-    $('w_fontsLoad').hidden = false;
-    navigator.permissions && navigator.permissions.query({ name: 'local-fonts' }).then((s) => { if (s.state === 'granted') allFonts().catch(() => {}); }).catch(() => {});
-  }
-  $('w_fontsLoad').addEventListener('click', () => {
-    allFonts().then(() => $('w_font').focus()).catch(() => { $('w_fontsLoad').hidden = true; });
+  $('w_picFile').addEventListener('change', async () => {
+    const f = $('w_picFile').files[0]; $('w_picFile').value = '';
+    if (!f) return;
+    try { await picLoad(f); } catch (e) { S.warn = '“' + f.name + '” could not be opened. SVG, PNG, JPG, and WebP files work.'; report(); return; }
+    outs(); later();
   });
 
   // ---------- the message, set on a canvas: mask.a is the letters' alpha, one byte a pixel ----------
   const tc = document.createElement('canvas'), tx = tc.getContext('2d', { willReadFrequently: true });
   let inkKey = '', inkMask = null;
   async function inker(o) {
+    if (o.mode === 'picture') return pictured(o);
     if (!o.text) { S.warn = ''; return null; }
     const c = E.counts(o), key = [o.text, o.size, o.track, o.angle, o.font, o.wt, o.L, c.n].join('|');
     if (key === inkKey) return inkMask;                      // the letters only change with these
-    const fam = '"' + o.font + '", "IBM Plex Sans Hebrew", sans-serif', sc = Math.min(3, 1500 / o.L);
-    await fontIn(o.font);
+    const fam = family(o.font), sc = Math.min(3, 1500 / o.L);
+    await fontIn(o.font, o.text);
     try { await document.fonts.load(o.wt + ' 100px "' + o.font + '"', o.text); } catch (e) { /* the fallback font draws instead */ }
     const W = Math.ceil(o.L * sc);
     tc.width = tc.height = W;
@@ -134,7 +172,28 @@
       const x = cx + u * Math.cos(a) - v * Math.sin(a), y = cy + u * Math.sin(a) + v * Math.cos(a);
       return x < -2 || y < -2 || x > o.L + 2 || y > o.L + 2;
     }) ? 'The message runs past the edge of the weave: make the letters smaller or tighter, or the weave larger.' : '';
-    if (!installed(o.font)) S.warn = (S.warn ? S.warn + ' ' : '') + '“' + o.font + '” isn’t on this computer, so a stand-in font is used.';
+    const px = tx.getImageData(0, 0, W, W).data, al = new Uint8Array(W * W);
+    for (let i = 0; i < al.length; i++) al[i] = px[i * 4 + 3];
+    inkKey = key; inkMask = { a: al, W, sc, L: o.L };
+    return inkMask;
+  }
+
+  // the picture on the same canvas: its longer side is psize mm, centred on the weave and turned like the letters
+  function pictured(o) {
+    if (!pic.lum) { S.warn = 'Choose an SVG, PNG, or JPG to weave in.'; inkKey = ''; return null; }
+    picTones(o.cut);
+    const c = E.counts(o), key = ['pic', pic.ver, o.psize, o.angle, o.L, c.n].join('|');
+    if (key === inkKey) return inkMask;
+    const sc = Math.min(3, 1500 / o.L), W = Math.ceil(o.L * sc);
+    tc.width = tc.height = W;
+    tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, W, W);
+    const cx = o.L / 2, cy = (c.n - 1) * c.s / 2, a = o.angle * Math.PI / 180, k = o.psize / Math.max(pic.W, pic.H), w = pic.W * k, h = pic.H * k;
+    tx.translate(cx * sc, (o.L - cy) * sc); tx.rotate(-a);
+    tx.drawImage(pic.cv, -w / 2 * sc, -h / 2 * sc, w * sc, h * sc);
+    S.warn = [[-1, -1], [1, -1], [1, 1], [-1, 1]].some(([u, v]) => {
+      const x = cx + u * w / 2 * Math.cos(a) - v * h / 2 * Math.sin(a), y = cy + u * w / 2 * Math.sin(a) + v * h / 2 * Math.cos(a);
+      return x < -2 || y < -2 || x > o.L + 2 || y > o.L + 2;
+    }) ? 'The picture runs past the edge of the weave: make it smaller, or the weave larger.' : '';
     const px = tx.getImageData(0, 0, W, W).data, al = new Uint8Array(W * W);
     for (let i = 0; i < al.length; i++) al[i] = px[i * 4 + 3];
     inkKey = key; inkMask = { a: al, W, sc, L: o.L };
@@ -164,14 +223,15 @@
   function report() {
     const m = S.m, n = m.n - 2;
     $('readout').classList.remove('busy');
-    $('readText').textContent = n + ' × ' + n + ' STRANDS · ' + m.o.L + 'MM' + (m.o.text ? ' · “\u2068' + m.o.text.toUpperCase() + '\u2069”' : '');
+    $('readText').textContent = n + ' × ' + n + ' STRANDS · ' + m.o.L + 'MM' + (m.o.text ? ' · “\u2068' + m.o.text.toUpperCase() + '\u2069”' : m.o.mode === 'picture' && pic.name ? ' · \u2068' + pic.name.toUpperCase() + '\u2069' : '');
     const rows = [['Strands', n + ' warp, ' + n + ' weft'],
       ['Floating', m.pressed ? m.pressed.toLocaleString('en') + ' of ' + (n * n).toLocaleString('en') : 'none'],
       ['STL', 'about ' + stlMB(m.o) + 'MB, ' + (m.zmax - m.zmin).toFixed(1) + 'mm deep']];
     $('numbers').querySelector('tbody').innerHTML = rows.map(([a, b]) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>').join('');
     $('numbers').hidden = false;
+    const warn = S.warn || (m.o.mode === 'picture' && pic.lum && !m.pressed ? 'No crossing falls inside the dark parts: make the picture larger, move the cut-off, or use filled shapes.' : '');
     const msg = $('msg');
-    msg.hidden = !S.warn; msg.textContent = S.warn;
+    msg.hidden = !warn; msg.textContent = warn;
     $('bSave').disabled = saving; $('bDraft').disabled = false;
   }
 
@@ -344,7 +404,7 @@
   });
 
   // ---------- saving ----------
-  const slug = () => (S.m.o.text || 'plain').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'weave';
+  const slug = () => (S.m.o.text || (S.m.o.mode === 'picture' && pic.name.replace(/\.[^.]+$/, '')) || 'plain').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'weave';
   function save(data, name, type) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
