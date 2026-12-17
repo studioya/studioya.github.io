@@ -134,7 +134,7 @@ def weaver():
         lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
     # four blocks in a two-by-two grid on a desktop (Message beside Weave, Details beside Result); one column on phones
     panel = ('<div class="col c-msg"><span class="tape r">Message</span>'
-             + '<div class="grid2 fonts"><div class="field"><span class="lab"><label for="w_font">Font</label><button class="linkish" type="button" id="w_fontsLoad" hidden>List my fonts</button></span><select id="w_font">'
+             + '<div class="grid2 fonts"><div class="field"><span class="lab"><label for="w_font">Font</label><button class="linkish" type="button" id="w_fontsLoad" hidden>All my fonts</button></span><select id="w_font">'
                '<option value="Rubik" data-w="400,700" selected>Rubik (file)</option><optgroup label="On this computer" id="w_fontsHere"></optgroup>'
                '<option value="__other" data-w="400,700">Other…</option></select></div>'
              + '<div class="field"><label class="lab" for="w_weight">Weight</label><select id="w_weight"><option value="heavy">Bold</option>'
@@ -226,5 +226,5 @@ if __name__ == '__main__':
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
               '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=10">',
-              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=12"></script>\n'))
+              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=13"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

@@ -54,26 +54,54 @@
     return fontsIn[name];
   }
   // is a font installed? text in it must measure differently from the browser's fallbacks
+  const probe = document.createElement('canvas').getContext('2d');
   function installed(name) {
     if (name === 'Rubik') return true;
-    const c = tx, s = 'HANDMADE mmwwlli עבודת יד 0123';
+    const c = probe, s = 'HANDMADE mmwwlli עבודת יד 0123';
     return ['monospace', 'serif', 'sans-serif'].some((fb) => {
       c.font = '72px ' + fb; const a = c.measureText(s).width;
       c.font = '72px "' + name + '", ' + fb; return c.measureText(s).width !== a;
     });
   }
-  // the fonts on this computer, where the browser can list them (Chrome and Edge, after the visitor says yes)
-  if ('queryLocalFonts' in window) $('w_fontsLoad').hidden = false;
-  $('w_fontsLoad').addEventListener('click', async () => {
-    try {
-      const fams = [...new Set((await window.queryLocalFonts()).map((f) => f.family))].sort((a, b) => a.localeCompare(b));
-      const g = $('w_fontsHere'); g.textContent = '';
-      for (const f of fams) { const op = document.createElement('option'); op.value = f; op.textContent = f; op.dataset.w = '400,700'; g.appendChild(op); }
-      $('w_fontsLoad').hidden = true;
-      $('w_font').focus();
-    } catch (e) {
-      $('w_fontsLoad').hidden = true; $('w_font').value = '__other'; outs(); $('w_fontName').focus();   // no list: type a name
-    }
+  // The fonts on this computer, in the menu from the start. Browsers don't give a page the font list without asking, so
+  // first the well-known fonts of Windows, macOS and Linux (Hebrew ones included) are tried one by one, and those that
+  // are installed go in. Where the browser can list every font (Chrome and Edge), "All my fonts" asks once; after a yes,
+  // the whole list comes in by itself on every visit.
+  const KNOWN = ['Arial', 'Arial Black', 'Arial Narrow', 'Arial Rounded MT Bold', 'Bahnschrift', 'Bookman Old Style', 'Calibri', 'Cambria', 'Candara',
+    'Century Gothic', 'Comic Sans MS', 'Consolas', 'Constantia', 'Corbel', 'Courier New', 'Franklin Gothic Medium', 'Gabriola', 'Garamond', 'Georgia',
+    'Gill Sans MT', 'Impact', 'Ink Free', 'Lucida Console', 'Lucida Sans Unicode', 'Palatino Linotype', 'Segoe Print', 'Segoe Script', 'Segoe UI',
+    'Segoe UI Black', 'Sitka Text', 'Sylfaen', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Rockwell', 'Stencil', 'Haettenschweiler',
+    'Agency FB', 'Bauhaus 93', 'Broadway', 'Cooper Black', 'Copperplate Gothic Bold', 'Elephant', 'Engravers MT', 'Eras Bold ITC', 'Felix Titling',
+    'Footlight MT Light', 'Gill Sans Ultra Bold', 'Goudy Old Style', 'Harlow Solid Italic', 'Jokerman', 'Juice ITC', 'Magneto', 'Matura MT Script Capitals',
+    'OCR A Extended', 'Onyx', 'Playbill', 'Poor Richard', 'Ravie', 'Showcard Gothic', 'Snap ITC', 'Tw Cen MT', 'Wide Latin',
+    'David', 'David Libre', 'FrankRuehl', 'Frank Ruhl Libre', 'Miriam', 'Miriam Fixed', 'Narkisim', 'Gisha', 'Levenim MT', 'Aharoni', 'Guttman Yad',
+    'Guttman Yad-Brush', 'Rod', 'Ebrima', 'Assistant', 'Heebo', 'Alef', 'Secular One', 'Suez One', 'Varela Round', 'Noto Sans Hebrew', 'Noto Serif Hebrew',
+    'Arial Hebrew', 'Raanana', 'Corsiva Hebrew', 'New Peninim MT', 'Lucida Grande',
+    'American Typewriter', 'Avenir', 'Avenir Next', 'Avenir Next Condensed', 'Baskerville', 'Big Caslon', 'Chalkboard', 'Chalkduster', 'Cochin', 'Copperplate',
+    'Didot', 'Futura', 'Geneva', 'Gill Sans', 'Helvetica', 'Helvetica Neue', 'Herculanum', 'Hoefler Text', 'Marker Felt', 'Menlo', 'Monaco', 'Noteworthy',
+    'Optima', 'Palatino', 'Papyrus', 'Phosphate', 'Rockwell', 'Savoye LET', 'SignPainter', 'Skia', 'Snell Roundhand', 'Trattatello', 'Zapfino', 'SF Pro', 'New York',
+    'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono', 'Ubuntu', 'Cantarell', 'Noto Sans', 'Noto Serif',
+    'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Source Sans Pro', 'Source Serif Pro', 'Fira Sans', 'Inter', 'IBM Plex Sans', 'IBM Plex Serif', 'IBM Plex Mono',
+    'Carlito', 'Caladea', 'FreeSans', 'FreeSerif', 'FreeMono', 'Nimbus Sans', 'URW Gothic', 'Bitstream Charter'];
+  function fill(names) {
+    const g = $('w_fontsHere'), keep = $('w_font').value, have = new Set([...g.children].map((x) => x.value));
+    for (const f of names) if (!have.has(f) && f !== 'Rubik') have.add(f);
+    const all = [...have].sort((a, b) => a.localeCompare(b));
+    g.textContent = '';
+    for (const f of all) { const op = document.createElement('option'); op.value = f; op.textContent = f; op.dataset.w = '400,700'; g.appendChild(op); }
+    if ([...$('w_font').options].some((x) => x.value === keep)) $('w_font').value = keep;
+  }
+  async function allFonts() {
+    const fams = [...new Set((await window.queryLocalFonts()).map((f) => f.family))];
+    fill(fams); $('w_fontsLoad').hidden = true;
+  }
+  fill([...new Set(KNOWN)].filter(installed));
+  if ('queryLocalFonts' in window) {
+    $('w_fontsLoad').hidden = false;
+    navigator.permissions && navigator.permissions.query({ name: 'local-fonts' }).then((s) => { if (s.state === 'granted') allFonts().catch(() => {}); }).catch(() => {});
+  }
+  $('w_fontsLoad').addEventListener('click', () => {
+    allFonts().then(() => $('w_font').focus()).catch(() => { $('w_fontsLoad').hidden = true; });
   });
 
   // ---------- the message, set on a canvas: mask.a is the letters' alpha, one byte a pixel ----------
