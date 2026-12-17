@@ -45,10 +45,7 @@ CSS = ('\n/* digital tools */\n'
        '.kit .shot .credit { left: auto; right: 0; }\n'
        '.kit h2 { margin: 22px 0 8px; font-size: 32px; line-height: 1.1; }\n'
        '.kit h2 a { text-decoration: none; text-underline-offset: 4px; }\n'
-       '.kit .line { margin: 0 0 16px; max-width: 560px; }\n'
-       '.kit .tags { margin: 0 0 22px; }\n'
-       '.kit .tag { cursor: default; }\n'
-       '.kit .tag b { font-weight: 700; margin-right: 6px; }\n'
+       '.kit .line { margin: 0 0 22px; max-width: 560px; }\n'
        '.kit .go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: auto; font: 500 14px/1 var(--mono); }\n'
        '.kit .go .btn { font-size: 15px; }\n'
        '.kit .soon { color: var(--muted); }\n'
@@ -81,11 +78,10 @@ def index():
         cards += ('<li><a class="shot" href="%s" tabindex="-1" aria-hidden="true"><img src="%s" alt="%s" loading="lazy" decoding="async">'
                   '<span class="credit">%s</span></a>'
                   '<h2><a href="%s">%s</a></h2><p class="line">%s</p>'
-                  '<p class="tags"><span class="tag"><b>In</b>%s</span><span class="tag"><b>Out</b>%s</span></p>'
                   '<p class="go">%s<a href="%s">%s</a></p></li>') % (
             url, img, html.escape(t['alt']), 'yardenamir.com' + url if t['page'] else 'Being built',
             url, html.escape(t['title']).replace('-', '&#8209;'), glue(t['line']),
-            html.escape(t['takes']), html.escape(t['gives']), go, t['work'][0], t['work'][1])
+            go, t['work'][0], t['work'][1])
     return ('<div class="wrap"><section class="page-head"><div><span class="tape">Digital Tools</span><h1>Digital Tools</h1></div>'
             '<div class="prose"><p>%s</p></div></section>'
             '<section class="section" style="padding-top:16px"><span class="tape r">01 Tools</span><ul class="kit">%s</ul></section></div>') % (
