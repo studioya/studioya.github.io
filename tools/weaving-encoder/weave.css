@@ -52,10 +52,9 @@
 .panel #w_wordsBox[hidden], .panel #w_picBox[hidden] { display: none; }
 .panel .picrow { display: flex; gap: 14px; align-items: center; }
 .panel .picrow canvas { flex: none; width: 72px; height: 72px; border: 1px solid var(--ink); background: #fff; }
-.panel .picrow .hint { margin: 6px 0 0; overflow-wrap: anywhere; }
+.panel .picrow .picname { margin: 6px 0 0; overflow-wrap: anywhere; font: 400 12px/1.4 var(--mono); color: var(--muted); }
 .panel .btn.file { cursor: pointer; }
 .panel .btn.file:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
-.panel #w_picBox > .hint { margin: -4px 0 14px; }
 .panel select:disabled { opacity: .45; }
 /* which direction the swatches colour: both, the warp, or the weft */
 .stage .towhich { position: absolute; right: 12px; bottom: 56px; display: flex; }
