@@ -363,23 +363,7 @@ JS = r"""
       }
     }
     if (MOBILE) placeGauge();
-    zoom = 1;
   }
-  /* the mouse wheel zooms the print, about the pointer, while the pointer is inside the frame the intro panel and the
-     gauges make, in to six times the size and out to a quarter of it; outside the frame the wheel scrolls the page as usual */
-  let zoom = 1, zraf = 0, home = null;
-  band.addEventListener('wheel', (e) => {
-    if (MOBILE || !layers || innerWidth < 900) return;
-    const b = band.getBoundingClientRect(), l = intro.getBoundingClientRect().left, r = mark.closest('.gauge').getBoundingClientRect().right;
-    if (e.clientX < l || e.clientX > r || e.clientY < b.top || e.clientY > b.bottom) return;
-    e.preventDefault();   /* inside the frame the wheel only zooms, in and out, even at the ends of the range */
-    const k = Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0015)), z = Math.max(.25, Math.min(6, zoom * k));
-    if (z === zoom) return;
-    const s = stage.getBoundingClientRect(), mx = e.clientX - s.left, my = e.clientY - s.top, q = z / zoom;
-    cx = mx + (cx - mx) * q; base = my + (base - my) * q; sc *= q;
-    zoom = z; still = performance.now() + IDLE;
-    cancelAnimationFrame(zraf); zraf = requestAnimationFrame(() => { hatch = null; if (!gl) { cps = []; done = -1; } go(); });
-  }, { passive: false });
   const P = (x, y, z) => [cx + x * sc, base - z * sc + y * sc * SQ];
   function strokeSegs(g, a, b, width, colour, dy, only) {   /* only: 'wall' or 'skin' to draw just those moves */
     g.beginPath();
