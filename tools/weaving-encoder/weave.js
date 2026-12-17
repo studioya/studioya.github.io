@@ -291,7 +291,7 @@
     gl.attachShader(T.prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
       precision mediump float; in vec2 uv; uniform sampler2D pic; uniform vec3 soft; out vec4 o;
       void main() {
-        float d = smoothstep(0.1, 0.5, abs(uv.y - soft.z)); vec2 r = soft.xy * d;
+        float d = smoothstep(0.2, 0.5, abs(uv.y - soft.z)); vec2 r = soft.xy * d;       // the middle 40% of the height stays sharp
         if (r.y <= 0.0) { o = texture(pic, uv); return; }
         vec4 c = texture(pic, uv) * 2.0;
         for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963, q = sqrt((float(i) + 0.5) / 12.0); c += texture(pic, uv + r * q * vec2(cos(a), sin(a))); }
@@ -349,10 +349,17 @@
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + r] * V[c * 4 + k]; out[c * 4 + r] = s; }
     return out;
   }
-  // the ground behind the weave: one of two fixed grounds, charcoal behind a light colour, white behind a dark one
-  function ground(c) {
-    const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    return lum > 0.42 ? [0x3d / 255, 0x3b / 255, 0x38 / 255] : [1, 1, 1];   // charcoal, or white
+  // The ground behind the weave. One colour: charcoal behind a light one, white behind a dark one. Two colours: the
+  // ground has to stand apart from both, so of charcoal, white, and a mid grey, the one whose weaker contrast (against
+  // the warp or the weft) is highest wins; a white and a black strand together, say, sit on the grey.
+  const GROUNDS = [[0x3d / 255, 0x3b / 255, 0x38 / 255], [1, 1, 1], [0x8c / 255, 0x88 / 255, 0x82 / 255]];
+  const lumOf = (c) => { const f = (v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const contrast = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  function ground(a, b) {
+    if (a.every((v, i) => Math.abs(v - b[i]) < 0.004)) { const lum = 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; return lum > 0.42 ? GROUNDS[0] : GROUNDS[1]; }
+    let best = GROUNDS[0], top = 0;
+    GROUNDS.forEach((g, i) => { const k = Math.min(contrast(g, a), contrast(g, b)) * (i === 2 ? 0.8 : 1); if (k > top) { top = k; best = g; } });   // the grey only when clearly better
+    return best;
   }
   let frame = 0, still = 0;
   function draw() { if (!frame) frame = requestAnimationFrame(paint); }
@@ -368,7 +375,9 @@
     // how soft: by the strands' spacing on the screen, in CSS pixels (22 and wider: sharp; 10 and finer: the full 1.6%)
     const m0 = S.shown, L0 = m0.o.L, ch = S.shot ? Math.min(S.shot[1], 900) : cv.clientHeight, cwid = S.shot ? ch * w / h : cv.clientWidth;
     const dist0 = L0 * 0.9 / Math.tan(0.25) / S.zoom * Math.max(1, ch / cwid), pitch = (ch / 2) / Math.tan(0.25) / dist0 * (L0 / (m0.n - 1));
-    const tt = S.moving ? 0 : Math.max(0, Math.min(1, (22 - pitch) / 12)), soft = tt * tt * (3 - 2 * tt) * 0.016, lens = soft > 0 && w <= T.max && h <= T.max;
+    // The amount: the blur must stay well under one strand, or the weave turns to a flat tint. So its radius at the very
+    // top and bottom is 0.4 of the strand spacing, and never more than 0.5% of the height (the muddler's 1.6% wiped the strands here).
+    const tt = S.moving ? 0 : Math.max(0, Math.min(1, (22 - pitch) / 12)), soft = tt * tt * (3 - 2 * tt) * Math.min(0.005, 0.4 * pitch / ch), lens = soft > 0 && w <= T.max && h <= T.max;
     if (lens) {
       if (T.w !== w || T.h !== h) {
         gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -381,7 +390,7 @@
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo);
     } else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, w, h); const cw = tint('weft'), cp = tint('warp'), bg = ground(cw.map((v, i) => (v + cp[i]) / 2)); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0, 0, w, h); const cw = tint('weft'), cp = tint('warp'), bg = ground(cw, cp); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.useProgram(prog); gl.bindVertexArray(vao);
     const m = S.shown, same = cw.every((v, i) => Math.abs(v - cp[i]) < 0.004);   // compared by colour, not by swatch: two own colours differ
