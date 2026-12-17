@@ -242,6 +242,7 @@
   // ---------- drawing ----------
   const gl = cv.getContext('webgl2', { antialias: true });
   let prog = null, vao = null, nIdx = 0, U = {};
+  const T = { w: 0, h: 0 };
   if (gl) {
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
     prog = gl.createProgram();
@@ -281,6 +282,22 @@
     gl.linkProgram(prog);
     for (const k of ['M', 'R', 'bend', 'C', 'C2', 'Z', 'E']) U[k] = gl.getUniformLocation(prog, k);
     vao = gl.createVertexArray();
+    // The tilt shift, as on the other tools: a still frame is drawn into a sheet first, then laid on the stage through
+    // a lens that is sharp in a band across the middle and soft towards the top and bottom. Only while the strands are
+    // too fine to follow one by one; zoomed in, or while turning, the weave is drawn straight and sharp.
+    T.prog = gl.createProgram();
+    gl.attachShader(T.prog, sh(gl.VERTEX_SHADER, `#version 300 es
+      out vec2 uv; void main() { vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); uv = c; gl_Position = vec4(c * 2.0 - 1.0, 0.0, 1.0); }`));
+    gl.attachShader(T.prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
+      precision mediump float; in vec2 uv; uniform sampler2D pic; uniform vec3 soft; out vec4 o;
+      void main() {
+        float d = smoothstep(0.1, 0.5, abs(uv.y - soft.z)); vec2 r = soft.xy * d;
+        if (r.y <= 0.0) { o = texture(pic, uv); return; }
+        vec4 c = texture(pic, uv) * 2.0;
+        for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963, q = sqrt((float(i) + 0.5) / 12.0); c += texture(pic, uv + r * q * vec2(cos(a), sin(a))); }
+        o = c / 14.0; }`));
+    gl.linkProgram(T.prog);
+    T.soft = gl.getUniformLocation(T.prog, 'soft'); T.fbo = gl.createFramebuffer(); T.tex = gl.createTexture(); T.depth = gl.createRenderbuffer(); T.vao = gl.createVertexArray(); T.max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   } else {
     $('readText').textContent = 'THIS BROWSER CAN’T DRAW IN 3D';
   }
@@ -348,14 +365,35 @@
     if (!gl || !S.shown) return;
     const dpr = window.devicePixelRatio || 1, d = S.moving ? Math.min(dpr, 1.5) : Math.min(3, Math.max(2, dpr * 1.5)), w = S.shot ? S.shot[0] : Math.round(cv.clientWidth * d), h = S.shot ? S.shot[1] : Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    // how soft: by the strands' spacing on the screen, in CSS pixels (22 and wider: sharp; 10 and finer: the full 1.6%)
+    const m0 = S.shown, L0 = m0.o.L, ch = S.shot ? Math.min(S.shot[1], 900) : cv.clientHeight, cwid = S.shot ? ch * w / h : cv.clientWidth;
+    const dist0 = L0 * 0.9 / Math.tan(0.25) / S.zoom * Math.max(1, ch / cwid), pitch = (ch / 2) / Math.tan(0.25) / dist0 * (L0 / (m0.n - 1));
+    const tt = S.moving ? 0 : Math.max(0, Math.min(1, (22 - pitch) / 12)), soft = tt * tt * (3 - 2 * tt) * 0.016, lens = soft > 0 && w <= T.max && h <= T.max;
+    if (lens) {
+      if (T.w !== w || T.h !== h) {
+        gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, T.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, T.depth);
+        T.w = w; T.h = h;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo);
+    } else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h); const cw = tint('weft'), cp = tint('warp'), bg = ground(cw.map((v, i) => (v + cp[i]) / 2)); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.useProgram(prog); gl.bindVertexArray(vao);
-    const m = S.shown, same = S.key.warp === S.key.weft;
+    const m = S.shown, same = cw.every((v, i) => Math.abs(v - cp[i]) < 0.004);   // compared by colour, not by swatch: two own colours differ
     gl.uniformMatrix4fv(U.M, false, matrix(w, h));
     gl.uniform2f(U.Z, m.zmin, m.zmax); gl.uniform3fv(U.E, S.eye); gl.uniform3fv(U.C, cw); gl.uniform3fv(U.C2, same ? cw.map((v) => v * 0.8) : cp);   // one colour: the warp a shade darker
     gl.uniform2f(U.R, m.a, m.b); gl.uniform1f(U.bend, m.bend);
     gl.drawElementsInstanced(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0, m.count);
+    if (lens) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(T.prog); gl.bindVertexArray(T.vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.tex);
+      gl.uniform3f(T.soft, soft * h / w, soft, 0.5); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
   }
   window.addEventListener('resize', draw);
 
@@ -416,9 +454,11 @@
     colours();
   }
   for (const b of $('wColour').querySelectorAll('button')) b.addEventListener('click', () => setColour(b.dataset.c));
-  $('wPick').addEventListener('input', () => {
-    const h = $('wPick').value; setColour('own', [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255));
-  });
+  const picked = () => { const h = $('wPick').value; setColour('own', [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255)); };
+  $('wPick').addEventListener('input', picked);
+  $('wPick').addEventListener('change', picked);
+  $('wPick').addEventListener('click', picked);     // opening the picker already applies its colour to the chosen direction
+
   for (const b of $('wWhich').querySelectorAll('button')) b.addEventListener('click', () => { S.which = b.dataset.t; colours(); });
   colours();
 
