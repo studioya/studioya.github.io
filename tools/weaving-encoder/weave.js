@@ -253,7 +253,10 @@
       out vec3 vn; out vec3 vp; out float vw;
       void main(){
         float t = q.x, f = q.y, dz = B.z - A.z;
-        float s = mix(t, t * t * (3.0 - 2.0 * t), bend), ds = mix(1.0, 6.0 * t * (1.0 - t), bend);
+        // the rise between two crossings: straight in the middle, rounded over "bend" of the piece (half at each end), and
+        // level at both ends, so two pieces meet on top of a crossing without a crease (bend 0 keeps the sharp zigzag)
+        float r = max(bend * 0.5, 1e-4), k = 1.0 / (1.0 - r), u = min(t, 1.0 - t);
+        float ds = u < r ? k * u / r : k, su = u < r ? k * u * u / (2.0 * r) : k * (u - r * 0.5), s = t < 0.5 ? su : 1.0 - su;
         float t2 = t * t, t3 = t2 * t;                                        // across the cloth the centre follows a smooth curve through the crossings
         vec2 xy = (2.0 * t3 - 3.0 * t2 + 1.0) * A.xy + (t3 - 2.0 * t2 + t) * TT.xy + (-2.0 * t3 + 3.0 * t2) * B.xy + (t3 - t2) * TT.zw;
         vec2 d = (6.0 * t2 - 6.0 * t) * A.xy + (3.0 * t2 - 4.0 * t + 1.0) * TT.xy + (-6.0 * t2 + 6.0 * t) * B.xy + (3.0 * t2 - 2.0 * t) * TT.zw;
