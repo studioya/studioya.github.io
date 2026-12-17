@@ -180,6 +180,10 @@ def weaver():
              '<button class="hold" type="button" id="bPlain" title="Hold down to see the weave without the message" aria-label="Hold down to see the weave without the message">'
              '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
              '<path d="M3 8h6M12 8h11M3 13h11M17 13h6M3 18h6M12 18h11"/><path d="M10.5 3v3.5M10.5 9.5v7M10.5 19.5V23M15.5 3v7.5M15.5 15.5V23"/></svg></button>'
+             '<div class="towhich" id="wWhich" role="radiogroup" aria-label="Colour for">'
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-t="%s"><i aria-hidden="true"></i>%s</button>' % ('true' if k == 'both' else 'false', k, n)
+                       for k, n in (('both', 'Both'), ('warp', 'Warp'), ('weft', 'Weft')))
+             + '</div>'
              '<div class="shades" id="wColour" role="radiogroup" aria-label="Material">'
              + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
                        % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
@@ -238,6 +242,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=12">',
-              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=15"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=13">',
+              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=16"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

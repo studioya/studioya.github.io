@@ -5,7 +5,7 @@
   const E = window.WeaveEngine;
   const KEYS = ['mode', 'text', 'size', 'track', 'psize', 'cut', 'angle', 'font', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
   const DEF = Object.assign({}, E.DEF, { mode: 'words', font: 'Archivo Black', psize: 160, cut: 50 });
-  const S = { m: null, plain: null, held: false, colour: 'pine', yaw: 0, tilt: 0.55, zoom: 1, px: 0, py: 0, drag: null, warn: '', seq: 0 };
+  const S = { m: null, plain: null, held: false, colour: 'pine', which: 'both', key: { warp: 'pine', weft: 'pine' }, own: { warp: null, weft: null }, yaw: 0, tilt: 0.55, zoom: 1, px: 0, py: 0, drag: null, warn: '', seq: 0 };
   const COL = { pine: [0.86, 0.71, 0.48], oak: [0.78, 0.6, 0.36], clay: [0.71, 0.35, 0.23], white: [0.93, 0.91, 0.88] };
   const cv = $('cv');
 
@@ -261,7 +261,7 @@
         gl_Position = M * vec4(vp, 1.0);
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
-      precision highp float; in vec3 vn; in vec3 vp; in float vw; uniform vec3 C; uniform vec2 Z; uniform vec3 E; out vec4 o;
+      precision highp float; in vec3 vn; in vec3 vp; in float vw; uniform vec3 C; uniform vec3 C2; uniform vec2 Z; uniform vec3 E; out vec4 o;
       void main(){
         vec3 n = normalize(vn), V = normalize(E - vp), L = normalize(vec3(-0.45, 0.55, 0.75));
         if (dot(n, V) < 0.0) n = -n;                                          // the open end of a strand, seen from inside
@@ -269,13 +269,13 @@
         float occ = mix(0.38, 1.0, smoothstep(Z.x, Z.y, vp.z));               // where a strand dips under another, it is in shade
         float rim = 1.0 - max(dot(n, V), 0.0);                                // each strand's edge darkens, so strands stay apart
         float sp = pow(max(dot(reflect(-L, n), V), 0.0), 24.0) * 0.18;        // a little sheen on the top of each float
-        vec3 col = C * mix(1.0, 0.8, vw);                                     // the warp a shade darker than the weft
+        vec3 col = mix(C, C2, vw);                                            // C the weft, C2 the warp
         vec3 c = col * (0.30 + 0.24 * sky + 0.70 * d) * occ * (1.0 - 0.45 * rim * rim) + sp * occ;
         o = vec4(pow(c, vec3(0.95)), 1.0);
       }`));
     gl.bindAttribLocation(prog, 0, 'q'); gl.bindAttribLocation(prog, 1, 'A'); gl.bindAttribLocation(prog, 2, 'B'); gl.bindAttribLocation(prog, 3, 'w');
     gl.linkProgram(prog);
-    for (const k of ['M', 'R', 'bend', 'C', 'Z', 'E']) U[k] = gl.getUniformLocation(prog, k);
+    for (const k of ['M', 'R', 'bend', 'C', 'C2', 'Z', 'E']) U[k] = gl.getUniformLocation(prog, k);
     vao = gl.createVertexArray();
   } else {
     $('readText').textContent = 'THIS BROWSER CAN’T DRAW IN 3D';
@@ -344,12 +344,12 @@
     if (!gl || !S.shown) return;
     const dpr = window.devicePixelRatio || 1, d = S.moving ? Math.min(dpr, 1.5) : Math.min(3, Math.max(2, dpr * 1.5)), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    gl.viewport(0, 0, w, h); const bg = ground(COL[S.colour]); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0, 0, w, h); const cw = tint('weft'), cp = tint('warp'), bg = ground(cw.map((v, i) => (v + cp[i]) / 2)); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.useProgram(prog); gl.bindVertexArray(vao);
-    const m = S.shown, c = COL[S.colour];
+    const m = S.shown, same = S.key.warp === S.key.weft;
     gl.uniformMatrix4fv(U.M, false, matrix(w, h));
-    gl.uniform2f(U.Z, m.zmin, m.zmax); gl.uniform3fv(U.E, S.eye); gl.uniform3fv(U.C, c);
+    gl.uniform2f(U.Z, m.zmin, m.zmax); gl.uniform3fv(U.E, S.eye); gl.uniform3fv(U.C, cw); gl.uniform3fv(U.C2, same ? cw.map((v) => v * 0.8) : cp);   // one colour: the warp a shade darker
     gl.uniform2f(U.R, m.a, m.b); gl.uniform1f(U.bend, m.bend);
     gl.drawElementsInstanced(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0, m.count);
   }
@@ -392,16 +392,31 @@
   $('bPlain').addEventListener('keyup', () => { if (S.held) hold(false); });
   $('bPlain').addEventListener('contextmenu', (e) => e.preventDefault());
 
-  for (const b of $('wColour').querySelectorAll('button')) b.addEventListener('click', () => {
-    for (const x of $('wColour').querySelectorAll('button')) x.setAttribute('aria-checked', x === b ? 'true' : 'false');
-    S.colour = b.dataset.c; $('wPick').parentNode.setAttribute('aria-checked', 'false'); draw();
-  });
+  // colours: one for both directions, or the warp and the weft each their own. Pick Both, Warp, or Weft, then a swatch.
+  const hex = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  function tint(t) { return S.key[t] === 'own' ? S.own[t] : COL[S.key[t]]; }
+  function colours() {
+    const t = S.which === 'both' ? 'weft' : S.which, k = S.which === 'both' && S.key.warp !== S.key.weft ? '' : S.key[t];
+    for (const x of $('wColour').querySelectorAll('button')) x.setAttribute('aria-checked', x.dataset.c === k ? 'true' : 'false');
+    $('wPick').parentNode.setAttribute('aria-checked', k === 'own' ? 'true' : 'false');
+    if (k === 'own') { $('wPick').parentNode.style.setProperty('--c', hex(S.own[t])); $('wPick').value = hex(S.own[t]); }
+    for (const x of $('wWhich').querySelectorAll('button')) {
+      x.setAttribute('aria-checked', x.dataset.t === S.which ? 'true' : 'false');
+      const i = x.querySelector('i'), wp = hex(tint('warp')), wf = hex(tint('weft'));
+      i.style.background = x.dataset.t === 'warp' ? wp : x.dataset.t === 'weft' ? wf : 'linear-gradient(90deg,' + wp + ' 50%,' + wf + ' 50%)';
+    }
+    draw();
+  }
+  function setColour(key, rgb) {
+    for (const t of S.which === 'both' ? ['warp', 'weft'] : [S.which]) { S.key[t] = key; if (rgb) S.own[t] = rgb; }
+    colours();
+  }
+  for (const b of $('wColour').querySelectorAll('button')) b.addEventListener('click', () => setColour(b.dataset.c));
   $('wPick').addEventListener('input', () => {
-    const h = $('wPick').value, c = [1, 3, 5].map((i) => Math.pow(parseInt(h.substr(i, 2), 16) / 255, 1));
-    COL.own = c; S.colour = 'own';
-    for (const x of $('wColour').querySelectorAll('button')) x.setAttribute('aria-checked', 'false');
-    $('wPick').parentNode.setAttribute('aria-checked', 'true'); $('wPick').parentNode.style.setProperty('--c', h); draw();
+    const h = $('wPick').value; setColour('own', [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255));
   });
+  for (const b of $('wWhich').querySelectorAll('button')) b.addEventListener('click', () => { S.which = b.dataset.t; colours(); });
+  colours();
 
   // ---------- saving ----------
   const slug = () => (S.m.o.text || (S.m.o.mode === 'picture' && pic.name.replace(/\.[^.]+$/, '')) || 'plain').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'weave';
