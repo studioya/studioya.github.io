@@ -184,13 +184,18 @@ def dovetailer():
     """the dovetail encoder's bench: the joint on the left, the message, the boards and the fit on the right"""
     f = lambda lab, inp, hint='', cls='': '<label class="field%s"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
         (' ' + cls) if cls else '', lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
+    # the same fonts as the weaving encoder: Rubik from the file, ten Google Fonts, and one the visitor uploads
+    lat = (('Archivo Black', '400'), ('Rubik Mono One', '400'), ('Bungee', '400'), ('Tiny5', '400'), ('Kode Mono', '400,700'))
+    heb = (('Noto Sans Hebrew', '400,900'), ('Heebo', '400,900'), ('Miriam Libre', '400,700'), ('Suez One', '400'), ('Fredoka', '400,700'))
+    opt = lambda fs: ''.join('<option value="%s" data-w="%s">%s</option>' % (n, w, n) for n, w in fs)
     panel = ('<div class="col c-msg"><span class="tape r">Message</span>'
-             + '<div class="grid2 fonts"><div class="field"><span class="lab"><label for="d_font">Font</label><button class="linkish" type="button" id="d_fontsLoad" hidden>All my fonts</button></span><select id="d_font">'
-               '<option value="Rubik" selected>Rubik (file)</option><optgroup label="On this computer" id="d_fontsHere"></optgroup>'
-               '<option value="__other">Other…</option></select></div>'
+             + '<div class="grid2 fonts"><div class="field"><label class="lab" for="d_font">Font</label><select id="d_font">'
+               '<optgroup label="From the Grasshopper file"><option value="Rubik" data-w="400,700" selected>Rubik</option></optgroup>'
+               '<optgroup label="Latin">' + opt(lat) + '</optgroup><optgroup label="Hebrew">' + opt(heb) + '</optgroup>'
+               '<optgroup label="Yours" id="d_fontsOwn" hidden></optgroup><option value="__upload" data-w="400">Upload a font…</option></select>'
+               '<input type="file" id="d_fontFile" class="vh" accept=".ttf,.otf,.woff,.woff2" tabindex="-1" aria-label="Upload a font file"></div>'
              + '<div class="field"><label class="lab" for="d_weight">Weight</label><select id="d_weight"><option value="heavy">Bold</option>'
                '<option value="light">Regular</option></select></div></div>'
-             + '<div class="field" id="d_fontNameField" hidden><label class="lab" for="d_fontName">Font name, as installed</label><input type="text" id="d_fontName" class="small" spellcheck="false" autocomplete="off" placeholder="Arial"></div>'
              + '<label class="field"><span>Words to cut in</span><input type="text" id="d_text" maxlength="40" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
              + '<div class="grid2 sliders">' + f('Size', ('d_size', 2, 20, 0.1, 6.5)) + f('Spacing', ('d_track', -8, 20, 0.1, 1.4)) + '</div>'
              + f('Stretched up', ('d_stretch', 0.5, 2.5, 0.05, 1.1), '')
@@ -285,5 +290,5 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
               dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=4">',
-              '<script type="module" src="dove.js?v=5"></script>\n'))
+              '<script type="module" src="dove.js?v=6"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

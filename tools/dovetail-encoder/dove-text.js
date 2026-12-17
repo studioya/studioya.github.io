@@ -71,7 +71,7 @@ export function letters(font, o) {
 export function traced(family, weight, o) {
   const text = (o.text || '').trim();
   if (!text) return { polys: [], width: 0 };
-  const em = o.size, fam = '"' + family + '", sans-serif';
+  const em = o.size, fam = '"' + family + '", "Noto Sans Hebrew", sans-serif';
   const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
   const setFont = (px) => { x.font = weight + ' ' + px + 'px ' + fam; try { x.letterSpacing = (o.track / em * px) + 'px'; } catch (e) { /* older browsers: no spacing */ } };
   setFont(100);

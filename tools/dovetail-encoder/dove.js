@@ -3,10 +3,10 @@
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
 import { DEF } from './dove-engine.js?v=4';
-import { letters, traced, installed } from './dove-text.js?v=3';
+import { letters, traced, installed } from './dove-text.js?v=4';
 
 const $ = (id) => document.getElementById(id);
-const KEYS = ['font', 'fontName', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'grain'];
+const KEYS = ['font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'grain'];
 // the design system's materials (tokens.json): birch, oak, terracotta, ink and white; the upright's, then the base's.
 // The ground is the system's white surface.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
@@ -19,8 +19,9 @@ function opts() {
   const o = {};
   for (const k of KEYS) { const el = $('d_' + k); o[k] = el.type === 'range' ? +el.value : el.value; }
   o.text = o.text.replace(/\s+/g, ' ').trim();
-  if (o.font === '__other') o.font = o.fontName.trim() || 'Rubik';
-  o.wt = o.weight === 'heavy' ? 700 : 400;
+  if (o.font === '__upload') o.font = 'Rubik';
+  const ws = $('d_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
+  o.wt = +(o.weight === 'heavy' ? ws[ws.length - 1] : ws[0]);
   return o;
 }
 function reset() {
@@ -33,7 +34,7 @@ function outs() {
   const o = opts(), put = (k, s) => { const el = $('d_' + k + 'Out'); if (el) el.textContent = s; };
   put('size', mm(o.size)); put('track', mm(o.track)); put('stretch', o.stretch + '×'); put('lift', mm(o.lift));
   put('L', mm(o.L)); put('W', mm(o.W)); put('T1', mm(o.T1)); put('T2', mm(o.T2)); put('angle', o.angle + '°'); put('clear', o.clear ? mm(o.clear) : 'none'); put('grain', o.grain ? mm(o.grain) + ' deep' : 'smooth');
-  $('d_fontNameField').hidden = $('d_font').value !== '__other';
+  $('d_weight').disabled = $('d_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
   for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
 }
 
@@ -67,11 +68,12 @@ async function make() {
       info = letters(f, o);
       $('d_text').style.fontFamily = '"dove-rubik-' + o.wt + '", var(--mono)';
     } else {
+      await fontIn(o.font, o.text);
       try { await document.fonts.load(o.wt + ' 40px "' + o.font + '"', o.text); } catch (e) { /* drawn in a stand-in */ }
       if (seq !== S.seq) return;
-      if (!installed(o.font)) S.fontWarn = '“' + o.font + '” isn’t on this computer, so a stand-in font is used.';
+      if (!installed(o.font)) S.fontWarn = '“' + o.font + '” didn’t load, so a stand-in font is used.';
       info = traced(o.font, o.wt, o);
-      $('d_text').style.fontFamily = '"' + o.font + '", var(--mono)';
+      $('d_text').style.fontFamily = '"' + o.font + '", "Noto Sans Hebrew", var(--mono)';
     }
       info.o = o; S.inkKey = key; S.ink = info;
     }
@@ -355,44 +357,36 @@ for (const k of KEYS) {
   el.addEventListener('input', () => { S.lastKey = k; outs(); later(); });
   el.addEventListener('change', () => { S.lastKey = k; outs(); later(); });
 }
-// the fonts on this computer, in the menu from the start. Where the browser can list them (Chrome and Edge) and the
-// visitor has said yes before, all of them; otherwise the common ones that are installed, found by measuring, with a
-// link to list the rest (the browser asks once).
-const COMMON = ['Arial', 'Arial Black', 'Arial Narrow', 'Arial Rounded MT Bold', 'Bahnschrift', 'Bookman Old Style', 'Calibri', 'Cambria', 'Candara',
-  'Century Gothic', 'Comic Sans MS', 'Consolas', 'Constantia', 'Corbel', 'Courier New', 'Franklin Gothic Medium', 'Gabriola', 'Garamond', 'Georgia',
-  'Gill Sans MT', 'Impact', 'Ink Free', 'Lucida Console', 'Lucida Sans Unicode', 'Palatino Linotype', 'Segoe Print', 'Segoe Script', 'Segoe UI',
-  'Segoe UI Black', 'Sitka Text', 'Sylfaen', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Rockwell', 'Stencil', 'Haettenschweiler',
-  'Agency FB', 'Bauhaus 93', 'Broadway', 'Cooper Black', 'Copperplate Gothic Bold', 'Elephant', 'Engravers MT', 'Eras Bold ITC', 'Felix Titling',
-  'Footlight MT Light', 'Gill Sans Ultra Bold', 'Goudy Old Style', 'Harlow Solid Italic', 'Jokerman', 'Juice ITC', 'Magneto', 'Matura MT Script Capitals',
-  'OCR A Extended', 'Onyx', 'Playbill', 'Poor Richard', 'Ravie', 'Showcard Gothic', 'Snap ITC', 'Tw Cen MT', 'Wide Latin',
-  'David', 'David Libre', 'FrankRuehl', 'Frank Ruhl Libre', 'Miriam', 'Miriam Fixed', 'Narkisim', 'Gisha', 'Levenim MT', 'Aharoni', 'Guttman Yad',
-  'Guttman Yad-Brush', 'Rod', 'Ebrima', 'Assistant', 'Heebo', 'Alef', 'Secular One', 'Suez One', 'Varela Round', 'Noto Sans Hebrew', 'Noto Serif Hebrew',
-  'Arial Hebrew', 'Raanana', 'Corsiva Hebrew', 'New Peninim MT', 'Lucida Grande',
-  'American Typewriter', 'Avenir', 'Avenir Next', 'Avenir Next Condensed', 'Baskerville', 'Big Caslon', 'Chalkboard', 'Chalkduster', 'Cochin', 'Copperplate',
-  'Didot', 'Futura', 'Geneva', 'Gill Sans', 'Helvetica', 'Helvetica Neue', 'Herculanum', 'Hoefler Text', 'Marker Felt', 'Menlo', 'Monaco', 'Noteworthy',
-  'Optima', 'Palatino', 'Papyrus', 'Phosphate', 'Rockwell', 'Savoye LET', 'SignPainter', 'Skia', 'Snell Roundhand', 'Trattatello', 'Zapfino', 'SF Pro', 'New York',
-  'DejaVu Sans', 'DejaVu Serif', 'DejaVu Sans Mono', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono', 'Ubuntu', 'Cantarell', 'Noto Sans', 'Noto Serif',
-  'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Source Sans Pro', 'Source Serif Pro', 'Fira Sans', 'Inter', 'IBM Plex Sans', 'IBM Plex Serif', 'IBM Plex Mono',
-  'Carlito', 'Caladea', 'FreeSans', 'FreeSerif', 'FreeMono', 'Nimbus Sans', 'URW Gothic', 'Bitstream Charter'];
-function fillFonts(fams) {
-  const g = $('d_fontsHere'), was = $('d_font').value; g.textContent = '';
-  for (const f of fams) { const op = document.createElement('option'); op.value = op.textContent = f; g.appendChild(op); }
-  if ([...$('d_font').options].some((x) => x.value === was)) $('d_font').value = was;
+// The fonts, as on the weaving encoder: Rubik from the Grasshopper file (read from this site for its outlines), ten
+// Google Fonts, and any font file the visitor uploads (it stays in the browser). A Google Font's stylesheet is added the
+// first time it is chosen; Hebrew typed in a Latin font comes from Noto Sans Hebrew. These are drawn and traced.
+const GOOGLE = { 'Archivo Black': '', 'Rubik Mono One': '', 'Bungee': '', 'Tiny5': '', 'Kode Mono': ':wght@400;700', 'Noto Sans Hebrew': ':wght@400;900',
+  'Heebo': ':wght@400;900', 'Miriam Libre': ':wght@400;700', 'Suez One': '', 'Fredoka': ':wght@400;700' };
+const sheets = {};
+function sheet(name) {
+  if (!(name in GOOGLE)) return Promise.resolve();
+  if (!sheets[name]) sheets[name] = new Promise((done) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + GOOGLE[name] + '&display=swap';
+    l.onload = l.onerror = () => done(); document.head.appendChild(l);
+  });
+  return sheets[name];
 }
-async function listAll() {
-  const fams = [...new Set((await window.queryLocalFonts()).map((f) => f.family))].sort((a, b) => a.localeCompare(b));
-  if (fams.length) { fillFonts(fams); $('d_fontsLoad').hidden = true; }
-}
-(async () => {
-  fillFonts([...new Set(COMMON)].filter(installed).sort((a, b) => a.localeCompare(b)));
-  if (!('queryLocalFonts' in window)) return;
-  let st = 'prompt';
-  try { st = (await navigator.permissions.query({ name: 'local-fonts' })).state; } catch (e) { /* unknown: offer the link */ }
-  if (st === 'granted') { try { await listAll(); } catch (e) { /* keep the common ones */ } }
-  else if (st !== 'denied') $('d_fontsLoad').hidden = false;
-})();
-$('d_fontsLoad').addEventListener('click', async () => {
-  try { await listAll(); $('d_font').focus(); } catch (e) { $('d_fontsLoad').hidden = true; }
+const fontIn = (name, text) => Promise.all([sheet(name), /[\u0590-\u05ff]/.test(text || '') ? sheet('Noto Sans Hebrew') : null]);
+let owned = 0, lastFont = 'Rubik';
+$('d_font').addEventListener('change', () => {
+  if ($('d_font').value === '__upload') { $('d_font').value = lastFont; $('d_fontFile').click(); } else lastFont = $('d_font').value;
+}, true);
+$('d_fontFile').addEventListener('change', async () => {
+  const f = $('d_fontFile').files[0]; $('d_fontFile').value = '';
+  if (!f) return;
+  const name = 'Uploaded font ' + (++owned), label = f.name.replace(/\.[^.]+$/, '');
+  try {
+    const face = new FontFace(name, await f.arrayBuffer()); await face.load(); document.fonts.add(face);
+  } catch (e) { S.warn = '“' + f.name + '” could not be read as a font. TTF, OTF, WOFF, and WOFF2 files work.'; $('msg').hidden = false; $('msg').textContent = S.warn; return; }
+  const op = document.createElement('option'); op.value = name; op.textContent = label; op.dataset.w = '400';
+  $('d_fontsOwn').appendChild(op); $('d_fontsOwn').hidden = false;
+  $('d_font').value = lastFont = name; S.lastKey = 'font'; outs(); later();
 });
 $('d_text').addEventListener('input', () => { $('d_text').dir = /[\u0590-\u05ff]/.test($('d_text').value) ? 'rtl' : 'ltr'; });
 reset();

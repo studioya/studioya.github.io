@@ -38,3 +38,4 @@
 .panel .grid2.sliders > * { min-width: 0; }
 /* warnings sit in the stage, under the readout, as on the weave page, so the panel never moves */
 .stage .msg { position: absolute; left: 0; top: 34px; z-index: 1; max-width: min(100%, 460px); margin: 0; border: 0; padding: 8px 12px 9px; font: 500 12px/1.5 var(--mono); pointer-events: none; }
+.bench .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
