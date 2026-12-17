@@ -1,7 +1,7 @@
 /* The dovetail encoder's worker: cuts the two boards with Manifold off the page's own thread, so the page keeps
    turning while a slider moves, and writes the STLs when Save is pressed. */
 import Module from './lib/manifold.js';
-import { build, triangles, creases, stl, grained } from './dove-engine.js?v=7';
+import { build, triangles, creases, stl } from './dove-engine.js?v=8';
 
 const ready = Module().then((M) => { M.setup(); return M; });
 let last = null;                                              // the newest boards, kept for Save
@@ -11,7 +11,7 @@ onmessage = async (ev) => {
   if (d.save) {
     if (!last) return;
     const out = {}, list = [];
-    const one = (which, turn, label) => { const g = grained(last[which], which, last.o); const b = stl(g, turn, d.name + ' ' + label); g.delete(); list.push(b); return b; };
+    const one = (which, turn, label) => { const b = stl(last[which], turn, d.name + ' ' + label); list.push(b); return b; };
     // each half laid the way it prints best. The base stands on its far end: the letter holes then open upward, plain
     // pockets with nothing to bridge, and its joint end (rings and all) is the top. The upright lies on its back (the
     // inner face): the letters are then printed as their own outlines, layer on layer, and its front is the top.

@@ -11,8 +11,8 @@
 
 export const DEF = {
   text: 'HANDMADE', size: 6.5, stretch: 1.1, lift: 0.8, track: 1.4,
-  L: 108.7, W: 63.7, T1: 11.25, T2: 11.25, angle: 90, tex: 'wood', layer: 0.2,
-  clear: 0.1, grain: 0.3,
+  L: 108.7, W: 63.7, T1: 11.25, T2: 11.25, angle: 90,
+  clear: 0.1, nozzle: 0.4, layer: 0.2,
 };
 
 const rad = Math.PI / 180;
@@ -56,55 +56,6 @@ export function build(M, o, letters) {
   const res = { base: bo.m, up: uo.m, ext, pinVol: pins.volume(), baseParts: bo.parts, upParts: uo.parts, n, face };
   junk.forEach((x) => { try { x.delete(); } catch (e) { /* already gone */ } });
   return res;
-}
-
-// wood grain, as printed plastic can carry it: thin grooves along the board (u) that wander across it (w), like
-// latewood lines on a flat-sawn board. 0 between the lines, 1 at the bottom of a groove. The page's shader draws the
-// same function (dove.js), so the screen shows what the STL will have.
-export function grain(u, w) {
-  const v = w + 1.6 * Math.sin(u * 0.045 + w * 0.03) + 0.7 * Math.sin(u * 0.11 - w * 0.07 + 1.3) + 0.25 * Math.sin(u * 0.31 + 2.1);
-  const r = v / (2.3 + 0.6 * Math.sin(w * 0.09 + 0.5));
-  const f = r - Math.floor(r) - 0.5;
-  return Math.exp(-(f * f) / 0.018);
-}
-
-// growth rings on a board's cut end, as on a flat-sawn board: arcs around a pith 22mm past one face, at the grain's
-// own spacing and with the same groove. a runs across the board's width (0..W), s through its thickness from that face.
-export function rings(a, s, W) {
-  const x = a - 0.4 * W, y = s + 22;
-  let r = Math.hypot(x, y); r += 0.35 * Math.sin(Math.atan2(x, y) * 7 + 1.1) + 0.2 * Math.sin(r * 0.7);
-  const f = r / 2.3 - Math.floor(r / 2.3) - 0.5;
-  return Math.exp(-(f * f) / 0.018);
-}
-// where the upright's top end is, along the board (the direction its grain runs)
-export const uprightTop = (o) => { const th = o.angle * rad; return -Math.cos(th) * o.L / 2 + Math.sin(th) * o.T1 / 2 + o.L / 2; };
-
-// the grain pressed `o.grain` mm into the faces that show and print facing up: the base's top, and the upright's outer
-// face above the base. The surface is first divided finely enough to carry it. Only for the STL; the screen shades it.
-export function grained(m, which, o) {
-  if (!(o.grain > 0)) return m.translate([0, 0, 0]);
-  const th = o.angle * rad, n = [Math.sin(th), 0, Math.cos(th)], d = [-Math.cos(th), 0, Math.sin(th)];
-  const face = n[0] * o.L / 2 + n[2] * o.T1 / 2 + o.T2 / 2, e = 1e-4, k = o.grain, top = uprightTop(o), W = o.W;
-  const fine = m.refineToLength(0.35);
-  const out = fine.warpBatch((P, count) => {
-    for (let i = 0; i < count * 3; i += 3) {
-      const x = P[i], y = P[i + 1], z = P[i + 2];
-      if (which === 'base') {
-        let px = x, pz = z;
-        if (z > o.T1 - e) pz -= k * grain(x, y);                               // long grain on the top
-        if (n[0] * x + n[2] * z > face - e) { const g = k * rings(y, z, W); px -= n[0] * g; pz -= n[2] * g; }   // rings on the end in the joint (the far end prints on the bed, so stays flat)
-        P[i] = px; P[i + 2] = pz;
-      } else {
-        const u = d[0] * x + d[2] * z, t = n[0] * x + n[2] * z;
-        let px = x, pz = z;
-        if (t > face - e) { const g = k * grain(u, y); px -= n[0] * g; pz -= n[2] * g; }   // the front, and the letters' ends
-        if (u > top - e) { const g = k * rings(y, t - (face - o.T2), W); px -= d[0] * g; pz -= d[2] * g; }   // rings on the top end
-        P[i] = px; P[i + 2] = pz;
-      }
-    }
-  });
-  fine.delete();
-  return out;
 }
 
 // a Manifold without the zero-thickness skins that booleans can leave, and how many separate pieces it is

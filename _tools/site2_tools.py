@@ -233,18 +233,18 @@ def dovetailer():
              + '</div>'
              + '<div class="col c-det"><div class="rule"></div><span class="tape">Fit</span>'
              + f('Clearance', ('d_clear', 0, 0.5, 0.05, 0.1), '<p class="hint">%s</p>' % glue('The holes in the base are this much larger all round, so a print slides together. The file had none.'))
-             + '<div class="field"><label class="lab" for="d_tex">Texture</label><select id="d_tex"><option value="wood" selected>Wood grain</option>'
-               '<option value="print">3D print layers</option><option value="none">Plain</option></select></div>'
-             + f('Grain depth', ('d_grain', 0.05, 0.6, 0.05, 0.3), '<p class="hint">%s</p>' % glue('Grooves along the boards and across the letters, and growth rings on the cut ends, pressed into the STLs.'), 'texWood')
-             + f('Layer height', ('d_layer', 0.08, 0.4, 0.02, 0.2), '<p class="hint">%s</p>' % glue('On screen only: the printer makes these lines itself, so the STLs stay smooth. Each half is shown lying as it prints.'), 'texPrint')
+             + '<div class="grid2 fonts"><div class="field"><label class="lab" for="d_nozzle">Nozzle</label><select id="d_nozzle">'
+               + ''.join('<option value="%s"%s>%smm</option>' % (n, ' selected' if n == '0.4' else '', n) for n in ('0.2', '0.4', '0.6', '0.8')) + '</select></div>'
+               '<div class="field"><label class="lab" for="d_layer">Layer height</label><select id="d_layer"></select>'
+               + '<p class="hint">%s</p>' % glue('The joint is drawn as it will print: layer lines on the sides, and the last layer\u2019s lines on top. The printer makes these itself, so the STLs stay smooth.') + '</div></div>'
              + '</div>'
              + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
-             + '<div class="saves"><button class="btn primary" type="button" id="bSave" disabled>Save both halves</button>'
+             + '<div class="saves field" id="dSaves"><button class="btn primary" type="button" id="bSave" disabled>Save both halves</button>'
                '<button class="btn" type="button" id="bBase" disabled>Base only</button><button class="btn" type="button" id="bUp" disabled>Upright only</button>'
-               '<button class="btn" type="button" id="bReset">Reset</button></div>'
-             + '<p class="hint">%s</p>' % glue('Two STLs in a zip, each lying as it prints best. The base stands on its far end, so the letter holes open upward with nothing to bridge. The upright lies on its back, so the letters print as their own outlines.')
-             + '<p class="private">%s</p></div>' % glue('The joint is cut in your browser. Nothing is uploaded.'))
+               '<button class="btn" type="button" id="bReset">Reset</button>'
+             + '<p class="hint">%s</p>' % glue('Two STLs in a zip, each lying as it prints best. The base stands on its far end, so the letter holes open upward with nothing to bridge. The upright lies on its back, so the letters print as their own outlines.') + '</div>'
+             + '<p class="private" id="dPrivate">%s</p></div>' % glue('The joint is cut in your browser. Nothing is uploaded.'))
     stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The joint in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">CUTTING</span></p>'
              '<p class="msg warn" id="msg" role="status" hidden></p>'
@@ -315,6 +315,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'dovetail-encoder'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
-              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=10">',
-              '<script type="module" src="dove.js?v=15"></script>\n'))
+              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="dove.css?v=11">\n<link rel="stylesheet" href="/tools/share.css?v=1">',
+              '<script src="/tools/share.js?v=1"></script>\n<script type="module" src="dove.js?v=17"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

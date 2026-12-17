@@ -54,4 +54,6 @@
 .stage .shades .pick[aria-checked="true"] { box-shadow: none; outline: 2px solid var(--ink); outline-offset: 2px; }
 .stage .shades .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .stage .shades .pick:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
-.panel .tick.grainOn { margin-bottom: 10px; }
+/* the shared tooltip rule (bench.css) underlines the control's name; here a slider's name is a label */
+.panel .field:has(> .hint:not(:empty)) > span > label { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.panel .saves.field { margin-bottom: 0; }
