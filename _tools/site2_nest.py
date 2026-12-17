@@ -120,8 +120,11 @@ html, body { background: #FFFFFF; }
   .gauge { right: max(48px, calc((100% - 1296px) / 2 + 48px)); width: 70px; padding: 6px 5px; gap: 6px; }   /* just wide enough for its longest label, the ticks, and the marker */
   .gauge .rule { margin-right: 6px; }
   .gauge .rule span { right: 9px; }
-  /* the print gauge's panel is cut to what it holds: a strip behind the scale, and a tab behind each label (top, halfway, bottom); nothing frosted between them */
-  .gauge { box-shadow: none; clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 14px calc(100% - 36px), 44px calc(100% - 36px), 44px calc(50% + 10px), 4px calc(50% + 10px), 4px calc(50% - 10px), 44px calc(50% - 10px), 44px 36px, 14px 36px); }
+  /* each gauge's panel is cut to what it holds (trim(), in the script): a strip behind the scale and a tab behind each label, nothing frosted
+     between them; the hairline round the cut shape is drawn by an SVG laid over it */
+  .gauge, .hgauge { box-shadow: none; }
+  .frost-edge { position: absolute; overflow: visible; pointer-events: none; }
+  .frost-edge polygon { fill: none; stroke: rgba(38,36,34,.08); stroke-width: 2; }   /* centred on the edge and clipped inside by nothing: 1px shows outside, as the intro's hairline does */
   .hgauge { height: 46px; padding: 0 10px; bottom: 58px; }
 }
 .bandfoot b { color: var(--ink); font-weight: 700; } .bandfoot b.on { color: #E5322B; }
@@ -584,6 +587,31 @@ JS = r"""
     }
     const b = band.getBoundingClientRect(), p = intro.getBoundingClientRect(), gg = mark.closest('.gauge');
     gg.style.top = (p.top - b.top) + 'px'; gg.style.bottom = (b.bottom - p.bottom) + 'px';
+    trim();
+  }
+  /* wide screens: cut each gauge's frosted panel to a strip behind its scale and a tab behind each label, and draw the hairline round that shape */
+  function trim() {
+    if (innerWidth < 900) return;
+    const cut = (g, pts) => {
+      const b = band.getBoundingClientRect(), r = g.getBoundingClientRect();
+      g.style.clipPath = 'polygon(' + pts.map((q) => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
+      let e = g.edge; if (!e) { e = g.edge = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('class', 'frost-edge'); e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<polygon/>'; band.insertBefore(e, g); }
+      e.style.left = (r.left - b.left) + 'px'; e.style.top = (r.top - b.top) + 'px'; e.setAttribute('width', r.width); e.setAttribute('height', r.height);
+      e.firstChild.setAttribute('points', pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '));
+    };
+    const box = (el, g) => { const a = el.getBoundingClientRect(), r = g.getBoundingClientRect(); return { l: a.left - r.left, r: a.right - r.left, t: a.top - r.top, b: a.bottom - r.top }; };
+    {   /* the print gauge: the strip down its right side, tabs to the left at the top, halfway, and the bottom */
+      const g = mark.closest('.gauge'), r = g.getBoundingClientRect(), W = r.width, H = r.height, sp = [...g.querySelectorAll('.rule span')].map((x) => box(x, g));
+      const cap = box(g.querySelector('.cap'), g), o = box(out, g), x0 = box(g.querySelector('.rule'), g).l - 12;
+      const t1 = Math.min(cap.l, sp[0].l) - 5, t3 = Math.min(o.l, sp[2].l) - 5, t2 = sp[1].l - 5;
+      cut(g, [[t1, 0], [W, 0], [W, H], [t3, H], [t3, sp[2].t - 4], [x0, sp[2].t - 4], [x0, sp[1].b + 4], [t2, sp[1].b + 4], [t2, sp[1].t - 4], [x0, sp[1].t - 4], [x0, sp[0].b + 4], [t1, sp[0].b + 4]]);
+    }
+    {   /* the jitter gauge: the strip along its scale, tabs below it at 0%, 0.5%, and 1% */
+      const g = hmark.closest('.hgauge'), r = g.getBoundingClientRect(), W = r.width, sp = [...g.querySelectorAll('.rule span')].map((x) => box(x, g));
+      const y = box(g.querySelector('.rule'), g).t, y0 = y - 10, y1 = y + 10, yb = sp[0].b + 3, pts = [[0, y0], [W, y0], [W, y1]];
+      for (const q of sp.slice().reverse()) pts.push([q.r + 4, y1], [q.r + 4, yb], [q.l - 4, yb], [q.l - 4, y1]);
+      pts.push([0, y1]); cut(g, pts);
+    }
   }
   /* the intro panel ends where its longest line ends, not at its maximum width: measured from the laid-out lines
      (text and buttons), plus the panel's own right padding */
