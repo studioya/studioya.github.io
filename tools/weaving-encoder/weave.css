@@ -12,3 +12,28 @@
 /* on a dark ground the chosen swatch's ring is white */
 .stage.dark .shades button[aria-checked="true"], .stage.dark .shades .pick[aria-checked="true"] { outline-color: #fff; }
 .bench .grid2.fonts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+
+/* the panel's rhythm: four blocks, each a tape then its fields at one even pitch; Weave and Result start level */
+.bench .panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "msg" "weave" "det" "res"; column-gap: 28px; }
+.bench .panel .col { margin: 0; }
+.panel .c-msg { grid-area: msg; } .panel .c-weave { grid-area: weave; } .panel .c-det { grid-area: det; } .panel .c-res { grid-area: res; }
+.bench .panel { row-gap: 4px; }
+.panel .col > .rule { margin: 2px 0 12px; }
+.panel .col > .tape { margin-bottom: 14px; }
+.panel .field, .panel .tick { margin-bottom: 14px; }
+.panel .field:has(select), .panel .field:has(input[type=text]) { margin-bottom: 18px; }
+.panel .grid2.fonts .field { margin-bottom: 0; }
+.panel .grid2.fonts { margin-bottom: 18px; column-gap: 12px; }
+.panel .tick { margin-bottom: 18px; }
+.panel .hint { margin-top: 2px; }
+.panel .numbers { margin-bottom: 14px; }
+.panel .saves { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel .saves .btn { justify-content: center; text-align: center; padding: 0 12px; white-space: nowrap; }
+.panel .saves .btn.primary { flex: 1 1 100%; min-height: 44px; font-size: 15px; }
+.panel .saves .btn:not(.primary) { min-height: 36px; font-size: 13px; }
+.panel .saves #bDraft { flex: 1 1 auto; }
+.panel .private { margin-top: 10px; }
+@media (min-width: 1100px) {
+  .bench .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "msg weave" "det res"; align-items: start; }
+  .panel .c-weave > .rule { display: none; }
+}

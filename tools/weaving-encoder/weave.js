@@ -83,12 +83,12 @@
   }
 
   // ---------- weaving, in the worker; only the newest request counts ----------
-  const worker = new Worker('weave-worker.js?v=4');
+  const worker = new Worker('weave-worker.js?v=5');
   let busy = false, queued = null, last = null;
   async function make(rough) {
     const seq = ++S.seq, o = opts(), mask = await inker(o);
     if (seq !== S.seq) return;
-    queued = { seq, o, mask, detail: rough ? 'low' : 'high' };
+    queued = { seq, o, mask, detail: rough ? 5e5 : 1.2e6, rough }; S.mask = mask;
     $('readout').classList.add('busy');
     pump();
   }
@@ -100,6 +100,7 @@
   worker.onmessage = (ev) => {
     busy = false;
     const m = ev.data;
+    if (m.stl) { saving = false; $('bSave').textContent = 'Save STL'; save(m.stl, 'handmade-weave-' + slug() + '.stl', 'model/stl'); report(); pump(); return; }
     if (m.plainOf) { S.plain = m; if (S.held) { upload(m); draw(); } pump(); return; }
     if (m.seq === S.seq || !queued) {
       const first = !S.m;
@@ -107,10 +108,12 @@
       if (!S.held) upload(m);
       if (first) fit();
       report(); draw();
-      if (!m.rough && !queued) { busy = true; worker.postMessage({ seq: m.seq, o: Object.assign({}, m.o, { plain: true }), mask: null, detail: 'low' }); }
+      if (!m.rough && !queued) { busy = true; worker.postMessage({ seq: m.seq, o: Object.assign({}, m.o, { plain: true }), mask: null, detail: 6e5 }); }
     }
     pump();
   };
+  let saving = false;
+  const stlMB = (o) => { const n = E.counts(o).n, f = 6.4 * n * n * 3 * 12, d = f <= 6e6 ? { q: 3, segs: 12 } : E.detailFor(Object.assign({}, E.DEF, o), 6e6), t = 6.4 * n * n * d.q * d.segs; return Math.max(1, Math.round((84 + t * 50) / 1048576)); };
   let timer = 0;
   function later(rough) { clearTimeout(timer); timer = setTimeout(() => make(rough), rough ? 16 : 0); }
   function report() {
@@ -119,12 +122,12 @@
     $('readText').textContent = n + ' × ' + n + ' STRANDS · ' + m.o.L + 'MM' + (m.o.text ? ' · “\u2068' + m.o.text.toUpperCase() + '\u2069”' : '');
     const rows = [['Strands', n + ' warp, ' + n + ' weft'],
       ['Floating', m.pressed ? m.pressed.toLocaleString('en') + ' of ' + (n * n).toLocaleString('en') : 'none'],
-      ['STL', m.rough ? '…' : Math.round((84 + m.f.length / 3 * 50) / 1048576) + 'MB, ' + (m.zmax - m.zmin).toFixed(1) + 'mm deep']];
+      ['STL', 'about ' + stlMB(m.o) + 'MB, ' + (m.zmax - m.zmin).toFixed(1) + 'mm deep']];
     $('numbers').querySelector('tbody').innerHTML = rows.map(([a, b]) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>').join('');
     $('numbers').hidden = false;
     const msg = $('msg');
     msg.hidden = !S.warn; msg.className = 'msg warn'; msg.textContent = S.warn;
-    $('bSave').disabled = !!m.rough; $('bDraft').disabled = false;
+    $('bSave').disabled = saving; $('bDraft').disabled = false;
   }
 
   // ---------- drawing ----------
@@ -181,17 +184,21 @@
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + r] * V[c * 4 + k]; out[c * 4 + r] = s; }
     return out;
   }
-  // the ground behind the weave: one of two fixed grounds, the site's ink behind a light colour, white behind a dark one
+  // the ground behind the weave: one of two fixed grounds, charcoal behind a light colour, white behind a dark one
   function ground(c) {
     const lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    return lum > 0.42 ? [0x26 / 255, 0x24 / 255, 0x22 / 255] : [1, 1, 1];
+    return lum > 0.42 ? [0x3d / 255, 0x3b / 255, 0x38 / 255] : [1, 1, 1];   // charcoal, or white
   }
-  let frame = 0;
+  let frame = 0, still = 0;
   function draw() { if (!frame) frame = requestAnimationFrame(paint); }
+  function moving() {                                   // while turning or a slider moves, draw at screen size; finer once still
+    S.moving = true; clearTimeout(still);
+    still = setTimeout(() => { S.moving = false; draw(); }, 180);
+  }
   function paint() {
     frame = 0;
     if (!gl || !S.shown) return;
-    const d = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5)), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+    const dpr = window.devicePixelRatio || 1, d = S.moving ? Math.min(dpr, 1.5) : Math.min(3, Math.max(2, dpr * 1.5)), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); const bg = ground(COL[S.colour]); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -212,6 +219,7 @@
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); S.drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey }; });
   cv.addEventListener('pointermove', (e) => {
     if (!S.drag || !S.shown) return;
+    moving();
     const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y; S.drag.x = e.clientX; S.drag.y = e.clientY;
     if (S.drag.pan) {
       const k = S.shown.o.L * 1.8 / S.zoom / cv.clientHeight, c = Math.cos(S.yaw), s = Math.sin(S.yaw);
@@ -222,7 +230,7 @@
   cv.addEventListener('pointerup', () => { S.drag = null; });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('dblclick', () => { fit(); draw(); });
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); S.zoom = Math.max(0.5, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); moving(); S.zoom = Math.max(0.5, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
   cv.addEventListener('keydown', (e) => {
     const k = { ArrowLeft: [0.08, 0], ArrowRight: [-0.08, 0], ArrowUp: [0, -0.06], ArrowDown: [0, 0.06] }[e.key];
     if (k) { e.preventDefault(); S.yaw += k[0]; S.tilt = Math.max(0, Math.min(1.45, S.tilt + k[1])); draw(); }
@@ -234,7 +242,7 @@
   function hold(on) {
     if (!S.m) return;
     S.held = on; $('bPlain').classList.toggle('held', on);
-    if (on) { if (!S.plain) S.plain = E.build(Object.assign({}, S.m.o, { plain: true }), null, 'low'); upload(S.plain); }
+    if (on) { if (!S.plain) S.plain = E.build(Object.assign({}, S.m.o, { plain: true }), null, 6e5); upload(S.plain); }
     else upload(S.m);
     draw();
   }
@@ -261,14 +269,18 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  $('bSave').addEventListener('click', () => { if (S.m && !S.m.rough) save(E.stl(S.m), 'handmade-weave-' + slug() + '.stl', 'model/stl'); });
+  $('bSave').addEventListener('click', () => {      // the STL is made at full detail, in the worker
+    if (!S.m || saving) return;
+    saving = true; $('bSave').disabled = true; $('bSave').textContent = 'Making the STL…';
+    queued = null; busy = true; worker.postMessage({ seq: S.seq, o: S.m.o, mask: S.mask, stl: true });
+  });
   $('bDraft').addEventListener('click', () => { if (S.m) save(E.svg(S.m), 'weaving-draft-' + slug() + '.svg', 'image/svg+xml'); });
   $('bReset').addEventListener('click', () => { reset(); fit(); make(false); });
   $('w_seedNew').addEventListener('click', () => { $('w_seed').value = 1 + Math.floor(Math.random() * 99999); if (!$('w_drift').valueAsNumber) { $('w_drift').value = 0.5; } outs(); make(false); });
 
   for (const k of KEYS) {
     const el = $('w_' + k);
-    el.addEventListener('input', () => { outs(); later(el.type === 'range'); });
+    el.addEventListener('input', () => { outs(); if (el.type === 'range') moving(); later(el.type === 'range'); });
     el.addEventListener('change', () => { outs(); later(false); });
   }
   reset();

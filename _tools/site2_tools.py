@@ -139,7 +139,8 @@ def weaver():
     """the weaving encoder's bench: the woven square on the left, the message and the weave on the right"""
     f = lambda lab, inp, hint='': '<label class="field"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
         lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
-    panel = ('<div class="col"><span class="tape r">Message</span>'
+    # four blocks in a two-by-two grid on a desktop (Message beside Weave, Details beside Result); one column on phones
+    panel = ('<div class="col c-msg"><span class="tape r">Message</span>'
              + '<div class="grid2 fonts"><div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">%s</select></div>' % ''.join(
                  '<optgroup label="%s">%s</optgroup>' % (g, ''.join('<option value="%s" data-w="%s"%s>%s%s</option>' % (
                      n, w, ' selected' if n == 'Rubik' else '', n, ' (file)' if n == 'Rubik' else '') for n, w in fs)) for g, fs in WEAVE_FONTS)
@@ -148,23 +149,24 @@ def weaver():
              + '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
              + f('Letter height', ('w_size', 10, 120, 1, 44))
              + f('Turned', ('w_angle', 0, 90, 1, 45))
-             + '<label class="tick"><input type="checkbox" id="w_float" checked> <span>The letters float, not the ground</span></label>'
-             + '<div class="rule"></div><span class="tape view">Weave</span>'
+             + '<label class="tick"><input type="checkbox" id="w_float" checked> <span>Letters float, not the ground</span></label></div>'
+             + '<div class="col c-weave"><div class="rule"></div><span class="tape">Weave</span>'
              + f('Size', ('w_L', 100, 600, 10, 320))
              + f('Strand width', ('w_D', 2, 12, 0.5, 4))
              + f('Gap between strands', ('w_gap', 0.5, 6, 0.1, 1.5))
-             + '</div><div class="col"><span class="tape">Details</span>'
              + f('Strand flatness', ('w_flat', 1, 6, 0.1, 3))
              + f('Over and under', ('w_wave', 0.2, 3, 0.1, 1))
+             + '</div>'
+             + '<div class="col c-det"><div class="rule"></div><span class="tape">Details</span>'
              + f('Bend', ('w_bump', 0, 10, 0.1, 5.2))
              + f('Randomness', ('w_drift', 0, 1, 0.05, 0), '<p class="hint">%s</p>' % glue('From weave_random.gh: each crossing shifts off true, by up to this much.'))
              + '<div class="field" id="w_seedField" hidden><label class="lab" for="w_seed">Seed</label><div class="row"><input type="number" id="w_seed" min="1" max="99999" step="1" value="2">'
-               '<button class="btn small" type="button" id="w_seedNew">New</button></div></div>'
-             + '<div class="rule"></div><span class="tape r">Result</span>'
+               '<button class="btn small" type="button" id="w_seedNew">New</button></div></div></div>'
+             + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
-             + '<div class="row"><button class="btn primary" type="button" id="bSave" disabled>Save STL</button>'
-               '<button class="btn" type="button" id="bDraft" disabled>Save weaving draft</button><button class="btn" type="button" id="bReset">Reset settings</button></div>'
+             + '<div class="saves"><button class="btn primary" type="button" id="bSave" disabled>Save STL</button>'
+               '<button class="btn" type="button" id="bDraft" disabled>Save weaving draft</button><button class="btn" type="button" id="bReset">Reset</button></div>'
              + '<p class="private">%s</p></div>' % glue('The weave is made in your browser. Nothing is uploaded.'))
     stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The weave in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">WEAVING</span></p>'
@@ -229,6 +231,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=7">',
-              '<script src="weave-engine.js?v=5"></script>\n<script src="weave.js?v=8"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=9">',
+              '<script src="weave-engine.js?v=6"></script>\n<script src="weave.js?v=9"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

@@ -106,8 +106,8 @@
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
   // Grasshopper's Fillet on a polyline: every corner becomes an arc of radius R, smaller where the legs are too short
-  function fillet(P, R) {
-    if (!(R > 0) || P.length < 3) return P.slice();
+  function fillet(P, R, most) {
+    if (!(R > 0) || P.length < 3 || most === 1) return P.slice();
     const out = [P[0]];
     for (let i = 1; i < P.length - 1; i++) {
       const A = sub(P[i - 1], P[i]), B = sub(P[i + 1], P[i]), la = len(A), lb = len(B);
@@ -118,7 +118,7 @@
       d = Math.min(d, la / 2, lb / 2);
       const r = d * Math.tan(al / 2), bis = unit(add(a, b)), C = add(P[i], mul(bis, r / Math.sin(al / 2)));
       const T1 = add(P[i], mul(a, d)), T2 = add(P[i], mul(b, d)), v1 = sub(T1, C), v2 = sub(T2, C);
-      const m = Math.max(2, Math.ceil(th / 0.22));
+      const m = Math.min(most ? most - 1 : 99, Math.max(2, Math.ceil(th / 0.22)));
       for (let q = 0; q <= m; q++) {                             // slerp between the two radii
         const t = q / m, s0 = Math.sin((1 - t) * th) / Math.sin(th), s1 = Math.sin(t * th) / Math.sin(th);
         out.push(add(C, add(mul(v1, s0), mul(v2, s1))));
@@ -156,15 +156,24 @@
   }
 
   // everything: the mesh (positions, normals, triangles) and the numbers
+  // how finely to make the strands: points round each crossing (q) and sides round each strand (segs). The full detail
+  // ('high', for the STL) is the .gh's; the preview ('low', or a triangle budget) thins it as the strand count grows.
+  function detailFor(o, detail) {
+    if (detail === 'high') return { q: 0, segs: 12 };
+    const n = counts(o).n, budget = typeof detail === 'number' ? detail : 1.2e6;
+    for (const [q, segs] of [[3, 10], [3, 8], [3, 6], [2, 6], [2, 5], [1, 6], [1, 5], [1, 4]]) if (6.4 * n * n * q * segs <= budget) return { q, segs };   // 6.4n²·q·segs: about the triangles it makes
+    return { q: 1, segs: 4 };
+  }
+
   function build(opt, ink, detail) {
     const o = Object.assign({}, DEF, opt), g = grid(o, ink), st = strands(o, g);
-    const segs = detail === 'low' ? 6 : 12, a = o.D / 2, b = o.D / 2 / Math.max(1, o.flat);
+    const dt = detailFor(Object.assign({}, DEF, opt), detail), segs = dt.segs, a = o.D / 2, b = o.D / 2 / Math.max(1, o.flat);
     const M = { v: new Buf(Float32Array, 1 << 20), n: new Buf(Float32Array, 1 << 20), f: new Buf(Uint32Array, 1 << 21) };
     let zmin = Infinity, zmax = -Infinity;
     let warpTris = 0;
     for (const set of [st.warp, st.weft]) {
       for (const t of set) {
-        const P = fillet(t.p, o.bump);
+        const P = fillet(t.p, o.bump, dt.q);
         for (const p of P) { zmin = Math.min(zmin, p[2] - b); zmax = Math.max(zmax, p[2] + b); }
         sweep(M, P, t.side, a, b, segs);
       }
@@ -216,6 +225,6 @@
       '<rect x="' + pad + '" y="' + pad + '" width="' + n * c + '" height="' + n * c + '" fill="none" stroke="#262422" stroke-width="1"/></svg>\n';
   }
 
-  const api = { DEF, counts, grid, strands, fillet, build, stl, svg };
+  const api = { DEF, detailFor, counts, grid, strands, fillet, build, stl, svg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WeaveEngine = api;
 })(this);
