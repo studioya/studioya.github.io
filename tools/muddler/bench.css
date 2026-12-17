@@ -116,3 +116,14 @@
   .stage { height: clamp(380px, calc(100vh - 252px), 680px); }
   .panel .private { margin-top: 10px; font-size: 14px; }
 }
+/* Descriptions under the controls are tooltips (Yarden, 2026-12-17): a control's .hint that is a direct child of its
+   .field stays hidden until the pointer is over that field, or the keyboard is in it. A dotted underline on the
+   control's name says there is one. Shared by every tool page that loads this file. */
+.panel .field { position: relative; }
+.panel .field > .hint { position: absolute; left: 0; width: max(100%, min(280px, 80vw)); top: calc(100% + 4px); z-index: 6; margin: 0; padding: 8px 11px 9px; background: var(--ink); color: #fff; font: 400 15px/1.35 var(--serif); box-shadow: 0 2px 0 rgba(38,36,34,.12); opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s; pointer-events: none; }
+.panel .field > .hint::before { content: ""; position: absolute; left: 14px; top: -5px; border: 5px solid transparent; border-top: 0; border-bottom-color: var(--ink); }
+.panel .field:hover > .hint, .panel .field:has(:focus-visible) > .hint { opacity: 1; visibility: visible; transition: opacity .12s; }
+.panel .field > .hint:empty { display: none; }
+.panel .grid2 > .field:nth-child(2) > .hint { left: auto; right: 0; }
+.panel .grid2 > .field:nth-child(2) > .hint::before { left: auto; right: 14px; }
+.panel .field:has(> .hint:not(:empty)) > span > span:first-child, .panel .field:has(> .hint:not(:empty)) > .lab { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
