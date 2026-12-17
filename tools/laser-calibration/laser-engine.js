@@ -52,6 +52,8 @@ function Drawing(name, title) { this.name = name; this.title = title; this.layer
 Drawing.prototype.poly = function (ci, pts, closed) { this.items.push([ci, pts, closed !== false]); };
 Drawing.prototype.rect = function (ci, x, y, w, h) { this.poly(ci, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); };
 Drawing.prototype.text = function (ci, s, x, y, h, anchor) { var me = this; textLines(s, x, y, h, anchor).forEach(function (sg) { me.poly(ci, sg, false); }); };
+// text that never runs past `width`: its cap height steps down until it fits
+Drawing.prototype.fit = function (ci, s, x, y, h, width, anchor) { var w = textWidth(s, h); this.text(ci, s, x, y, w > width ? h * width / w : h, anchor); };
 Drawing.prototype.bounds = function () {
   var a = [Infinity, Infinity, -Infinity, -Infinity];
   this.items.forEach(function (it) { it[1].forEach(function (p) { a[0] = Math.min(a[0], p[0]); a[1] = Math.min(a[1], p[1]); a[2] = Math.max(a[2], p[0]); a[3] = Math.max(a[3], p[1]); }); });
@@ -112,7 +114,7 @@ var MATERIALS = [
 ];
 var PURPOSES = [
   { key: 'cut', name: 'Cutting' }, { key: 'engrave', name: 'Etching' }, { key: 'score', name: 'Scoring folds' },
-  { key: 'fit', name: 'Fitting pieces' }, { key: 'scan', name: 'Scan offset', machine: true }, { key: 'orient', name: 'Orientation check', machine: true }
+  { key: 'fit', name: 'Fitting pieces' }, { key: 'scan', name: 'Scan offset', machine: true }
 ];
 var CUT = {
   wood:    { a: [4, [45, 55, 65, 75, 85], [12, 18, 25, 32, 40]], b: [8, [58, 66, 74, 82, 90], [4, 6, 9, 12, 16]] },
@@ -184,8 +186,8 @@ function grid(o) {
   var d = new Drawing('grid', o.title), powers = o.powers, speeds = o.speeds;
   var fill = o.kind === 'engrave', pitch = 22.0, cell = fill ? 16.0 : 12.0, left = 26.0, top = 30.0;
   var W = left + pitch * speeds.length + 4, H = top + pitch * powers.length + 10;
-  d.text(LABEL, o.title, 4, 9, 4.0);
-  if (o.sub) d.text(LABEL, o.sub, 4, 16, 2.5);
+  if (o.tag) { d.fit(LABEL, o.title, 4, 9, 4.0, W - 8); if (o.sub) d.fit(LABEL, o.sub, 4, 16, 2.5, W - 8); }
+  else { d.text(LABEL, o.title, 4, 9, 4.0); if (o.sub) d.text(LABEL, o.sub, 4, 16, 2.5); }
   d.text(LABEL, 'SPEED mm/s', left + pitch * speeds.length / 2, 22, 2.5, 'center');
   d.text(LABEL, 'PWR%', 4, top + 2, 2.5);
   speeds.forEach(function (s, j) { d.text(LABEL, num(s), left + pitch * j + pitch / 2, top - 2, 3.0, 'center'); });
@@ -234,19 +236,20 @@ function kerf(t, cut, lab, tag) {
   d.poly(OUTER, pts);
   slot_x.forEach(function (sx, i) {
     var dl = SLOT_DELTAS[i], s = (dl >= 0 ? '+' : '-') + Math.abs(dl).toFixed(1);
-    d.text(LABEL, s === '+0.0' ? '0' : s, sx, depth + 6.5, 2.5, 'center');
+    if (tag) d.fit(LABEL, s === '+0.0' ? '0' : s, sx, depth + 6.5, 2.5, t + gap - 2.5, 'center'); else d.text(LABEL, s === '+0.0' ? '0' : s, sx, depth + 6.5, 2.5, 'center');
   });
-  d.text(LABEL, 'KERF + FIT   t=' + num(t) + 'mm   slot = t + label', 4, depth + 14, 3.0);
+  var T = function (str, y, h, width) { if (tag) d.fit(LABEL, str, 4, y, h, width); else d.text(LABEL, str, 4, y, h); };
+  T('KERF + FIT   t=' + num(t) + 'mm   slot = t + label', depth + 14, 3.0, L - 8);
   var sx0 = L - KS - 6, sy0 = depth + 42.0 - KS - 4;
   d.rect(INNER, sx0, sy0, KS, KS);
   d.text(LABEL, '20', sx0 + KS / 2, sy0 + KS / 2 + 1.5, 3.0, 'center');
-  d.text(LABEL, 'kerf = (hole - square) / 2', 4, depth + 22, 2.5);
-  d.text(LABEL, 'slide strip into slots; tightest', 4, depth + 28, 2.5);
-  d.text(LABEL, 'slot that fits = your offset', 4, depth + 33, 2.5);
+  T('kerf = (hole - square) / 2', depth + 22, 2.5, sx0 - 8);
+  T('slide strip into slots; tightest', depth + 28, 2.5, sx0 - 8);
+  T('slot that fits = your offset', depth + 33, 2.5, sx0 - 8);
   if (tag) d.text(LABEL, tag, 4, depth + 44.5, tagH(tag, L - 8, 2.2));
   var sy = depth + body_h + 6, sh = Math.max(12.0, 2 * t);
   d.rect(OUTER, 0, sy, 70, sh);
-  d.text(LABEL, 'TEST STRIP t=' + num(t), 4, sy + sh / 2 + 1.5, 3.0);
+  T('TEST STRIP t=' + num(t), sy + sh / 2 + 1.5, 3.0, 62);
   d.layer(LABEL, { name: 'labels', mode: 'cut', speed: lab[0], min: lab[1], max: lab[2], order: 1, purpose: 'labels, a light score; runs first' });
   d.layer(INNER, { name: 'kerf square', mode: 'cut', speed: cut[0], min: cut[1], max: cut[2], order: 2, purpose: 'kerf square, your cut setting; runs second' });
   d.layer(OUTER, { name: 'comb and strip', mode: 'cut', speed: cut[0], min: cut[1], max: cut[2], order: 3, purpose: 'comb and strip outlines, the same cut; runs last' });

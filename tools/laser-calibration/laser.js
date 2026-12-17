@@ -23,14 +23,14 @@ var TIPS = {
   thickField: 'The suggestion follows the thickness: thicker sheets get more power and less speed. A fit test cuts its slots around this thickness.',
   kcTrio: 'The cut that went through cleanly on your cutting test. Prefilled with the middle of the suggested range.',
   scBox: 'One engraved row per speed, 25 at most, all at the same power: enough to mark the surface.',
-  sRld: 'An RDWorks project with every layer’s speed, power, and mode set. It matches RDWorks’ own bytes; one generated project cut mirrored top to bottom, so run the orientation check on scrap first.',
-  sRd: 'A job for the controller’s USB or memory. It runs from the laser head: jog to where the coupon’s top-right corner should be, then Start. Not yet run on a machine; try the orientation check first.',
+  sRld: 'An RDWorks project with every layer’s speed, power, and mode set. It matches RDWorks’ own bytes; one generated project cut mirrored top to bottom, so try it on scrap first.',
+  sRd: 'A job for the controller’s USB or memory. It runs from the laser head: jog to where the coupon’s top-right corner should be, then Start. Not yet run on a machine; try it on scrap first.',
   sLb: 'A LightBurn project (.lbrn2): each square on its own layer, speed and power set.',
   sSvg: 'One colour per setting, in LightBurn’s layer colours. Set the speeds and powers by hand from the settings file.',
   sDxf: 'One DXF layer and colour per setting, in millimetres. Set the speeds and powers by hand from the settings file.',
   sCsv: 'A table of every layer: colour, mode, speed, min and max power, in run order.',
   tplField: 'An .rld carries its machine’s bed size and layer colours. The built-in one is from Bezalel’s modelling centre.',
-  flipTick: 'If the orientation check cuts upside down on your machine, save the .rld flipped.',
+  flipTick: 'If a coupon’s text cuts upside down on your machine, save the .rld flipped.',
   bReset: 'Back to the suggested values for this material, thickness, and purpose.',
   under: 'Your tag is scored along the bottom of every coupon, on the labels layer.'
 };
