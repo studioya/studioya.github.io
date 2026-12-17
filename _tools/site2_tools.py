@@ -205,13 +205,14 @@ def dovetailer():
              + '</div>'
              + '<div class="col c-det"><div class="rule"></div><span class="tape">Fit</span>'
              + f('Clearance', ('d_clear', 0, 0.5, 0.05, 0.1), '<p class="hint">%s</p>' % glue('The holes in the base are this much larger all round, so a print slides together. The file had none.'))
+             + f('Wood grain', ('d_grain', 0, 0.6, 0.05, 0.3), '<p class="hint">%s</p>' % glue('Pressed into the base\u2019s top and the upright\u2019s front, the faces that print facing up.'))
              + '</div>'
              + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
              + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
              + '<div class="saves"><button class="btn primary" type="button" id="bSave" disabled>Save both halves</button>'
                '<button class="btn" type="button" id="bBase" disabled>Base only</button><button class="btn" type="button" id="bUp" disabled>Upright only</button>'
                '<button class="btn" type="button" id="bReset">Reset</button></div>'
-             + '<p class="hint">%s</p>' % glue('Two STLs in a zip. The upright is laid on its face, so the letters print on the bed.')
+             + '<p class="hint">%s</p>' % glue('Two STLs in a zip. The upright is laid on its back, so its grain prints facing up.')
              + '<p class="private">%s</p></div>' % glue('The joint is cut in your browser. Nothing is uploaded.'))
     stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The joint in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
              '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">CUTTING</span></p>'
@@ -283,6 +284,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'dovetail-encoder'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
-              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=3">',
-              '<script type="module" src="dove.js?v=3"></script>\n'))
+              dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="dove.css?v=4">',
+              '<script type="module" src="dove.js?v=4"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

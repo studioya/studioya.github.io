@@ -12,7 +12,7 @@
 export const DEF = {
   text: 'HANDMADE', size: 6.5, stretch: 1.1, lift: 0.8, track: 1.4,
   L: 108.7, W: 63.7, T1: 11.25, T2: 11.25, angle: 90,
-  clear: 0.1,
+  clear: 0.1, grain: 0.3,
 };
 
 const rad = Math.PI / 180;
@@ -25,42 +25,69 @@ export function build(M, o, letters) {
   const n = [Math.sin(th), 0, Math.cos(th)], c = [L / 2, W / 2, T1 / 2];
   const face = n[0] * c[0] + n[2] * c[2] + T2 / 2;                            // the upright's outer face: n.p = face
 
-  const base0 = keep(Manifold.cube([L, W, T1]));
-  const base = keep(base0.trimByPlane([-n[0], 0, -n[2]], -face));
-  const up0 = keep(Manifold.cube([T2, W, L]).translate([-T2 / 2, 0, -L / 2]));
-  const up1 = keep(up0.rotate([0, o.angle - 90, 0]).translate([c[0], 0, c[2]]));
-  const up = keep(up1.trimByPlane([0, 0, 1], 0));
-  // the same upright, 1mm proud of its outer face and below the floor, to cut with: a cut exactly on a face leaves a skin
-  const big = keep(keep(keep(Manifold.cube([T2 + 1, W + 2, L + 2]).translate([-T2 / 2, -1, -L / 2 - 2])).rotate([0, o.angle - 90, 0]).translate([c[0], 0, c[2]])).trimByPlane([0, 0, 1], -1));
-  // and the base, 1mm past the upright's outer face and below the floor, with the same top: what the upright gives up
-  const under = keep(keep(Manifold.cube([3 * (L + T2), W + 2, T1 + 1]).translate([-(L + T2), -1, -1])).trimByPlane([-n[0], 0, -n[2]], -face - 1));
+  const base = keep(keep(Manifold.cube([L, W, T1])).trimByPlane([-n[0], 0, -n[2]], -face));
+  const up = keep(keep(keep(keep(Manifold.cube([T2, W, L])).translate([-T2 / 2, 0, -L / 2])).rotate([0, o.angle - 90, 0]).translate([c[0], 0, c[2]])).trimByPlane([0, 0, 1], 0));
 
-  // the joint's profile, then a prism of it along x, through everything
+  // the joint's profile, then a prism of it along x, through everything. A font's own outlines fill by winding;
+  // outlines traced from a drawing of the text alternate, outline then hole. The file's 0.1mm OFFSET group pushes
+  // outlines out and holes in; mitred corners keep the outline as light as the font drew it.
   const polys = letters || [];
-  // a font's own outlines fill by winding; outlines traced from a drawing of the text alternate, outline then hole
-  let prof = keep(new CrossSection(polys, o.fill || 'NonZero'));
-  prof = keep(prof.offset(0.1, 'Round', 2, 16));                             // the file's 0.1mm OFFSET group: outlines out, holes in
+  const prof = keep(keep(new CrossSection(polys, o.fill || 'NonZero')).offset(0.1, 'Miter', 2));
   const span = 4 * (L + T1 + T2);
-  const prism = (cs) => keep(cs.extrude(span).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, -span / 2, 0, 0, 1]));
-  const pins = keep(up.intersect(prism(prof)));
-  const hole = keep(big.intersect(prism(o.clear > 0 ? keep(prof.offset(o.clear, 'Round', 2, 16)) : prof)));
-  const baseOut = solid(M, keep(base.subtract(hole)));
-  const upOut = solid(M, keep(up.subtract(keep(under.subtract(pins)))));
+  const prism = (cs) => keep(keep(cs.extrude(span)).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, -span / 2, 0, 0, 1]));
+  // The upright is a slab between its inner and outer faces, so the part of the prism inside it is three plane cuts,
+  // far cheaper than a boolean with the board. The pins are that part; the holes in the base the same, from the
+  // clearance's wider outline, run 1mm past the outer face and below the floor (a cut exactly on a face leaves a skin).
+  const slab = (m, out, low) => keep(keep(keep(m.trimByPlane(n, face - T2)).trimByPlane([-n[0], 0, -n[2]], -(face + out))).trimByPlane([0, 0, 1], low));
+  const pins = slab(prism(prof), 0, 0);
+  const hole = o.clear > 0 ? slab(prism(keep(prof.offset(o.clear, 'Miter', 2))), 1, -1) : slab(prism(prof), 1, -1);
+  // below the base's top the upright sits inside the base, so what it keeps is the board above the base, and the pins
+  const bo = solid(M, keep(base.subtract(hole))), uo = solid(M, keep(keep(up.trimByPlane([0, 0, 1], T1)).add(pins)));
 
   // what is in the joint, for the report
   const bb = prof.bounds(), ext = polys.length ? { s0: bb.min[0], s1: bb.max[0], t0: bb.min[1], t1: bb.max[1] } : null;
-  const parts = (m) => { const d = m.decompose(); const k = d.length; d.forEach((x) => x.delete()); return k; };
-  const res = { base: baseOut, up: upOut, ext, pinVol: pins.volume(), baseParts: parts(baseOut), upParts: parts(upOut), n, face };
+  const res = { base: bo.m, up: uo.m, ext, pinVol: pins.volume(), baseParts: bo.parts, upParts: uo.parts, n, face };
   junk.forEach((x) => { try { x.delete(); } catch (e) { /* already gone */ } });
   return res;
 }
 
-// a Manifold without the zero-thickness skins that booleans can leave
+// wood grain, as printed plastic can carry it: thin grooves along the board (u) that wander across it (w), like
+// latewood lines on a flat-sawn board. 0 between the lines, 1 at the bottom of a groove. The page's shader draws the
+// same function (dove.js), so the screen shows what the STL will have.
+export function grain(u, w) {
+  const v = w + 1.6 * Math.sin(u * 0.045 + w * 0.03) + 0.7 * Math.sin(u * 0.11 - w * 0.07 + 1.3) + 0.25 * Math.sin(u * 0.31 + 2.1);
+  const r = v / (2.3 + 0.6 * Math.sin(w * 0.09 + 0.5));
+  const f = r - Math.floor(r) - 0.5;
+  return Math.exp(-(f * f) / 0.018);
+}
+
+// the grain pressed `o.grain` mm into the faces that show and print facing up: the base's top, and the upright's outer
+// face above the base. The surface is first divided finely enough to carry it. Only for the STL; the screen shades it.
+export function grained(m, which, o) {
+  if (!(o.grain > 0)) return m.translate([0, 0, 0]);
+  const th = o.angle * rad, n = [Math.sin(th), 0, Math.cos(th)], d = [-Math.cos(th), 0, Math.sin(th)];
+  const face = n[0] * o.L / 2 + n[2] * o.T1 / 2 + o.T2 / 2, e = 1e-4, k = o.grain;
+  const fine = m.refineToLength(0.35);
+  const out = fine.warpBatch((P, count) => {
+    for (let i = 0; i < count * 3; i += 3) {
+      const x = P[i], y = P[i + 1], z = P[i + 2];
+      if (which === 'base') { if (z > o.T1 - e) P[i + 2] = z - k * grain(x, y); }
+      else if (n[0] * x + n[2] * z > face - e && z > o.T1 + e) {
+        const g = k * grain(d[0] * x + d[2] * z, y);
+        P[i] = x - n[0] * g; P[i + 2] = z - n[2] * g;
+      }
+    }
+  });
+  fine.delete();
+  return out;
+}
+
+// a Manifold without the zero-thickness skins that booleans can leave, and how many separate pieces it is
 function solid(M, m) {
   const d = m.decompose(), k = d.filter((x) => Math.abs(x.volume()) > 1e-3);
   const r = k.length === d.length ? m.translate([0, 0, 0]) : M.Manifold.compose(k);
   d.forEach((x) => x.delete());
-  return r;
+  return { m: r, parts: k.length };
 }
 
 // a Manifold as flat-shaded triangles for the screen: positions and normals, three vertices a triangle

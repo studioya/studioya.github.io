@@ -2,11 +2,11 @@
    around it (dove-worker.js, dove-engine.js), and the joint is drawn on the graphics card, to turn, pull apart, and
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
-import { DEF } from './dove-engine.js?v=2';
-import { letters, traced, installed } from './dove-text.js?v=2';
+import { DEF } from './dove-engine.js?v=3';
+import { letters, traced, installed } from './dove-text.js?v=3';
 
 const $ = (id) => document.getElementById(id);
-const KEYS = ['font', 'fontName', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear'];
+const KEYS = ['font', 'fontName', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'grain'];
 // the design system's materials (tokens.json): birch, oak, terracotta, ink and white; the upright's, then the base's.
 // The ground is the system's white surface.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
@@ -32,7 +32,7 @@ const mm = (x) => (Math.round(x * 100) / 100) + 'mm';
 function outs() {
   const o = opts(), put = (k, s) => { const el = $('d_' + k + 'Out'); if (el) el.textContent = s; };
   put('size', mm(o.size)); put('track', mm(o.track)); put('stretch', o.stretch + '×'); put('lift', mm(o.lift));
-  put('L', mm(o.L)); put('W', mm(o.W)); put('T1', mm(o.T1)); put('T2', mm(o.T2)); put('angle', o.angle + '°'); put('clear', o.clear ? mm(o.clear) : 'none');
+  put('L', mm(o.L)); put('W', mm(o.W)); put('T1', mm(o.T1)); put('T2', mm(o.T2)); put('angle', o.angle + '°'); put('clear', o.clear ? mm(o.clear) : 'none'); put('grain', o.grain ? mm(o.grain) + ' deep' : 'smooth');
   $('d_fontNameField').hidden = $('d_font').value !== '__other';
   for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
 }
@@ -49,13 +49,18 @@ function font(file) {
 }
 
 // ---------- cutting, in the worker; only the newest request counts ----------
-const worker = new Worker(new URL('dove-worker.js?v=2', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('dove-worker.js?v=3', import.meta.url), { type: 'module' });
 let busy = false, queued = null;
 async function make() {
   const seq = ++S.seq, o = opts();
   let polys = [], info = null;
-  S.fontWarn = '';
   if (o.text) {
+    // the letters' outlines only change with the font, the words, the size and the spacing: the boards, the lift and
+    // the stretch just move them, so a slider there reuses the last drawing (tracing a font is the costly part)
+    const key = [o.font, o.wt, o.text, o.size, o.track].join('|');
+    if (key === S.inkKey) info = S.ink;
+    else {
+      S.fontWarn = '';
     if (o.font === 'Rubik') {
       const f = await font('rubik-' + o.wt);
       if (seq !== S.seq) return;
@@ -68,7 +73,11 @@ async function make() {
       info = traced(o.font, o.wt, o);
       $('d_text').style.fontFamily = '"' + o.font + '", var(--mono)';
     }
-    polys = info.polys; o.fill = info.fill || 'NonZero';
+      info.o = o; S.inkKey = key; S.ink = info;
+    }
+    const r = info.o, dw = (o.W - r.W) / 2;
+    polys = info.polys.map((p) => p.map(([a, t]) => [a + dw, ((t - r.T1) / r.stretch - r.lift + o.lift) * o.stretch + o.T1]));
+    o.fill = info.fill || 'NonZero';
   }
   $('d_text').style.fontWeight = o.wt;
   queued = { seq, o, polys, info };
@@ -122,25 +131,42 @@ function report() {
 
 // ---------- drawing ----------
 const gl = cv.getContext('webgl2', { antialias: true });
-let prog = null;
+let prog = null; const U = {};
 const mesh = { base: null, up: null };
 if (gl) {
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
   prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
-    in vec3 p; in vec3 n; uniform mat4 M; uniform vec3 T; out vec3 vn; out vec3 vp;
-    void main(){ vn = n; vp = p + T; gl_Position = M * vec4(p + T, 1.0); }`));
+    in vec3 p; in vec3 n; uniform mat4 M; uniform vec3 T; out vec3 vn; out vec3 vp; out vec3 vo;
+    void main(){ vn = n; vo = p; vp = p + T; gl_Position = M * vec4(p + T, 1.0); }`));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float; in vec3 vn; in vec3 vp; uniform vec3 C; uniform vec3 E; out vec4 o;
+    precision highp float; in vec3 vn; in vec3 vp; in vec3 vo; uniform vec3 C; uniform vec3 E; out vec4 o;
+    uniform vec3 Nf; uniform vec3 Ug; uniform vec2 F; uniform float G;   // grained face: its normal, the grain's direction, (face, base top), depth
+    float gr(float u, float w) {                                         // the engine's grain(), line for line
+      float v = w + 1.6 * sin(u * 0.045 + w * 0.03) + 0.7 * sin(u * 0.11 - w * 0.07 + 1.3) + 0.25 * sin(u * 0.31 + 2.1);
+      float r = v / (2.3 + 0.6 * sin(w * 0.09 + 0.5)), f = fract(r) - 0.5;
+      return exp(-(f * f) / 0.018);
+    }
     void main(){
-      vec3 n = normalize(vn), V = normalize(E - vp), L = normalize(vec3(0.55, -0.35, 0.75)), L2 = normalize(vec3(-0.6, 0.5, 0.2));
+      vec3 n = normalize(vn);
+      float ao = 1.0;
+      // the grain pressed into the face, drawn as light and shade; it fades where its lines would be finer than pixels
+      if (G > 0.0 && dot(n, Nf) > 0.9 && dot(vo, Nf) > F.x - 0.02 && vo.z > F.y - 0.02) {
+        float u = dot(vo, Ug), w = vo.y, e = 0.03, g = gr(u, w);
+        float fade = 1.0 - smoothstep(0.12, 0.45, fwidth(w) / 2.3);
+        float dw = (gr(u, w + e) - gr(u, w - e)) / (2.0 * e), du = (gr(u + e, w) - gr(u - e, w)) / (2.0 * e);
+        n = normalize(n + fade * 0.6 * G * (dw * vec3(0.0, 1.0, 0.0) + du * Ug));
+        ao = 1.0 - fade * min(G / 0.3, 1.5) * 0.16 * g;
+      }
+      vec3 V = normalize(E - vp), L = normalize(vec3(0.55, -0.35, 0.75)), L2 = normalize(vec3(-0.6, 0.5, 0.2));
       float d = max(dot(n, L), 0.0), d2 = max(dot(n, L2), 0.0) * 0.25, sky = 0.5 + 0.5 * n.z;
       float sp = pow(max(dot(reflect(-L, n), V), 0.0), 30.0) * 0.12;
-      vec3 c = C * (0.36 + 0.2 * sky + 0.58 * d + d2) + sp;
+      vec3 c = (C * (0.36 + 0.2 * sky + 0.58 * d + d2) + sp) * ao;
       o = vec4(pow(c, vec3(0.95)), 1.0);
     }`));
   gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 'n');
   gl.linkProgram(prog);
+  for (const u of ['M', 'E', 'C', 'T', 'Nf', 'Ug', 'F', 'G']) U[u] = gl.getUniformLocation(prog, u);
 } else {
   $('readText').textContent = 'THIS BROWSER CAN’T DRAW IN 3D';
 }
@@ -172,26 +198,32 @@ function matrix(w, h) {
   S.R0 = R0;
   return out;
 }
-let frame = 0;
+let frame = 0, still = 0;
+function moving() { S.moving = true; clearTimeout(still); still = setTimeout(() => { S.moving = false; draw(); }, 160); }
 function draw() { if (!frame) frame = requestAnimationFrame(paint); }
 function paint() {
   frame = 0;
   if (!gl || !S.m) return;
   // pulling apart: the upright slides out along x, the way it goes in
   if (S.apart !== S.goal) { S.apart += (S.goal - S.apart) * 0.22; if (Math.abs(S.goal - S.apart) < 0.05) S.apart = S.goal; draw(); }
-  const dpr = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  // finer than the screen only when still; while turning, the screen's own pixels (at most 1.5 a point)
+  const sys = window.devicePixelRatio || 1, dpr = S.moving ? Math.min(sys, 1.5) : Math.min(2, Math.max(1.25, sys)), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const pr = PAIRS[S.pair];
   gl.viewport(0, 0, w, h); gl.clearColor(1, 1, 1, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   gl.useProgram(prog);
-  gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'M'), false, matrix(w, h));
-  gl.uniform3fv(gl.getUniformLocation(prog, 'E'), S.eye);
+  gl.uniformMatrix4fv(U.M, false, matrix(w, h));
+  gl.uniform3fv(U.E, S.eye);
+  const o = S.m.o, n = S.m.n, th = o.angle * Math.PI / 180, face = S.m.face;
+  gl.uniform1f(U.G, o.grain || 0);
   for (const [k, c, t] of [['base', pr[1], [0, 0, 0]], ['up', pr[0], [S.apart, 0, 0]]]) {
     const p = mesh[k]; if (!p) continue;
     gl.bindVertexArray(p.vao);
-    gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c); gl.uniform3fv(gl.getUniformLocation(prog, 'T'), t);
+    gl.uniform3fv(U.C, c); gl.uniform3fv(U.T, t);
+    if (k === 'base') { gl.uniform3f(U.Nf, 0, 0, 1); gl.uniform3f(U.Ug, 1, 0, 0); gl.uniform2f(U.F, o.T1, -1e9); }
+    else { gl.uniform3f(U.Nf, n[0], 0, n[2]); gl.uniform3f(U.Ug, -Math.cos(th), 0, Math.sin(th)); gl.uniform2f(U.F, face, o.T1 + 0.04); }
     gl.drawArrays(gl.TRIANGLES, 0, p.k);
   }
 }
@@ -200,6 +232,7 @@ window.addEventListener('resize', draw);
 cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); S.drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey }; });
 cv.addEventListener('pointermove', (e) => {
   if (!S.drag || !S.m) return;
+  moving();
   const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y; S.drag.x = e.clientX; S.drag.y = e.clientY;
   if (S.drag.pan) { const k = S.R0 * 2.5 / S.zoom / cv.clientHeight; S.px -= dx * k; S.py += dy * k; }
   else { S.yaw += dx * 0.008; S.tilt = Math.max(-1.2, Math.min(1.5, S.tilt + dy * 0.006)); }
@@ -208,7 +241,7 @@ cv.addEventListener('pointermove', (e) => {
 cv.addEventListener('pointerup', () => { S.drag = null; });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('dblclick', () => { fit(); draw(); });
-cv.addEventListener('wheel', (e) => { e.preventDefault(); S.zoom = Math.max(0.4, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); moving(); S.zoom = Math.max(0.4, Math.min(12, S.zoom * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false });
 cv.addEventListener('keydown', (e) => {
   const k = { ArrowLeft: [-0.08, 0], ArrowRight: [0.08, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key];
   if (k) { e.preventDefault(); S.yaw += k[0]; S.tilt = Math.max(-1.2, Math.min(1.5, S.tilt + k[1])); draw(); }
