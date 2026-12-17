@@ -83,12 +83,12 @@
   });
 
   // ---------- a picture: decoded once, turned to two tones at the cut-off; pic is black where it weaves in ----------
-  const pic = { lum: null, alpha: null, W: 0, H: 0, cv: document.createElement('canvas'), name: '', ver: 0, cut: -1, useAlpha: false };
+  const pic = { lum: null, alpha: null, W: 0, H: 0, cv: document.createElement('canvas'), name: '', ver: 0, cut: -1, inv: false, done: '', useAlpha: false };
   function picTones(cut) {
-    if (!pic.lum || pic.cut === cut) return;
+    if (!pic.lum || pic.done === cut + '|' + pic.inv) return;
     const { W, H } = pic, x = pic.cv.getContext('2d'), im = x.createImageData(W, H), t = cut * 2.55;
-    for (let i = 0; i < W * H; i++) im.data[i * 4 + 3] = (pic.useAlpha ? pic.alpha[i] > 255 - t : pic.lum[i] < t) ? 255 : 0;
-    x.putImageData(im, 0, 0); pic.cut = cut; pic.ver++;
+    for (let i = 0; i < W * H; i++) im.data[i * 4 + 3] = ((pic.useAlpha ? pic.alpha[i] > 255 - t : pic.lum[i] < t) !== pic.inv) ? 255 : 0;
+    x.putImageData(im, 0, 0); pic.done = cut + '|' + pic.inv; pic.ver++;
     const th = $('w_thumb'), g = th.getContext('2d'), k = Math.min(th.width / W, th.height / H);
     g.fillStyle = '#fff'; g.fillRect(0, 0, th.width, th.height);
     g.drawImage(pic.cv, (th.width - W * k) / 2, (th.height - H * k) / 2, W * k, H * k);
@@ -121,7 +121,7 @@
     }
     // a white drawing on a see-through ground (a white logo, say) has nothing darker than the paper: its shape weaves in
     const useAlpha = tinted < W * H * 0.002 && seeThrough > W * H * 0.05;
-    Object.assign(pic, { lum, alpha, W, H, name: f.name, cut: -1, useAlpha });
+    Object.assign(pic, { lum, alpha, W, H, name: f.name, done: '', useAlpha });
     // the cut-off starts where the picture splits best into two tones (Otsu's method), so a colour drawing works at once
     let best = 128, top = -1, sum = 0, sumB = 0, nB = 0;
     for (let v = 0; v < 256; v++) sum += v * hist[v];
@@ -134,6 +134,9 @@
     pic.cv.width = W; pic.cv.height = H;
     $('w_picName').textContent = f.name;
   }
+  $('w_inv').addEventListener('click', () => {      // black for white: the ground weaves in and the shape stays plain
+    pic.inv = !pic.inv; $('w_inv').setAttribute('aria-pressed', pic.inv ? 'true' : 'false'); later();
+  });
   $('w_picFile').addEventListener('change', async () => {
     const f = $('w_picFile').files[0]; $('w_picFile').value = '';
     if (!f) return;
@@ -451,7 +454,7 @@
     worker.postMessage({ seq: S.seq, o: S.m.o, mask: S.mask, stl: true });
   });
   $('bDraft').addEventListener('click', () => { if (S.m) save(E.svg(S.m), 'weaving-draft-' + slug() + '.svg', 'image/svg+xml'); });
-  $('bReset').addEventListener('click', () => { reset(); fit(); make(false); });
+  $('bReset').addEventListener('click', () => { reset(); pic.inv = false; $('w_inv').setAttribute('aria-pressed', 'false'); fit(); make(false); });
   $('w_seedNew').addEventListener('click', () => { $('w_seed').value = 1 + Math.floor(Math.random() * 99999); if (!$('w_drift').valueAsNumber) { $('w_drift').value = 0.5; } outs(); make(false); });
 
   for (const b of $('w_modes').querySelectorAll('button')) b.addEventListener('click', () => {

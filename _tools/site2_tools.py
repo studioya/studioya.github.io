@@ -143,7 +143,7 @@ def weaver():
                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true">'
                '<path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.8"/></svg></button></div>'
                '<input type="hidden" id="w_mode" value="words"></div>'
-             + '<div id="w_wordsBox">'
+             + '<div class="msgboxes"><div id="w_wordsBox">'
              + '<div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">'
                '<optgroup label="Latin">' + opt(lat) + '</optgroup><optgroup label="Hebrew">' + opt(heb) + '</optgroup>'
                '<optgroup label="From the Grasshopper file"><option value="Rubik" data-w="400,700">Rubik</option></optgroup>'
@@ -153,11 +153,13 @@ def weaver():
              + '<div class="grid2 sliders">' + f('Height', ('w_size', 10, 120, 1, 44)) + f('Spacing', ('w_track', -8, 20, 0.5, 0)) + '</div></div>'
              + '<div id="w_picBox" hidden>'
              + '<div class="field"><span class="lab">Picture</span><div class="picrow"><canvas id="w_thumb" width="128" height="128" aria-label="The picture as the weave reads it"></canvas>'
-               '<div><label class="btn small file">Choose a file<input type="file" id="w_picFile" class="vh" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp"></label>'
+               '<div><div class="picbtns"><label class="btn small file">Choose a file<input type="file" id="w_picFile" class="vh" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp"></label>'
+               '<button class="btn small invert" type="button" id="w_inv" aria-pressed="false" title="Swap black and white" aria-label="Swap black and white">'
+               '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"/></svg>Invert</button></div>'
                '<p class="picname" id="w_picName">SVG, PNG, or JPG</p></div></div>'
                '<p class="hint">%s</p></div>' % glue('Dark parts weave in. Colours are turned to black and white at the cut-off, and the square shows how the weave reads it.')
              + '<div class="grid2 sliders">' + f('Size', ('w_psize', 20, 600, 5, 160), '<p class="hint">%s</p>' % glue('Filled shapes work best: a line thinner than one strand falls between the crossings and disappears.'))
-             + f('Cut-off', ('w_cut', 5, 95, 1, 50), '<p class="hint">%s</p>' % glue('How dark a part must be to weave in. It starts where your picture splits best into two tones.')) + '</div></div>'
+             + f('Cut-off', ('w_cut', 5, 95, 1, 50), '<p class="hint">%s</p>' % glue('How dark a part must be to weave in. It starts where your picture splits best into two tones.')) + '</div></div></div>'
              + f('Turned', ('w_angle', 0, 90, 1, 45)) + '</div>'
              + '<div class="col c-weave"><div class="rule"></div><span class="tape">Weave</span>'
              + f('Size', ('w_L', 100, 600, 10, 320))
@@ -244,6 +246,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="weave.css?v=16">\n<link rel="stylesheet" href="/tools/share.css?v=1">',
-              '<script src="weave-engine.js?v=8"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="weave.js?v=19"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="weave.css?v=17">\n<link rel="stylesheet" href="/tools/share.css?v=1">',
+              '<script src="weave-engine.js?v=8"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="weave.js?v=20"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
