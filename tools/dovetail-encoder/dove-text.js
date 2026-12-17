@@ -60,7 +60,10 @@ export function letters(font, o) {
   if (!raw.length) return { polys: [], width: 0 };
   let s0 = Infinity, s1 = -Infinity;
   for (const p of raw) for (const q of p) { if (q[0] < s0) s0 = q[0]; if (q[0] > s1) s1 = q[0]; }
-  const ds = o.W / 2 - (s0 + s1) / 2, top = cap * sc;
+  // the tops of the capitals hang from the base's top, as in the file; words with none as tall (Hebrew, small
+  // letters) hang from their tallest letter instead, so they still reach up into the upright
+  let ink = -Infinity; for (const p of raw) for (const q of p) if (q[1] > ink) ink = q[1];
+  const ds = o.W / 2 - (s0 + s1) / 2, top = Math.min(cap * sc, ink);
   const polys = raw.map((p) => p.map(([s, t]) => [s + ds, (t - top + o.lift) * o.stretch + o.T1]));
   return { polys, width: s1 - s0, capTop: (o.lift) * o.stretch + o.T1, capBottom: (-top + o.lift) * o.stretch + o.T1 };
 }
@@ -136,13 +139,14 @@ export function traced(family, weight, o) {
   let s0 = Infinity, s1 = -Infinity;
   for (const p of mm) for (const q of p) { if (q[0] < s0) s0 = q[0]; if (q[0] > s1) s1 = q[0]; }
   if (!mm.length) return { polys: [], width: 0 };
-  const top = capM.actualBoundingBoxAscent / sc || em * 0.7, ds = o.W / 2 - (s0 + s1) / 2;
+  let ink = -Infinity; for (const p of mm) for (const q of p) if (q[1] > ink) ink = q[1];
+  const top = Math.min(capM.actualBoundingBoxAscent / sc || em * 0.7, ink), ds = o.W / 2 - (s0 + s1) / 2;
   const polys = mm.map((p) => p.map(([s, t]) => [s + ds, (t - top + o.lift) * o.stretch + o.T1]));
   return { polys, width: s1 - s0, fill: 'EvenOdd' };
 }
 
 // is a font installed? text in it must measure differently from the browser's fallbacks (as the weave page checks)
-export function installed(name) {
+export function installed(name, weight = 400) {
   const c = document.createElement('canvas').getContext('2d'), s = 'HANDMADE abc 123 אבג';
-  return ['monospace', 'serif'].some((fb) => { c.font = '72px ' + fb; const a = c.measureText(s).width; c.font = '72px "' + name + '", ' + fb; return c.measureText(s).width !== a; });
+  return ['monospace', 'serif'].some((fb) => { c.font = weight + ' 72px ' + fb; const a = c.measureText(s).width; c.font = weight + ' 72px "' + name + '", ' + fb; return c.measureText(s).width !== a; });
 }

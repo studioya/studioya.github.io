@@ -3,7 +3,7 @@
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
 import { DEF } from './dove-engine.js?v=4';
-import { letters, traced, installed } from './dove-text.js?v=4';
+import { letters, traced, installed } from './dove-text.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const KEYS = ['font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'grain'];
@@ -71,7 +71,7 @@ async function make() {
       await fontIn(o.font, o.text);
       try { await document.fonts.load(o.wt + ' 40px "' + o.font + '"', o.text); } catch (e) { /* drawn in a stand-in */ }
       if (seq !== S.seq) return;
-      if (!installed(o.font)) S.fontWarn = '“' + o.font + '” didn’t load, so a stand-in font is used.';
+      if (!installed(o.font, o.wt)) S.fontWarn = '“' + o.font + '” didn’t load, so a stand-in font is used.';
       info = traced(o.font, o.wt, o);
       $('d_text').style.fontFamily = '"' + o.font + '", "Noto Sans Hebrew", var(--mono)';
     }
