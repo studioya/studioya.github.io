@@ -1,0 +1,30 @@
+/* Digital Tools: the Instagram image dialog and the credit note (tools/share.js). Uses the site's own --ink, --muted,
+   --serif and --mono, its .btn and .tape. */
+.ya-credit { margin: 18px 0 0; max-width: 72ch; font: 400 16px/1.4 var(--serif); color: var(--muted); text-wrap: pretty; }
+.ya-credit b { font-weight: 600; color: var(--ink); }
+.ya-credit a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+.ya-share { padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); max-width: min(560px, calc(100vw - 24px)); width: 100%; max-height: calc(100dvh - 24px); }
+.ya-share::backdrop { background: rgba(38, 36, 34, .45); }
+.ya-share-in { display: flex; flex-direction: column; gap: 14px; padding: 18px; max-height: calc(100dvh - 26px); box-sizing: border-box; }
+.ya-share-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ya-share-top .tape { margin: 0; }
+.ya-share-kind { display: flex; gap: 8px; margin-left: auto; }
+/* the two shapes as hang tags: square corners and a punched hole, the chosen one filled */
+.ya-share-kind button { position: relative; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 13px/1 var(--mono); padding: 8px 12px 8px 24px; cursor: pointer; white-space: nowrap; }
+.ya-share-kind button::before { content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border-radius: 50%; border: 1px solid currentColor; background: #fff; }
+.ya-share-kind button[aria-checked=true] { background: var(--ink); color: #fff; }
+.ya-share-kind button[aria-checked=true]::before { background: var(--ink); }
+.ya-share-x { border: 0; background: none; color: var(--ink); padding: 6px; cursor: pointer; line-height: 0; }
+.ya-share-pic { display: flex; justify-content: center; align-items: center; background: #f4f3f1; border: 1px solid rgba(38, 36, 34, .25); min-height: 0; flex: 1 1 auto; overflow: hidden; }
+.ya-share-pic img { display: block; max-width: 100%; max-height: min(62dvh, 640px); width: auto; height: auto; aspect-ratio: 4 / 5; box-shadow: 0 6px 20px rgba(38, 36, 34, .15); background: #fff; }
+.ya-share-pic[data-k=story] img { aspect-ratio: 9 / 16; }
+.ya-share-ask { margin: 0; font: 400 15px/1.35 var(--serif); color: var(--muted); }
+.ya-share .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ya-share .btn { border-radius: 0; cursor: pointer; }
+.ya-share .btn.primary { flex: 1 1 auto; background: var(--ink); color: var(--on-ink, #fff); }
+.ya-share .btn.primary:hover:not(:disabled) { background: repeating-linear-gradient(45deg, var(--ink) 0 2.4px, #4a4642 2.4px 4.8px); }
+.ya-share .btn:not(.primary) { background: transparent; color: var(--ink); }
+.ya-share .btn:disabled { opacity: .4; cursor: default; }
+.ya-share-msg { margin: 0; min-height: 1.3em; font: 400 13px/1.3 var(--mono); color: var(--muted); }
+.ya-share :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
