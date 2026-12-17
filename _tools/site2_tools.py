@@ -50,14 +50,26 @@ def glue(s):
     return html.escape(s, quote=False) if len(w) < 4 else html.escape(' '.join(w[:-3]), quote=False) + ' ' + '&nbsp;'.join(html.escape(x, quote=False) for x in w[-3:])
 
 
+# Each tool's picture on the tools page is the tool itself, as it opens: tools/thumbs/<slug>.jpg (960 × 720, a still of its
+# stage with the overlays hidden). A tool without one keeps the photo in TOOLS.
+THUMB_ALT = {
+    'muddler': 'The G-code muddler showing the muddled bowl as printed beads in clay',
+    'weaving-encoder': 'The weaving encoder showing HANDMADE floated into a plain weave in pine',
+    'dovetail-encoder': 'The dovetail encoder showing a joint with HANDMADE along its base, in print layers',
+    'laser-calibration': 'The laser calibration tool showing a cutting coupon: a grid of squares, one power and speed each',
+}
+
+
 def index():
     rows = ''
     for t in TOOLS:
+        if os.path.exists(os.path.join(REPO, 'tools', 'thumbs', t['slug'] + '.jpg')):
+            t = dict(t, img='/tools/thumbs/%s.jpg' % t['slug'], alt=THUMB_ALT.get(t['slug'], t['alt']), whole=False)
         go = '<a href="/tools/%s/">Open the tool</a>' % t['slug'] if t['page'] else '<span class="soon">Being built</span>'
-        rows += ('<li%s><div class="ph"><img src="/img/%s" alt="%s" loading="lazy" decoding="async"></div><h3>%s</h3>'
+        rows += ('<li%s><div class="ph"><img src="%s" alt="%s" loading="lazy" decoding="async"></div><h3>%s</h3>'
                  '<div><p class="meta" style="margin:0;color:var(--muted)">%s</p><p class="io"><b>In</b> %s · <b>Out</b>&nbsp;%s</p></div>'
                  '<span class="links">%s<a href="%s">%s</a></span></li>') % (
-            ' class="whole"' if t.get('whole') else '', t['img'], html.escape(t['alt']), html.escape(t['title']).replace('-', '&#8209;'), glue(t['line']),
+            ' class="whole"' if t.get('whole') else '', t['img'] if t['img'].startswith('/') else '/img/' + t['img'], html.escape(t['alt']), html.escape(t['title']).replace('-', '&#8209;'), glue(t['line']),
             html.escape(t['takes']), html.escape(t['gives']).replace(' ', '&nbsp;'), go, t['work'][0], t['work'][1])
     return ('<div class="wrap"><section class="page-head"><div><span class="tape">Digital Tools</span><h1>Digital Tools</h1></div>'
             '<div class="prose"><p>%s</p></div></section>'
