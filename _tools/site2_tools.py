@@ -132,8 +132,8 @@ def muddler():
 
 def laser():
     """the laser calibration bench: the coupon on the left, the test and its settings on the right"""
-    n = lambda i, lab, v, mn, mx, st: ('<div class="field"><label class="lab" for="%s">%s</label><input type="number" id="%s" value="%s" min="%s" max="%s" step="%s"></div>'
-                                       % (i, lab, i, v, mn, mx, st))
+    n = lambda i, lab, v, mn, mx, st: ('<div class="field" id="%sF"><label class="lab" for="%s">%s</label><input type="number" id="%s" value="%s" min="%s" max="%s" step="%s"></div>'
+                                       % (i, i, lab, i, v, mn, mx, st))
     axis = lambda k, lab, unit: ('<div class="axis" id="%sBox"><p class="lab">%s</p><div class="grid3">%s%s%s</div>'
                                  '<div class="field exact"><input type="text" id="%sList" inputmode="decimal" spellcheck="false" aria-label="Exact values, %s" title="Exact values, %s: type your own, separated by commas"></div></div>') % (
         k, lab, n(k + 'From', 'From, ' + unit, '', 0.1, 1000, 'any'), n(k + 'To', 'To, ' + unit, '', 0.1, 1000, 'any'), n(k + 'Steps', 'Steps', 5, 2, 12, 1), k, unit, unit)
@@ -143,14 +143,13 @@ def laser():
     for t in ['Cut', 'Score and fold', 'Engrave', 'Fit and machine']:
         groups.append('<optgroup label="%s">%s</optgroup>' % (t, ''.join('<option value="%s">%s</option>' % (k, html.escape(nm)) for k, g, nm in LASER_TESTS if g == t)))
     panel = ('<div class="col"><span class="tape r">Test</span>'
-             + '<div class="field"><label class="lab" for="lTest">Material and test</label><select id="lTest">%s</select></div>' % ''.join(groups)
+             + '<div class="field" id="testField"><label class="lab" for="lTest">Material and test</label><select id="lTest">%s</select></div>' % ''.join(groups)
              + '<div id="gridBox">' + axis('pw', 'Power, one row each', '%') + axis('sp', 'Speed, one column each', 'mm/s')
-             + '<label class="tick"><input type="checkbox" id="lConst"> <span>Min power = max, so corners cut fully</span></label>'
-             + '<p class="hint" id="cellHint"></p></div>'
-             + '<div id="kerfBox" hidden>' + n('kT', 'Sheet thickness, mm', 3, 1, 20, 'any') + trio('kc', 'Cut setting, from your grid') + '</div>'
+             + '<label class="tick" id="constTick"><input type="checkbox" id="lConst"> <span>Min power = max power</span></label>'
+             + '</div>'
+             + '<div id="kerfBox" hidden>' + n('kT', 'Sheet thickness, mm', 3, 1, 20, 'any') + '<div id="kcTrio">' + trio('kc', 'Cut setting, from your grid') + '</div></div>'
              + '<div id="scanBox" hidden><div class="field"><label class="lab" for="scList">Speeds, mm/s, one row each</label><input type="text" id="scList" inputmode="decimal" spellcheck="false"></div>'
              + n('scPower', 'Power, %', 20, 1, 100, 'any') + '</div>'
-             + '<div id="orientBox" hidden><p class="hint">%s</p></div>' % glue('A 70 × 34mm card with TOP F and an arrow to the right, at very low power. Run it once on scrap: if the F reads backwards or upside down, the machine mirrors this file.')
              + '</div><div class="col"><span class="tape">Details</span>'
              + '<div id="labelBox">' + trio('lb', 'Labels, a light score, run first') + '</div>'
              + '<div id="frameBox"><label class="tick"><input type="checkbox" id="lFrame" checked> <span>Frame: cut the coupon free, last</span></label>'
@@ -158,20 +157,19 @@ def laser():
              + '<div class="field" id="titleBox"><label class="lab" for="lTitle">Title on the coupon</label><input type="text" id="lTitle" maxlength="60" spellcheck="false"></div>'
              + '<div class="field" id="subBox"><label class="lab" for="lSub">Second line</label><input type="text" id="lSub" maxlength="60" spellcheck="false" value="RUIDA 150W  BEZALEL"></div>'
              + '<button class="btn small" type="button" id="bReset">Reset this test</button>'
-             + '</div><div class="col save"><div class="rule"></div><span class="tape r">Save</span>'
+             + '</div><div class="col save"><div class="rule"></div><span class="tape r" data-tip="The files are made in your browser. Nothing is uploaded.">Save</span>'
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<div class="saves"><button class="btn primary" type="button" id="sRld">RDWorks .rld</button><button class="btn primary" type="button" id="sRd">Ruida .rd</button>'
                '<button class="btn primary" type="button" id="sLb">LightBurn</button></div>'
                '<div class="row more" id="moreRow"><button class="btn" type="button" id="sSvg">SVG</button><button class="btn" type="button" id="sDxf">DXF</button>'
                '<button class="btn" type="button" id="sCsv">Settings .csv</button></div>'
-             + '<p class="hint" id="rdNote"></p><p class="hint">%s</p>' % glue('The RDWorks and Ruida files match RDWorks’ own bytes, but the Ruida jobs have not run on a machine yet, and one generated project cut mirrored top to bottom. Run the orientation check on scrap first.')
              + '<details class="ruida"><summary>Ruida options</summary>'
-               '<div class="field"><label class="lab" for="lTpl">RDWorks machine file</label><select id="lTpl"><option value="lab">Bezalel’s 150W, 1300 × 900mm bed</option>'
+               '<div class="field" id="tplField"><label class="lab" for="lTpl">RDWorks machine file</label><select id="lTpl"><option value="lab">Bezalel’s 150W, 1300 × 900mm bed</option>'
                '<option value="own">My own RDWorks files…</option></select></div>'
-               '<div id="ownTpl" hidden><p class="hint">%s</p><div class="grid2"><div class="field"><label class="lab" for="fEmpty">Empty project</label><input type="file" id="fEmpty" accept=".rld"></div>'
+               '<div id="ownTpl" hidden data-tip="%s"><div class="grid2"><div class="field"><label class="lab" for="fEmpty">Empty project</label><input type="file" id="fEmpty" accept=".rld"></div>'
                '<div class="field"><label class="lab" for="fRect">One rectangle</label><input type="file" id="fRect" accept=".rld"></div></div></div>'
-               '<label class="tick"><input type="checkbox" id="lFlip"> <span>Flip the .rld top to bottom</span></label></details>' % glue('Save two files from your RDWorks: an empty project, and one rectangle on the default layer. They set your bed and layer colours.')
-             + '<p class="private" id="private">%s</p></div>' % glue('The files are made in your browser. Nothing is uploaded.'))
+               '<label class="tick" id="flipTick"><input type="checkbox" id="lFlip"> <span>Flip the .rld top to bottom</span></label></details>' % glue('Save two files from your RDWorks: an empty project, and one rectangle on the default layer. They set your bed and layer colours.')
+             + '<p class="private" id="private" hidden></p></div>')
     stage = ('<div class="stage" id="stage"><div class="sheet" id="sheet" aria-label="The test coupon, each layer in its own colour"></div>'
              '<p class="readout" id="readout"><span class="dot"></span><span id="readText">READY</span></p>'
              '</div>'

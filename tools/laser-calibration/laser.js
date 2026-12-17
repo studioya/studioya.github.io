@@ -8,6 +8,47 @@ var MAXC = LC.MAX_CELLS;
 var dirty = {};          // trios the visitor has typed into (frame, kerf cut): no longer follow the grid
 var drawing = null, tplLab = null, tplOwn = null, share = null;
 
+// ------------------------------------------------------------------ tooltips --
+// every description is a tooltip: shown on hover or keyboard focus, and on a tap on phones
+var TIPS = {
+  pwBox: 'One row per power. Set a range and a number of steps, or type exact values in the box below. 25 squares at most: each is a layer of its own.',
+  spBox: 'One column per speed. Set a range and a number of steps, or type exact values in the box below.',
+  constTick: 'A Ruida ramps toward min power in corners. On thin material near the tube’s firing threshold, about 10%, set min = max or corners stay uncut.',
+  labelBox: 'The title and numbers are single-stroke text on the first layer. It should mark the surface, not cut it.',
+  frameBox: 'A rectangle round the coupon on the last layer, at the strongest cut of the grid unless you change it.',
+  titleBox: 'Scored along the top of the coupon. Latin letters and numbers.',
+  subBox: 'A smaller second line, for the machine or the material’s batch.',
+  kTF: 'The slots run from 0.4mm under to 0.3mm over this thickness.', kcTrio: 'The cut that went through cleanly on your grid. Prefilled with a plywood starting point.',
+  scBox: 'One engraved row per speed, 25 at most, all at the same power: enough to mark the surface.',
+  sRld: 'An RDWorks project with every layer’s speed, power, and mode set. It matches RDWorks’ own bytes; one generated project cut mirrored top to bottom, so run the orientation check on scrap first.',
+  sRd: 'A job for the controller’s USB or memory. It runs from the laser head: jog to where the coupon’s top-right corner should be, then Start. Not yet run on a machine; try the orientation check first.',
+  sLb: 'A LightBurn project (.lbrn2): each square on its own layer, speed and power set.',
+  sSvg: 'One colour per setting, in LightBurn’s layer colours. Set the speeds and powers by hand from the settings file.',
+  sDxf: 'One DXF layer and colour per setting, in millimetres. Set the speeds and powers by hand from the settings file.',
+  sCsv: 'A table of every layer: colour, mode, speed, min and max power, in run order.',
+  tplField: 'An .rld carries its machine’s bed size and layer colours. The built-in one is from Bezalel’s modelling centre.',
+  flipTick: 'If the orientation check cuts upside down on your machine, save the .rld flipped.',
+  bReset: 'Back to this test’s starting values.'
+};
+var tipBox = document.createElement('div'); tipBox.className = 'tip'; tipBox.setAttribute('role', 'tooltip'); tipBox.id = 'lcTip'; tipBox.hidden = true; document.body.appendChild(tipBox);
+var tipFor = null;
+function tip(el, text) { if (el) { el.setAttribute('data-tip', text); if (tipFor === el) showTip(el); } }
+function showTip(el) {
+  tipFor = el; tipBox.textContent = el.getAttribute('data-tip'); tipBox.hidden = false;
+  var r = el.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight, vw = document.documentElement.clientWidth;
+  var x = Math.max(8, Math.min(r.left, vw - w - 8)), y = r.top - h - 8;
+  if (y < 8) y = r.bottom + 8;
+  tipBox.style.left = (x + window.scrollX) + 'px'; tipBox.style.top = (y + window.scrollY) + 'px';
+}
+function hideTip() { tipFor = null; tipBox.hidden = true; }
+function tipTarget(e) { return e.target.closest ? e.target.closest('[data-tip]') : null; }
+document.addEventListener('pointerover', function (e) { var t = tipTarget(e); if (t) { if (t !== tipFor) showTip(t); } else if (e.pointerType === 'mouse') hideTip(); });
+document.addEventListener('focusin', function (e) { var t = tipTarget(e); if (t) showTip(t); });
+document.addEventListener('focusout', hideTip);
+document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' && !tipTarget(e)) hideTip(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+window.addEventListener('scroll', hideTip, { passive: true });
+
 // ------------------------------------------------------------- reading inputs --
 function val(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : NaN; }
 function list(id) {
@@ -31,7 +72,7 @@ function isGrid(p) { return !p.test; }
 // ------------------------------------------------------------------ presets --
 function load(p) {
   dirty = {};
-  $('gridBox').hidden = !isGrid(p); $('kerfBox').hidden = p.test !== 'kerf'; $('scanBox').hidden = p.test !== 'scan'; $('orientBox').hidden = p.test !== 'orient';
+  $('gridBox').hidden = !isGrid(p); $('kerfBox').hidden = p.test !== 'kerf'; $('scanBox').hidden = p.test !== 'scan';
   $('labelBox').hidden = $('titleBox').hidden = $('subBox').hidden = p.test === 'orient' || p.test === 'kerf' || p.test === 'scan';
   $('frameBox').hidden = !isGrid(p);
   if (isGrid(p)) {
@@ -122,7 +163,6 @@ function update() {
   if (isGrid(p)) {
     var np = list('pwList').length, ns = list('spList').length;
     $('pwSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, ns))); $('spSteps').max = Math.max(2, Math.floor(MAXC / Math.max(1, np)));
-    $('cellHint').textContent = np + ' × ' + ns + ' = ' + (np * ns) + ' squares of 25. Each square is a layer of its own.';
     if (!dirty.fr && !err) setTrio('fr', p.frame || LC.frameAuto(gridSpec()));
     $('frameSet').hidden = !$('lFrame').checked;
   }
@@ -133,8 +173,11 @@ function update() {
   var scanning = drawing && drawing.runOrder().some(function (ci) { return drawing.layers[ci].mode === 'scan'; });
   ['sRld', 'sLb', 'sSvg', 'sDxf', 'sCsv'].forEach(function (id) { $(id).disabled = !drawing; });
   $('sRd').disabled = !drawing || scanning;
-  $('sRd').title = scanning ? 'Engraving (scan) is not decoded for .rd yet: use the .rld and send it from RDWorks.' : '';
-  $('rdNote').textContent = scanning ? 'Engraving is not decoded for Ruida jobs yet, so this test has no .rd: open the .rld in RDWorks and send it from there.' : '';
+  tip($('sRd'), scanning ? 'Engraving is not decoded for Ruida jobs yet, so this test has no .rd. Open the .rld in RDWorks and send it from there.' : TIPS.sRd);
+  tip($('testField'), p.test === 'orient' ? 'A 70 × 34mm card with TOP F and an arrow to the right, at very low power. Run it once on scrap: if the F reads backwards or upside down, the machine mirrors the file.'
+    : p.test === 'kerf' ? 'A comb of eight slots from 0.4mm under to 0.3mm over the sheet thickness, a test strip, and a 20mm square. The tightest slot the strip fits is your offset.'
+    : p.test === 'scan' ? 'Rows of bars engraved in both directions, one speed each. Doubled or jagged vertical edges show the scan offset to enter in the controller for that speed.'
+    : 'A grid of squares, each cut at its own power and speed. Starting points for a 150W CO2 tube: change the ranges for your machine.');
   if (drawing) {
     var b = drawing.bounds();
     $('under').textContent = 'Layer order: ' + drawing.runOrder().map(function (ci) { return drawing.layers[ci]; }).filter(function (L, i, a) { return i === 0 || i === a.length - 1 || a.length < 5; })
@@ -261,6 +304,7 @@ function shareDetails() {
 share = window.YAShare ? YAShare.attach({ tool: 'Laser calibration', url: 'yardenamir.com/tools/laser-calibration', button: $('moreRow'), note: $('private'),
   ready: function () { return !!drawing; }, picture: picture, title: shareTitle, details: shareDetails, file: slug }) : null;
 
+Object.keys(TIPS).forEach(function (id) { tip($(id), TIPS[id]); });
 $('lTest').value = 'cut-wood-thin';
 load(test());
 })();

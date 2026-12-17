@@ -29,3 +29,7 @@
 @media (min-width: 1100px) { .laser .grid3 .field { margin-bottom: 8px; } .laser .field.exact { margin-bottom: 10px; } .laser .panel .tape { margin-bottom: 10px; } }
 .laser .row.more { gap: 8px; margin-bottom: 12px; }
 .laser .row.more .btn { flex: 1 1 auto; min-height: 36px; padding: 0 10px; font-size: 13px; }
+/* descriptions are tooltips: an ink card with Plex Mono, shown on hover, focus, or tap */
+.tip { position: absolute; z-index: 50; max-width: min(320px, calc(100vw - 16px)); padding: 9px 11px 10px; background: var(--ink, #262422); color: #fff; font: 400 12.5px/1.45 'IBM Plex Mono', ui-monospace, monospace; pointer-events: none; text-wrap: pretty; }
+.tip[hidden] { display: none; }
+.laser [data-tip] > .lab, .laser .tape[data-tip] { cursor: help; }
