@@ -254,7 +254,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 :root { color-scheme: light; }
 html, body { background: #FFFFFF; }
 /* as tall as the intro needs, and no taller: the intro sits just under the header, the gauges below it */
-.band { position: relative; width: 100%; overflow: hidden; margin-bottom: 32px; cursor: col-resize; }
+.band { position: relative; z-index: 0; width: 100%; overflow: hidden; margin-bottom: 32px; cursor: col-resize; }
+@media (min-width: 900px) { .band { overflow: visible; } .stage { overflow: hidden; } .band ~ * { position: relative; z-index: 1; } }   /* the bowl runs on behind the first section */
 /* the looks (a study: five appearances for the same machine). Birch: the warm ground. Charcoal: the dark theme, the
    gauges and readout in birch, the intro panel kept light so its text and buttons read as on the page */
 .band.birch { background-color: #f1e9dc; }
@@ -591,6 +592,14 @@ bdi { unicode-bidi: isolate; }
   }
   let cx, base, sc; const SQ = .225;  /* a shallow view, close to straight on from the front */
   function size() {
+    /* on a wide screen the stage runs on below the band, behind the first section: the bowl's foot comes down to where
+       that section starts, and its shadow falls behind the first pictures */
+    const big = !MOBILE && innerWidth >= 900 && layers, next = band.nextElementSibling, mark1 = next && (next.querySelector('.tape') || next);
+    let gap = 0;
+    if (big && mark1) {
+      gap = Math.max(0, mark1.getBoundingClientRect().top - band.getBoundingClientRect().bottom - 28);
+      stage.style.bottom = -Math.round(gap + innerWidth * .5 * SQ + 24) + 'px';   /* the gap, and room for the shadow */
+    } else stage.style.bottom = '';
     let b = stage.getBoundingClientRect();
     if (MOBILE && layers) {   /* on the phone: the bowl across the whole width, centred, and the stage exactly as tall as it needs, with room above for the nozzle */
       const s0 = b.width * .98 / (2 * (R + XY_MM)), t0 = ZMAX + 2 * (R + XY_MM) * SQ;
@@ -605,6 +614,11 @@ bdi { unicode-bidi: isolate; }
     /* on the phone the bowl keeps clear of the print gauge along the right edge */
     sc = MOBILE ? W * .98 / wide : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
     base = (MOBILE ? H - tall * sc - 2 * sc : narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
+    if (big && mark1) {   /* as wide as the window, or as tall as the room from under the header to the first section */
+      let low = 0; for (const L of layers) low = Math.max(low, L.rmax * SQ - L.z);   /* the lowest point drawn, below the bed line */
+      const bottom = band.getBoundingClientRect().height + gap, up = ZMAX + (R + XY_MM) * SQ;
+      sc = Math.min(W * .99 / wide, (bottom - 36) / (up + low)); base = bottom - low * sc;
+    }
     if (MOBILE) placeGauge();
   }
   const P = (x, y, z) => [cx + x * sc, base - z * sc + y * sc * SQ];
