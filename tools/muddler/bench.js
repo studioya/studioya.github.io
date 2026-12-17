@@ -397,8 +397,9 @@
       open('bowl.gcode', out.join(''));
     } catch (err) { S.busy = false; status(); say('warn', 'Couldn’t load the bowl: ' + (err.message || err)); }
   });
-  $('bSave').addEventListener('click', () => {
+  $('bSave').addEventListener('click', async () => {
     if (!S.text) return;
+    if (window.YAShare && !(await YAShare.credit())) return;   // the credit ask, before the file
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.text], { type: 'text/plain' }));
     a.download = S.name.replace(/\.(gcode|gco|g)$/i, '') + ' muddled ' + tag() + '.gcode';   // named as the skill names it
     document.body.appendChild(a); a.click(); a.remove();
@@ -414,7 +415,7 @@
   }
   const tag = () => { const m = S.rep; return (m.ramp ? m.ramp.split(' ').map((q) => 'L' + q.replace(':', 'j')).join(' ') : 'j' + m.jitter_pct) + ' s' + m.seed; };
   share = window.YAShare ? YAShare.attach({
-    tool: 'G-code muddler', url: 'yardenamir.com/tools/muddler', button: $('bReset').parentNode, note: document.querySelector('.bench'),
+    tool: 'G-code muddler', url: 'yardenamir.com/tools/muddler', button: $('bReset').parentNode,
     ready: () => !!S.text && !S.busy, picture: still,
     title: () => S.name.replace(/\.(gcode|gco|g)$/i, '') + ', muddled',
     details: () => {
