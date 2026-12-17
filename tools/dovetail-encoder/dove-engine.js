@@ -32,6 +32,12 @@ export function build(M, o, letters) {
   // outlines traced from a drawing of the text alternate, outline then hole. The file's 0.1mm OFFSET group pushes
   // outlines out and holes in; mitred corners keep the outline as light as the font drew it.
   const polys = letters || [];
+  if (!polys.length) {                                   // no words: just the two boards
+    const bo = solid(M, base), uo = solid(M, keep(up.trimByPlane([0, 0, 1], T1)));
+    const res = { base: bo.m, up: uo.m, ext: null, pinVol: 0, baseParts: bo.parts, upParts: uo.parts, n, face };
+    junk.forEach((x) => { try { x.delete(); } catch (e) { /* already gone */ } });
+    return res;
+  }
   const prof = keep(keep(new CrossSection(polys, o.fill || 'NonZero')).offset(0.1, 'Miter', 2));
   // The upright is a slab between its inner and outer faces, so the part of the prism inside it needs no boolean:
   // extrude the outline along x for the slab's width at that angle (T2 / sin), then shear it so it leans with the
@@ -62,20 +68,39 @@ export function grain(u, w) {
   return Math.exp(-(f * f) / 0.018);
 }
 
+// growth rings on a board's cut end, as on a flat-sawn board: arcs around a pith 22mm past one face, at the grain's
+// own spacing and with the same groove. a runs across the board's width (0..W), s through its thickness from that face.
+export function rings(a, s, W) {
+  const x = a - 0.4 * W, y = s + 22;
+  let r = Math.hypot(x, y); r += 0.35 * Math.sin(Math.atan2(x, y) * 7 + 1.1) + 0.2 * Math.sin(r * 0.7);
+  const f = r / 2.3 - Math.floor(r / 2.3) - 0.5;
+  return Math.exp(-(f * f) / 0.018);
+}
+// where the upright's top end is, along the board (the direction its grain runs)
+export const uprightTop = (o) => { const th = o.angle * rad; return -Math.cos(th) * o.L / 2 + Math.sin(th) * o.T1 / 2 + o.L / 2; };
+
 // the grain pressed `o.grain` mm into the faces that show and print facing up: the base's top, and the upright's outer
 // face above the base. The surface is first divided finely enough to carry it. Only for the STL; the screen shades it.
 export function grained(m, which, o) {
   if (!(o.grain > 0)) return m.translate([0, 0, 0]);
   const th = o.angle * rad, n = [Math.sin(th), 0, Math.cos(th)], d = [-Math.cos(th), 0, Math.sin(th)];
-  const face = n[0] * o.L / 2 + n[2] * o.T1 / 2 + o.T2 / 2, e = 1e-4, k = o.grain;
+  const face = n[0] * o.L / 2 + n[2] * o.T1 / 2 + o.T2 / 2, e = 1e-4, k = o.grain, top = uprightTop(o), W = o.W;
   const fine = m.refineToLength(0.35);
   const out = fine.warpBatch((P, count) => {
     for (let i = 0; i < count * 3; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2];
-      if (which === 'base') { if (z > o.T1 - e) P[i + 2] = z - k * grain(x, y); }
-      else if (n[0] * x + n[2] * z > face - e) {                // the front, and the letters' ends in the joint
-        const g = k * grain(d[0] * x + d[2] * z, y);
-        P[i] = x - n[0] * g; P[i + 2] = z - n[2] * g;
+      if (which === 'base') {
+        let px = x, pz = z;
+        if (z > o.T1 - e) pz -= k * grain(x, y);                               // long grain on the top
+        if (x < e) px += k * rings(y, z, W);                                    // rings on the far end
+        if (n[0] * x + n[2] * z > face - e) { const g = k * rings(y, z, W); px -= n[0] * g; pz -= n[2] * g; }   // and on the end in the joint
+        P[i] = px; P[i + 2] = pz;
+      } else {
+        const u = d[0] * x + d[2] * z, t = n[0] * x + n[2] * z;
+        let px = x, pz = z;
+        if (t > face - e) { const g = k * grain(u, y); px -= n[0] * g; pz -= n[2] * g; }   // the front, and the letters' ends
+        if (u > top - e) { const g = k * rings(y, t - (face - o.T2), W); px -= d[0] * g; pz -= d[2] * g; }   // rings on the top end
+        P[i] = px; P[i + 2] = pz;
       }
     }
   });

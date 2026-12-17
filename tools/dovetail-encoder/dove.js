@@ -2,11 +2,11 @@
    around it (dove-worker.js, dove-engine.js), and the joint is drawn on the graphics card, to turn, pull apart, and
    save as two STLs. Nothing leaves the browser. */
 import opentype from './lib/opentype.module.js';
-import { DEF } from './dove-engine.js?v=5';
+import { DEF, uprightTop } from './dove-engine.js?v=6';
 import { letters, traced, installed } from './dove-text.js?v=6';
 
 const $ = (id) => document.getElementById(id);
-const KEYS = ['font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'grain'];
+const KEYS = ['font', 'weight', 'text', 'size', 'track', 'stretch', 'lift', 'L', 'W', 'T1', 'T2', 'angle', 'clear', 'grainOn', 'grain'];
 // the design system's materials (tokens.json): birch, oak, terracotta, ink and white; the upright's, then the base's.
 // The ground is the system's white surface.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
@@ -18,7 +18,8 @@ const cv = $('cv');
 // ---------- settings ----------
 function opts() {
   const o = {};
-  for (const k of KEYS) { const el = $('d_' + k); o[k] = el.type === 'range' ? num(k) : el.value; }
+  for (const k of KEYS) { const el = $('d_' + k); o[k] = el.type === 'range' ? num(k) : el.type === 'checkbox' ? el.checked : el.value; }
+  if (!o.grainOn) o.grain = 0;
   o.text = o.text.replace(/\s+/g, ' ').trim();
   if (o.font === '__upload') o.font = 'Rubik';
   const ws = $('d_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
@@ -34,10 +35,12 @@ function setVal(k, x) { const el = $('d_' + k); el.value = x; if (el.type === 'r
 const get = (k) => $('d_' + k).type === 'range' ? num(k) : $('d_' + k).value;
 function reset() {
   for (const k of KEYS) if (k in DEF) setVal(k, DEF[k]);
+  $('d_grainOn').checked = true;
   $('d_font').value = 'Rubik'; $('d_weight').value = 'heavy';
   S.lastKey = null; outs();
 }
 function outs() {
+  $('d_grain').disabled = box('grain').disabled = !$('d_grainOn').checked;
   $('d_weight').disabled = $('d_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
   for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
 }
@@ -54,7 +57,7 @@ function font(file) {
 }
 
 // ---------- cutting, in the worker; only the newest request counts ----------
-const worker = new Worker(new URL('dove-worker.js?v=5', import.meta.url), { type: 'module' });
+const worker = new Worker(new URL('dove-worker.js?v=6', import.meta.url), { type: 'module' });
 let busy = false, queued = null;
 async function make() {
   const seq = ++S.seq, o = opts();
@@ -190,21 +193,41 @@ if (gl) {
     void main(){ vn = n; vo = p; vp = p + T; gl_Position = M * vec4(p + T, 1.0); }`));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
     precision highp float; in vec3 vn; in vec3 vp; in vec3 vo; uniform vec3 C; uniform vec3 E; out vec4 o;
-    uniform vec3 Nf; uniform vec3 Ug; uniform vec2 F; uniform float G;   // grained face: its normal, the grain's direction, (face, base top), depth
+    // the upright's outer face normal, its grain's direction, (that face, the base's top), groove depth, which piece (0 base,
+    // 1 upright), and (width, upright thickness, the upright's top end along its grain)
+    uniform vec3 Nf; uniform vec3 Ug; uniform vec2 F; uniform float G; uniform int P; uniform vec3 B;
     float gr(float u, float w) {                                         // the engine's grain(), line for line
       float v = w + 1.6 * sin(u * 0.045 + w * 0.03) + 0.7 * sin(u * 0.11 - w * 0.07 + 1.3) + 0.25 * sin(u * 0.31 + 2.1);
       float r = v / (2.3 + 0.6 * sin(w * 0.09 + 0.5)), f = fract(r) - 0.5;
       return exp(-(f * f) / 0.018);
     }
+    float rg(float a, float s) {                                         // the engine's rings(), line for line
+      float x = a - 0.4 * B.x, y = s + 22.0, r = length(vec2(x, y));
+      r += 0.35 * sin(atan(x, y) * 7.0 + 1.1) + 0.2 * sin(r * 0.7);
+      float f = fract(r / 2.3) - 0.5;
+      return exp(-(f * f) / 0.018);
+    }
+    float H(int k, float a, float b) { return k == 1 ? gr(a, b) : rg(a, b); }
     void main(){
       vec3 n = normalize(vn);
       float ao = 1.0;
-      // the grain pressed into the face, drawn as light and shade; it fades where its lines would be finer than pixels
-      if (G > 0.0 && dot(n, Nf) > 0.9 && dot(vo, Nf) > F.x - 0.02 && vo.z > F.y - 0.02) {
-        float u = dot(vo, Ug), w = vo.y, e = 0.03, g = gr(u, w);
-        float fade = 1.0 - smoothstep(0.12, 0.45, fwidth(w) / 2.3);
-        float dw = (gr(u, w + e) - gr(u, w - e)) / (2.0 * e), du = (gr(u + e, w) - gr(u - e, w)) / (2.0 * e);
-        n = normalize(n + fade * 0.6 * G * (dw * vec3(0.0, 1.0, 0.0) + du * Ug));
+      // the grain pressed into the faces, drawn as light and shade: long grain (1) along the boards, rings (2) on their cut
+      // ends, each with the two directions its pattern runs in; it fades where its lines would be finer than pixels
+      int k = 0; float a = 0.0, b = 0.0; vec3 A = vec3(0.0), Bd = vec3(0.0, 1.0, 0.0);
+      if (G > 0.0) {
+        if (P == 0) {
+          if (n.z > 0.9 && vo.z > F.y - 0.02) { k = 1; a = vo.x; b = vo.y; A = vec3(1.0, 0.0, 0.0); }
+          else if ((n.x < -0.9 && vo.x < 0.02) || (dot(n, Nf) > 0.9 && dot(vo, Nf) > F.x - 0.02)) { k = 2; a = vo.y; b = vo.z; A = vec3(0.0, 1.0, 0.0); Bd = vec3(0.0, 0.0, 1.0); }
+        } else {
+          if (dot(n, Nf) > 0.9 && dot(vo, Nf) > F.x - 0.02) { k = 1; a = dot(vo, Ug); b = vo.y; A = Ug; }
+          else if (dot(n, Ug) > 0.9 && dot(vo, Ug) > B.z - 0.02) { k = 2; a = vo.y; b = dot(vo, Nf) - (F.x - B.y); A = vec3(0.0, 1.0, 0.0); Bd = Nf; }
+        }
+      }
+      if (k > 0) {
+        float e = 0.03, g = H(k, a, b);
+        float fade = 1.0 - smoothstep(0.12, 0.45, max(fwidth(a), fwidth(b)) / 2.3);
+        float db = (H(k, a, b + e) - H(k, a, b - e)) / (2.0 * e), da = (H(k, a + e, b) - H(k, a - e, b)) / (2.0 * e);
+        n = normalize(n + fade * 0.6 * G * (db * Bd + da * A));
         ao = 1.0 - fade * min(G / 0.3, 1.5) * 0.16 * g;
       }
       vec3 V = normalize(E - vp), L = normalize(vec3(0.55, -0.35, 0.75)), L2 = normalize(vec3(-0.6, 0.5, 0.2));
@@ -215,7 +238,7 @@ if (gl) {
     }`));
   gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 'n');
   gl.linkProgram(prog);
-  for (const u of ['M', 'E', 'C', 'T', 'Nf', 'Ug', 'F', 'G']) U[u] = gl.getUniformLocation(prog, u);
+  for (const u of ['M', 'E', 'C', 'T', 'Nf', 'Ug', 'F', 'G', 'P', 'B']) U[u] = gl.getUniformLocation(prog, u);
   // the creases, as lines in a darker shade of the same colour
   lines = gl.createProgram();
   gl.attachShader(lines, sh(gl.VERTEX_SHADER, `#version 300 es
@@ -281,13 +304,14 @@ function paint() {
   gl.uniform3fv(U.E, S.eye);
   const o = S.m.o, n = S.m.n, th = o.angle * Math.PI / 180, face = S.m.face;
   gl.uniform1f(U.G, o.grain || 0);
+  gl.uniform3f(U.B, o.W, o.T2, uprightTop(o));
+  gl.uniform3f(U.Nf, n[0], 0, n[2]); gl.uniform3f(U.Ug, -Math.cos(th), 0, Math.sin(th)); gl.uniform2f(U.F, face, o.T1);
   const parts = [['base', tone, [0, 0, 0]], ['up', tone, [S.apart, 0, 0]]];
   for (const [k, c, t] of parts) {
     const p = mesh[k]; if (!p) continue;
     gl.bindVertexArray(p.vao);
     gl.uniform3fv(U.C, c); gl.uniform3fv(U.T, t);
-    if (k === 'base') { gl.uniform3f(U.Nf, 0, 0, 1); gl.uniform3f(U.Ug, 1, 0, 0); gl.uniform2f(U.F, o.T1, -1e9); }
-    else { gl.uniform3f(U.Nf, n[0], 0, n[2]); gl.uniform3f(U.Ug, -Math.cos(th), 0, Math.sin(th)); gl.uniform2f(U.F, face, -1e9); }
+    gl.uniform1i(U.P, k === 'base' ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, p.k);
   }
   gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -333,7 +357,13 @@ $('bApart').addEventListener('contextmenu', (e) => e.preventDefault());
 
 for (const b of $('dColour').querySelectorAll('button')) b.addEventListener('click', () => {
   for (const x of $('dColour').querySelectorAll('button')) x.setAttribute('aria-checked', x === b ? 'true' : 'false');
-  S.pair = b.dataset.c; draw();
+  S.pair = b.dataset.c; $('dPick').parentNode.setAttribute('aria-checked', 'false'); draw();
+});
+// a colour of the visitor's own, as on the other tools: the wheel opens the browser's colour picker
+$('dPick').addEventListener('input', () => {
+  const h = $('dPick').value; TONES.own = hex(h); S.pair = 'own';
+  for (const x of $('dColour').querySelectorAll('button')) x.setAttribute('aria-checked', 'false');
+  $('dPick').parentNode.setAttribute('aria-checked', 'true'); $('dPick').parentNode.style.setProperty('--c', h); draw();
 });
 
 // ---------- saving: the two halves in one zip, or either alone ----------
