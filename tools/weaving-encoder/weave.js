@@ -133,7 +133,7 @@
     S.warn = [[x0, -y0], [x1, -y0], [x1, y1], [x0, y1]].some(([u, v]) => {
       const x = cx + u * Math.cos(a) - v * Math.sin(a), y = cy + u * Math.sin(a) + v * Math.cos(a);
       return x < -2 || y < -2 || x > o.L + 2 || y > o.L + 2;
-    }) ? 'The message runs past the edge of the weave: make the letters smaller or the weave larger.' : '';
+    }) ? 'The message runs past the edge of the weave: make the letters smaller or tighter, or the weave larger.' : '';
     if (!installed(o.font)) S.warn = (S.warn ? S.warn + ' ' : '') + '“' + o.font + '” isn’t on this computer, so a stand-in font is used.';
     const px = tx.getImageData(0, 0, W, W).data, al = new Uint8Array(W * W);
     for (let i = 0; i < al.length; i++) al[i] = px[i * 4 + 3];
@@ -171,7 +171,7 @@
     $('numbers').querySelector('tbody').innerHTML = rows.map(([a, b]) => '<tr><td>' + a + '</td><td>' + b + '</td></tr>').join('');
     $('numbers').hidden = false;
     const msg = $('msg');
-    msg.hidden = !S.warn; msg.className = 'msg warn'; msg.textContent = S.warn;
+    msg.hidden = !S.warn; msg.textContent = S.warn;
     $('bSave').disabled = saving; $('bDraft').disabled = false;
   }
 
