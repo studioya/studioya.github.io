@@ -246,6 +246,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="weave.css?v=18">\n<link rel="stylesheet" href="/tools/share.css?v=2">',
-              '<script src="weave-engine.js?v=9"></script>\n<script src="/tools/share.js?v=2"></script>\n<script src="weave.js?v=24"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=31">\n<link rel="stylesheet" href="weave.css?v=18">\n<link rel="stylesheet" href="/tools/share.css?v=3">',
+              '<script src="weave-engine.js?v=9"></script>\n<script src="/tools/share.js?v=3"></script>\n<script src="weave.js?v=24"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

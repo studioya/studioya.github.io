@@ -184,7 +184,7 @@
     return api;
   }
 
-  // ---------- the credit ask: shown before every download; resolves true when they go on to the file ----------
+  // ---------- the credit ask: shown before every download; resolves true when they press Download ----------
   let creditDlg = null;
   function credit() {
     if (!creditDlg) {
@@ -193,7 +193,7 @@
       creditDlg.innerHTML = '<div class="ya-share-in">'
         + '<span class="tape" id="ya-ask-t">Before your file</span>'
         + '<p class="ya-ask-p">Made something with this tool? Please credit <b>Yarden&nbsp;Amir</b> and link to <a href="https://yardenamir.com/tools/">yardenamir.com/tools</a>, or tag <a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">@yardenamirstudio</a> on&nbsp;Instagram.</p>'
-        + '<div class="row"><button type="button" class="btn primary ya-ask-ok">I\u2019ll credit you. Download</button>'
+        + '<div class="row"><button type="button" class="btn primary ya-ask-ok">Download</button>'
         + '<button type="button" class="btn ya-ask-no">Cancel</button></div></div>';
       document.body.appendChild(creditDlg);
     }
