@@ -302,10 +302,11 @@ html, body { background: #FFFFFF; }
 .hgauge .mk { position: absolute; top: -6px; width: 13px; height: 13px; background: var(--ink); transform: translateX(-50%); left: 100%; }
 @media (min-width: 900px) {
   /* both gauges on a panel like the intro's (white at 70%, the page blurred behind it), their outer edges on the content's edges */
-  .gauge, .hgauge { background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); }
+  .gauge, .hgauge { background: rgba(255,255,255,.50); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); }
   .gauge .cap, .gauge output, .hgauge .cap, .hgauge output { background: none; padding: 0; }
-  .gauge { right: max(48px, calc((100% - 1296px) / 2 + 48px)); width: 86px; padding: 10px 8px; }
+  .gauge { right: max(48px, calc((100% - 1296px) / 2 + 48px)); width: 70px; padding: 6px 5px; gap: 6px; }   /* just wide enough for its longest label, the ticks, and the marker */
   .gauge .rule { margin-right: 6px; }
+  .gauge .rule span { right: 9px; }
   .hgauge { height: 46px; padding: 0 10px; bottom: 58px; }
 }
 .bandfoot b { color: var(--ink); font-weight: 700; } .bandfoot b.on { color: #E5322B; }
