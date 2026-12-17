@@ -52,8 +52,25 @@
 .panel #w_wordsBox[hidden], .panel #w_picBox[hidden] { display: none; }
 .panel .picrow { display: flex; gap: 14px; align-items: center; }
 .panel .picrow canvas { flex: none; width: 72px; height: 72px; border: 1px solid var(--ink); background: #fff; }
-.panel .picrow .hint { margin: 6px 0 0; overflow-wrap: anywhere; }
+.panel .picrow .picname { margin: 6px 0 0; overflow-wrap: anywhere; font: 400 12px/1.4 var(--mono); color: var(--muted); }
 .panel .btn.file { cursor: pointer; }
 .panel .btn.file:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
-.panel #w_picBox > .hint { margin: -4px 0 14px; }
 .panel select:disabled { opacity: .45; }
+/* which direction the swatches colour: both, the warp, or the weft */
+.stage .towhich { position: absolute; right: 12px; bottom: 56px; display: flex; }
+.stage .towhich button { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 12px/1 var(--mono); cursor: pointer; }
+.stage .towhich button + button { border-left: 0; }
+.stage .towhich button[aria-checked="true"] { background: var(--ink); color: #fff; }
+.stage .towhich button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.stage .towhich i { width: 10px; height: 10px; border: 1px solid currentColor; flex: none; }
+.stage.dark .towhich button { border-color: #fff; }
+.stage.dark .towhich button:focus-visible { outline-color: #fff; }
+/* what to weave in: words (TXT) or a picture */
+.panel .modes { display: flex; }
+.panel .modes button { display: flex; align-items: center; justify-content: center; width: 64px; height: 40px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 700 14px/1 var(--mono); letter-spacing: .04em; cursor: pointer; }
+.panel .modes button + button { border-left: 0; }
+.panel .modes button svg { width: 24px; height: 24px; }
+.panel .modes button[aria-checked="true"] { background: var(--ink); color: #fff; }
+.panel .modes button:not([aria-checked="true"]):hover { background: repeating-linear-gradient(45deg, #fff 0 2.4px, #ece9e4 2.4px 4.8px); }
+.panel .modes button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.panel .saves .ya-share-open { flex: 1 1 auto; min-height: 36px; font-size: 13px; justify-content: center; }
