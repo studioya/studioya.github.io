@@ -171,5 +171,5 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
               muddler(), '\n<link rel="stylesheet" href="bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=1">',
-              '<script src="/tools/share.js?v=1"></script>\n<script src="bench.js?v=31"></script>\n'))
+              '<script src="/tools/share.js?v=1"></script>\n<script src="bench.js?v=32"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

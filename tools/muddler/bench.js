@@ -434,10 +434,11 @@
   ['mSeed', 'mDir', 'mExtrude', 'mSkirt'].forEach((id) => $(id).addEventListener('change', () => request()));
   // ---------- progressive: the jitter at chosen layers, changing evenly between them (the skill's --ramp) ----------
   function ptsDraw() {      // two points only on the site: the first layer and the top layer
-    const box = $('mPts'); box.textContent = '';
+    const box = $('mPts'); box.textContent = ''; box.className = 'grid2';   // side by side, in the jitter slider's place, so nothing below moves
     S.pts.forEach((q, i) => {
       const row = document.createElement('label'); row.className = 'field';
-      row.innerHTML = '<span><span>' + (i ? 'Jitter at the top layer' : 'Jitter at the first layer') + '</span> <output></output></span><input type="range" min="0" max="1" step="0.01">';
+      row.innerHTML = '<span><span>' + (i ? 'Top' : 'First') + '</span> <output></output></span><input type="range" min="0" max="1" step="0.01">'
+        + '<p class="hint">' + (i ? 'The jitter at the top layer. The layers between change evenly.' : 'The jitter at the first layer. 0 is a clean first layer.') + '</p>';
       const J = row.querySelector('input'); J.value = q[1];
       J.addEventListener('input', () => { q[1] = +J.value; labels(); request(true); });
       box.appendChild(row);
