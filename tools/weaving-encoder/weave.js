@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const E = window.WeaveEngine;
-  const KEYS = ['mode', 'text', 'size', 'track', 'psize', 'cut', 'angle', 'font', 'weight', 'float', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
+  const KEYS = ['mode', 'text', 'size', 'track', 'psize', 'cut', 'angle', 'font', 'L', 'D', 'gap', 'flat', 'wave', 'bump', 'drift', 'seed'];
   const DEF = Object.assign({}, E.DEF, { mode: 'words', font: 'Archivo Black', psize: 160, cut: 50 });
   const S = { m: null, plain: null, held: false, colour: 'pine', which: 'both', key: { warp: 'pine', weft: 'pine' }, own: { warp: null, weft: null }, yaw: 0, tilt: 0.55, zoom: 1, px: 0, py: 0, drag: null, warn: '', seq: 0 };
   const COL = { pine: [0.86, 0.71, 0.48], oak: [0.78, 0.6, 0.36], clay: [0.71, 0.35, 0.23], white: [0.93, 0.91, 0.88] };
@@ -18,8 +18,9 @@
     }
     o.text = o.mode === 'words' ? o.text.trim() : '';
     if (o.font === '__upload') o.font = DEF.font;
-    const ws = $('w_font').selectedOptions[0].dataset.w.split(',');   // the font's weights: regular, and the heaviest
-    o.wt = +(o.weight === 'heavy' ? ws[ws.length - 1] : ws[0]);
+    const ws = $('w_font').selectedOptions[0].dataset.w.split(',');   // always the font's heaviest weight
+    o.wt = +ws[ws.length - 1];
+    o.float = true;                                                    // the letters always float
     return o;
   }
   function reset() {
@@ -40,8 +41,7 @@
     put('psize', o.psize + 'mm'); put('cut', o.cut + '%');
     const pic = o.mode === 'picture';
     $('w_wordsBox').hidden = pic; $('w_picBox').hidden = !pic;
-    $('w_floatLab').textContent = pic ? 'Dark parts float, not the ground' : 'Letters float, not the ground';
-    $('w_weight').disabled = $('w_font').selectedOptions[0].dataset.w.indexOf(',') < 0;
+    for (const b of $('w_modes').querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.m === o.mode ? 'true' : 'false');
     fontIn(o.font, o.text).then(() => { $('w_text').style.fontFamily = family(o.font); $('w_text').style.fontWeight = o.wt; });
     $('w_seedField').hidden = !o.drift;
     for (const r of document.querySelectorAll('.bench input[type=range]')) r.style.setProperty('--p', ((r.value - r.min) / ((r.max - r.min) || 1) * 100).toFixed(1) + '%');
@@ -433,6 +433,11 @@
   $('bReset').addEventListener('click', () => { reset(); fit(); make(false); });
   $('w_seedNew').addEventListener('click', () => { $('w_seed').value = 1 + Math.floor(Math.random() * 99999); if (!$('w_drift').valueAsNumber) { $('w_drift').value = 0.5; } outs(); make(false); });
 
+  for (const b of $('w_modes').querySelectorAll('button')) b.addEventListener('click', () => {
+    if ($('w_mode').value === b.dataset.m) return;
+    $('w_mode').value = b.dataset.m; outs(); later();
+    if (b.dataset.m === 'picture' && !pic.lum) $('w_picFile').click();   // no picture yet: straight to choosing one
+  });
   for (const k of KEYS) {
     const el = $('w_' + k);
     el.addEventListener('input', () => { outs(); if (el.type === 'range') moving(); later(); });

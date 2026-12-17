@@ -137,16 +137,18 @@ def weaver():
     heb = (('Noto Sans Hebrew', '400,900'), ('Heebo', '400,900'), ('Miriam Libre', '400,700'), ('Suez One', '400'), ('Fredoka', '400,700'))
     opt = lambda fs: ''.join('<option value="%s" data-w="%s">%s</option>' % (n, w, n) for n, w in fs)
     panel = ('<div class="col c-msg"><span class="tape r">Message</span>'
-             + '<div class="field"><label class="lab" for="w_mode">Weave in</label><select id="w_mode"><option value="words" selected>Words</option>'
-               '<option value="picture">A picture (SVG, PNG, or JPG)</option></select></div>'
+             + '<div class="field"><span class="lab" id="w_modeLab">Weave in</span><div class="modes" id="w_modes" role="radiogroup" aria-labelledby="w_modeLab">'
+               '<button type="button" role="radio" aria-checked="true" data-m="words" title="Words" aria-label="Words">TXT</button>'
+               '<button type="button" role="radio" aria-checked="false" data-m="picture" title="A picture: SVG, PNG, or JPG" aria-label="A picture: SVG, PNG, or JPG">'
+               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true">'
+               '<path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.8"/></svg></button></div>'
+               '<input type="hidden" id="w_mode" value="words"></div>'
              + '<div id="w_wordsBox">'
-             + '<div class="grid2 fonts"><div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">'
+             + '<div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">'
                '<optgroup label="Latin">' + opt(lat) + '</optgroup><optgroup label="Hebrew">' + opt(heb) + '</optgroup>'
                '<optgroup label="From the Grasshopper file"><option value="Rubik" data-w="400,700">Rubik</option></optgroup>'
                '<optgroup label="Yours" id="w_fontsOwn" hidden></optgroup><option value="__upload" data-w="400">Upload a font…</option></select>'
                '<input type="file" id="w_fontFile" class="vh" accept=".ttf,.otf,.woff,.woff2" tabindex="-1" aria-label="Upload a font file"></div>'
-             + '<div class="field"><label class="lab" for="w_weight">Weight</label><select id="w_weight"><option value="heavy">Bold</option>'
-               '<option value="light">Regular</option></select></div></div>'
              + '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
              + '<div class="grid2 sliders">' + f('Height', ('w_size', 10, 120, 1, 44)) + f('Spacing', ('w_track', -8, 20, 0.5, 0)) + '</div></div>'
              + '<div id="w_picBox" hidden>'
@@ -155,8 +157,7 @@ def weaver():
                '<p class="hint" id="w_picName">%s</p></div></div></div>' % glue('Dark parts weave in. Colours are turned to black and white at the cut-off, and the square shows how the weave reads it.')
              + '<div class="grid2 sliders">' + f('Size', ('w_psize', 20, 600, 5, 160)) + f('Cut-off', ('w_cut', 5, 95, 1, 50)) + '</div>'
              + '<p class="hint">%s</p></div>' % glue('Filled shapes work best: a line thinner than one strand falls between the crossings and disappears.')
-             + f('Turned', ('w_angle', 0, 90, 1, 45))
-             + '<label class="tick"><input type="checkbox" id="w_float" checked> <span id="w_floatLab">Letters float, not the ground</span></label></div>'
+             + f('Turned', ('w_angle', 0, 90, 1, 45)) + '</div>'
              + '<div class="col c-weave"><div class="rule"></div><span class="tape">Weave</span>'
              + f('Size', ('w_L', 100, 600, 10, 320))
              + f('Strand width', ('w_D', 2, 12, 0.5, 4))
@@ -242,6 +243,6 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
         shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;display=swap" rel="stylesheet">'
-              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=13">',
-              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=16"></script>\n'))
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="weave.css?v=14">',
+              '<script src="weave-engine.js?v=8"></script>\n<script src="weave.js?v=17"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
