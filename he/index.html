@@ -255,7 +255,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 html, body { background: #FFFFFF; }
 /* as tall as the intro needs, and no taller: the intro sits just under the header, the gauges below it */
 .band { position: relative; z-index: 0; width: 100%; overflow: hidden; margin-bottom: 32px; cursor: col-resize; }
-@media (min-width: 900px) { .band { overflow: visible; margin-bottom: 0; } .band + .wrap > .section:first-child { padding-top: 28px; }   /* the first section comes up under the band */
+@media (min-width: 900px) { header.top { position: relative; z-index: 2; }   /* the stage runs up behind the header: the header stays on top, so its links take the clicks */
+  .band { overflow: visible; margin-bottom: 0; } .band + .wrap > .section:first-child { padding-top: 28px; }   /* the first section comes up under the band */
   .band { overflow: visible; } .stage { overflow: hidden; } .band ~ * { position: relative; z-index: 1; } }   /* the bowl runs on behind the first section */
 /* the looks (a study: five appearances for the same machine). Birch: the warm ground. Charcoal: the dark theme, the
    gauges and readout in birch, the intro panel kept light so its text and buttons read as on the page */
