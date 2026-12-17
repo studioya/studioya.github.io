@@ -188,7 +188,7 @@ function grid(o) {
   var W = left + pitch * speeds.length + 4, H = top + pitch * powers.length + 10;
   if (o.tag) { d.fit(LABEL, o.title, 4, 9, 4.0, W - 8); if (o.sub) d.fit(LABEL, o.sub, 4, 16, 2.5, W - 8); }
   else { d.text(LABEL, o.title, 4, 9, 4.0); if (o.sub) d.text(LABEL, o.sub, 4, 16, 2.5); }
-  d.text(LABEL, 'SPEED mm/s', left + pitch * speeds.length / 2, 22, 2.5, 'center');
+  d.text(LABEL, 'SPEED ' + (o.unit || 'mm/s'), left + pitch * speeds.length / 2, 22, 2.5, 'center');
   d.text(LABEL, 'PWR%', 4, top + 2, 2.5);
   speeds.forEach(function (s, j) { d.text(LABEL, num(s), left + pitch * j + pitch / 2, top - 2, 3.0, 'center'); });
   var k = 0;
@@ -554,6 +554,108 @@ function rd(tpl, d) {
   return buildRd(layers, merged(d.items).map(function (it) { return [pos[it[0]], it[1], it[2]]; }));
 }
 
+// ------------------------------------------------- Illustrator, Universal Laser --
+// Universal's printer driver (it prints from Illustrator) knows eight pen colours, takes any line of 0.001in or
+// less as a vector and anything else as raster, and sets power and speed per pen in percent. So a grid cannot be
+// one job: here each row (one power) gets a pen, and each column (one speed) its own file, on the same artboard.
+var ULS = [['Black', 0, 0, 0], ['Red', 255, 0, 0], ['Green', 0, 255, 0], ['Yellow', 255, 255, 0], ['Blue', 0, 0, 255], ['Magenta', 255, 0, 255], ['Cyan', 0, 255, 255], ['Orange', 255, 102, 0]];
+var ULS_TEST = [1, 2, 3, 4, 5, 7], ULS_FRAME = 6;   // six test pens; black for the labels, cyan for the frame
+
+// an .ai that is a PDF (as every .ai since Illustrator 9): RGB, hairline strokes, one page the size of the coupon plus 5mm
+function ai(d, items, pen, title) {
+  var b = d.bounds(), m = 5, K = 72 / 25.4, W = (b[2] - b[0] + 2 * m) * K, H = (b[3] - b[1] + 2 * m) * K, c = [];
+  var X = function (x) { return ((x - b[0] + m) * K).toFixed(3); }, Y = function (y) { return (H - (y - b[1] + m) * K).toFixed(3); };
+  var col = function (i) { return ULS[i].slice(1).map(function (v) { return (v / 255).toFixed(4).replace(/\.?0+$/, '') || '0'; }).join(' '); };
+  c.push('0.072 w 1 j 1 J');
+  items.forEach(function (it) {
+    var L = d.layers[it[0]], fill = L.mode === 'scan', pi = pen(it[0]);
+    c.push(col(pi) + (fill ? ' rg' : ' RG'));
+    c.push(it[1].map(function (q, i) { return X(q[0]) + ' ' + Y(q[1]) + (i ? ' l' : ' m'); }).join(' ') + (fill ? ' h f' : it[2] ? ' h S' : ' S'));
+  });
+  var stream = c.join('\n') + '\n', pe = function (t) { return String(t).replace(/[\\()]/g, '\\$&').replace(/[^\x20-\x7e]/g, '-'); };
+  var objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W.toFixed(3) + ' ' + H.toFixed(3) + '] /Resources << >> /Contents 4 0 R >>',
+    '<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream',
+    '<< /Title (' + pe(title) + ') /Creator (' + pe(d.credit || 'yardenamir.com/tools/laser-calibration') + ') >>'];
+  var out = '%PDF-1.4\n', offs = [];
+  objs.forEach(function (o, i) { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  var xref = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(function (o) { return ('0000000000' + o).slice(-10) + ' 00000 n \n'; }).join('');
+  out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  return out;
+}
+
+// the drawing for Universal's driver: {files: [{name, text}], why} — files is null when the pens don't suffice
+function uls(d, name) {
+  var order = d.runOrder(), tests = order.filter(function (ci) { return ci !== LABEL && ci !== FRAME; });
+  var grid = tests.length && tests.every(function (ci) { return d.layers[ci].col !== undefined; });
+  var items = merged(d.items), files = [], pens = {}, lines = [];
+  var keyOf = function (ci) { var L = d.layers[ci]; return grid ? 'r' + L.row : 's' + ci; };
+  var keys = []; tests.forEach(function (ci) { var k = keyOf(ci); if (keys.indexOf(k) < 0) keys.push(k); });
+  if (keys.length > ULS_TEST.length) return { files: null, why: 'Universal’s driver has eight pens: six ' + (grid ? 'powers (rows)' : 'settings') + ' at most, and this test has ' + keys.length + '.' };
+  var pen = function (ci) { return ci === LABEL ? 0 : ci === FRAME ? ULS_FRAME : ULS_TEST[keys.indexOf(keyOf(ci))]; };
+  var cols = grid ? tests.map(function (ci) { return d.layers[ci].col; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) : [null];
+  var pct = function (v) { return num(v) + '%'; }, pad = function (t, n) { t = String(t); while (t.length < n) t += ' '; return t; };
+  lines.push(d.title, '', 'For a Universal laser, printed from Illustrator through its driver (manual control).',
+    'The driver has eight pens. Lines are hairlines (0.001in), which it cuts as vectors; filled shapes are engraved.',
+    'Its power and speed are in percent of the machine, not mm/s: the numbers here are the ones on the coupon. Change them to suit.', '');
+  lines.push(pad('Pen', 9) + pad('Mode', 8) + pad('Power', 8) + 'Speed', pad('Black', 9) + pad('Vector', 8) + pad('low', 8) + 'fast     labels: mark the surface only');
+  keys.forEach(function (k, i) {
+    var ci = tests.filter(function (c) { return keyOf(c) === k; })[0], L = d.layers[ci];
+    lines.push(pad(ULS[ULS_TEST[i]][0], 9) + pad(L.mode === 'scan' ? 'Raster' : 'Vector', 8) + pad(pct(L.max), 8) + (grid ? 'see below' : pct(L.speed)) + (grid ? '' : '     ' + L.name));
+  });
+  if (d.layers[FRAME]) lines.push(pad('Cyan', 9) + pad('Vector', 8) + pad(pct(d.layers[FRAME].max), 8) + pct(d.layers[FRAME].speed) + '     frame: cuts the coupon free, in the last file');
+  if (grid) {
+    lines.push('', 'One file per speed. Leave the sheet where it is, open the files in order, and before each print set this speed on the ' +
+      keys.length + ' test pens (' + keys.map(function (k, i) { return ULS[ULS_TEST[i]][0]; }).join(', ') + '):', '');
+  }
+  cols.forEach(function (cj, n) {
+    var sp = null, mine = items.filter(function (it) {
+      var ci = it[0], L = d.layers[ci];
+      if (ci === LABEL) return n === 0;
+      if (ci === FRAME) return n === cols.length - 1;
+      if (cj === null || L.col === cj) { sp = L.speed; return true; }
+      return false;
+    });
+    var fn = name + (grid ? '-' + (n + 1) + '-speed-' + num(sp) : '') + '.ai';
+    files.push({ name: fn, text: ai(d, mine, pen, d.title + (grid ? ', speed ' + num(sp) : '')) });
+    if (grid) lines.push(pad(fn, 44) + 'speed ' + pct(sp) + (n === 0 ? ', with the labels' : '') + (n === cols.length - 1 && d.layers[FRAME] ? ', with the frame' : ''));
+  });
+  if (d.credit) lines.push('', d.credit);
+  files.push({ name: name + '-pens.txt', text: lines.join('\r\n') + '\r\n' });
+  return { files: files };
+}
+
+// a zip of text files, stored (not compressed)
+var CRC = null;
+function crc32(a) {
+  if (!CRC) { CRC = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC.push(c >>> 0); } }
+  var v = 0xFFFFFFFF; for (var i = 0; i < a.length; i++) v = CRC[(v ^ a[i]) & 0xFF] ^ (v >>> 8);
+  return (v ^ 0xFFFFFFFF) >>> 0;
+}
+function utf8(t) { if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(t); return new Uint8Array(Buffer.from(t, 'utf8')); }
+function zip(files) {
+  var b = new Buf(), central = [], off = 0;
+  var rec = function (sig, f, extra) {
+    var h = new Uint8Array(sig === 0x04034b50 ? 30 : 46), dv = new DataView(h.buffer), o = 4;
+    dv.setUint32(0, sig, true);
+    if (sig !== 0x04034b50) { dv.setUint16(o, 20, true); o += 2; }
+    dv.setUint16(o, 20, true); dv.setUint16(o + 2, 0x0800, true); dv.setUint16(o + 4, 0, true); dv.setUint16(o + 6, 0, true); dv.setUint16(o + 8, 0x21, true);
+    dv.setUint32(o + 10, f.crc, true); dv.setUint32(o + 14, f.data.length, true); dv.setUint32(o + 18, f.data.length, true); dv.setUint16(o + 22, f.nm.length, true);
+    if (sig !== 0x04034b50) dv.setUint32(42, extra, true);
+    return h;
+  };
+  files.forEach(function (f) {
+    var e = { nm: utf8(f.name), data: f.data || utf8(f.text) }; e.crc = crc32(e.data); e.off = off;
+    var h = rec(0x04034b50, e); b.bytes(h).bytes(e.nm).bytes(e.data); off += h.length + e.nm.length + e.data.length; central.push(e);
+  });
+  var start = off, size = 0;
+  central.forEach(function (e) { var h = rec(0x02014b50, e, e.off); b.bytes(h).bytes(e.nm); size += h.length + e.nm.length; });
+  var end = new Uint8Array(22), dv = new DataView(end.buffer);
+  dv.setUint32(0, 0x06054b50, true); dv.setUint16(8, central.length, true); dv.setUint16(10, central.length, true); dv.setUint32(12, size, true); dv.setUint32(16, start, true);
+  return b.bytes(end).out();
+}
+
 // ---------------------------------------------------------------------- CSV --
 function csv(d) {
   var rows = [['order', 'colour', 'hex', 'mode', 'speed_mm_s', 'min_power', 'max_power', 'interval_mm', 'bidirectional', 'purpose']];
@@ -569,6 +671,6 @@ function csv(d) {
 var LC = { LB: LB, ACI: ACI, TEST_COLORS: TEST_COLORS, MAX_CELLS: MAX_CELLS, LABEL_SET: LABEL_SET, PRESETS: PRESETS, KERF_CUT: KERF_CUT, SCAN_SPEEDS: SCAN_SPEEDS,
   FILL_INTERVAL: FILL_INTERVAL, NEUTRAL: NEUTRAL, MATERIALS: MATERIALS, PURPOSES: PURPOSES, suggest: suggest, textLines: textLines, textWidth: textWidth, Drawing: Drawing, grid: grid, kerf: kerf, kerfCut: kerfCut, scan: scan,
   orient: orient, frameAuto: frameAuto, merged: merged, svg: svg, dxf: dxf, lbrn: lbrn, Template: Template, buildRld: buildRld, rld: rld, buildRd: buildRd, rd: rd,
-  scramble: scramble, unscramble: unscramble, csv: csv, num: num };
+  scramble: scramble, unscramble: unscramble, csv: csv, ai: ai, uls: uls, zip: zip, num: num };
 if (typeof module !== 'undefined' && module.exports) module.exports = LC; else root.LC = LC;
 })(typeof self !== 'undefined' ? self : this);

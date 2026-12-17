@@ -34,7 +34,7 @@ TOOLS = [
          takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=False),
     dict(slug='laser-calibration', title='Laser calibration', img='laser-calibration.jpg', alt='Line drawing of a laser test coupon: a grid of squares, each cut at its own power and speed',
          line='Makes test coupons for a laser cutter: a grid of powers and speeds for a material, a kerf and fit comb, and a scan offset test, with every setting already in the file.',
-         takes='A material', gives='RDWorks, Ruida, LightBurn, SVG, or DXF', work=('https://github.com/studioya/ruida_tools', 'The code'), page=True),
+         takes='A material', gives='RDWorks, Ruida, LightBurn, Illustrator, SVG, or DXF', work=('https://github.com/studioya/ruida_tools', 'The code'), page=True),
 ]
 
 # the only styles the section adds to the site's own: the "takes / gives" line of a tool, and its status
@@ -161,8 +161,8 @@ def laser():
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<div class="saves"><button class="btn primary" type="button" id="sRld">RDWorks .rld</button><button class="btn primary" type="button" id="sRd">Ruida .rd</button>'
                '<button class="btn primary" type="button" id="sLb">LightBurn</button></div>'
-               '<div class="row more" id="moreRow"><button class="btn" type="button" id="sSvg">SVG</button><button class="btn" type="button" id="sDxf">DXF</button>'
-               '<button class="btn" type="button" id="sCsv">Settings .csv</button></div>'
+               '<div class="row more" id="moreRow"><button class="btn" type="button" id="sSvg">SVG</button><button class="btn" type="button" id="sDxf">DXF</button><button class="btn" type="button" id="sAi">Illustrator</button>'
+               '<button class="btn" type="button" id="sCsv">Settings</button></div>'
              + '<details class="ruida"><summary>Ruida options</summary>'
                '<div class="field" id="tplField"><label class="lab" for="lTpl">RDWorks machine file</label><select id="lTpl"><option value="lab">Bezalel’s 150W, 1300 × 900mm bed</option>'
                '<option value="own">My own RDWorks files…</option></select></div>'
@@ -176,7 +176,7 @@ def laser():
              '<div class="under" id="under"></div>')
     return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Laser calibration</h1><p>%s</p></section>'
             '<section class="bench laser"><div>%s</div><div class="panel">%s</div></section></div>') % (
-        glue('Test coupons for a CO2 laser. Choose the material, its thickness, and what the test is for: cutting, etching, or fitting two pieces together. The tool suggests the powers and speeds, and each square is its own layer with its setting already in the file, for RDWorks, a Ruida controller, LightBurn, or anything that reads SVG or DXF.'),
+        glue('Test coupons for a CO2 laser. Choose the material, its thickness, and what the test is for: cutting, etching, or fitting two pieces together. The tool suggests the powers and speeds, and each square is its own layer with its setting already in the file, for RDWorks, a Ruida controller, LightBurn, Illustrator with a Universal laser, or anything that reads SVG or DXF.'),
         stage, panel)
 
 
@@ -223,10 +223,10 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=30">', '<script src="bench.js?v=30"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=40">', '<script src="bench.js?v=40"></script>\n'))
     os.makedirs(os.path.join(REPO, 'tools', 'laser-calibration'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
         shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
-              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=1">\n<link rel="stylesheet" href="laser.css?v=3">',
-              '<script src="laser-engine.js?v=3"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="laser.js?v=3"></script>\n'))
+              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=40">\n<link rel="stylesheet" href="/tools/share.css?v=1">\n<link rel="stylesheet" href="laser.css?v=4">',
+              '<script src="laser-engine.js?v=4"></script>\n<script src="/tools/share.js?v=1"></script>\n<script src="laser.js?v=4"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')

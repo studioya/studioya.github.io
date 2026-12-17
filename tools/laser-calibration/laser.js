@@ -28,6 +28,7 @@ var TIPS = {
   sLb: 'A LightBurn project (.lbrn2): each square on its own layer, speed and power set.',
   sSvg: 'One colour per setting, in LightBurn’s layer colours. Set the speeds and powers by hand from the settings file.',
   sDxf: 'One DXF layer and colour per setting, in millimetres. Set the speeds and powers by hand from the settings file.',
+  sAi: 'Illustrator files for a Universal laser’s driver: its eight pen colours, hairline strokes, one file per speed, and a list of the pen settings. Its power and speed are in percent, not mm/s.',
   sCsv: 'A table of every layer: colour, mode, speed, min and max power, in run order.',
   tplField: 'An .rld carries its machine’s bed size and layer colours. The built-in one is from Bezalel’s modelling centre.',
   flipTick: 'If a coupon’s text cuts upside down on your machine, save the .rld flipped.',
@@ -111,20 +112,20 @@ function load(p) {
   }
   update();
 }
-function gridSpec() {
+function gridSpec(unit) {
   var p = test();
-  return { tag: TAG, title: $('lTitle').value, sub: $('lSub').value, kind: p.kind, powers: list('pwList').map(function (v) { return Math.min(v, 100); }),
+  return { unit: unit, tag: TAG, title: $('lTitle').value, sub: $('lSub').value, kind: p.kind, powers: list('pwList').map(function (v) { return Math.min(v, 100); }),
            speeds: list('spList'), constant: $('lConst').checked, label: trio('lb'), frame: trio('fr'), frameOn: $('lFrame').checked };
 }
 
 // ------------------------------------------------------------------- drawing --
-function build() {
+function build(unit) {
   var p = test(), d;
   if (p.test === 'kerf') d = LC.kerf(p.thickness.v, trio('kc'), trio('lb'), TAG);
   else if (p.test === 'scan') d = LC.scan(list('scList').slice(0, MAXC), val('scPower') || 20, trio('lb'), TAG);
   else if (p.test === 'orient') d = LC.orient(TAG);
   else {
-    var g = gridSpec();
+    var g = gridSpec(unit);
     if (!g.powers.length || !g.speeds.length) return null;
     d = LC.grid(g);
   }
@@ -200,6 +201,9 @@ function update() {
   if (drawing) readout(summary(drawing)); else readout('CHECK THE SETTINGS');
   var scanning = drawing && drawing.runOrder().some(function (ci) { return drawing.layers[ci].mode === 'scan'; });
   ['sRld', 'sLb', 'sSvg', 'sDxf', 'sCsv'].forEach(function (id) { $(id).disabled = !drawing; });
+  var u = drawing ? LC.uls(drawing, slug()) : null;
+  $('sAi').disabled = !u || !u.files;
+  tip($('sAi'), u && !u.files ? u.why : TIPS.sAi);
   $('sRd').disabled = !drawing || scanning;
   tip($('sRd'), scanning ? 'Engraving is not decoded for Ruida jobs yet, so this test has no .rd. Open the .rld in RDWorks and send it from there.' : TIPS.sRd);
   tip($('purposeField'), p.test === 'orient' ? 'A 70 × 34mm card with TOP F and an arrow to the right, at very low power. Run it once on scrap: if the F reads backwards or upside down, the machine mirrors the file.'
@@ -266,6 +270,10 @@ $('sRd').addEventListener('click', function () {
 $('sLb').addEventListener('click', function () { save(LC.lbrn(drawing, notes()), '.lbrn2', 'application/xml'); });
 $('sSvg').addEventListener('click', function () { save(LC.svg(drawing), '.svg', 'image/svg+xml'); });
 $('sDxf').addEventListener('click', function () { save(LC.dxf(drawing), '.dxf', 'application/dxf'); });
+$('sAi').addEventListener('click', function () {
+  var u = LC.uls(build('%'), slug());   // Universal's driver takes speed in percent: the coupon says so
+  if (u.files) save(LC.zip(u.files), '-illustrator.zip', 'application/zip');
+});
 $('sCsv').addEventListener('click', function () { save(LC.csv(drawing), '-settings.csv', 'text/csv'); });
 
 // -------------------------------------------------------------------- wiring --
