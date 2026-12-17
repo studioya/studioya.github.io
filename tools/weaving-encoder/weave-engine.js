@@ -161,10 +161,14 @@
     const segs = detail === 'low' ? 6 : 12, a = o.D / 2, b = o.D / 2 / Math.max(1, o.flat);
     const M = { v: new Buf(Float32Array, 1 << 20), n: new Buf(Float32Array, 1 << 20), f: new Buf(Uint32Array, 1 << 21) };
     let zmin = Infinity, zmax = -Infinity;
-    for (const set of [st.warp, st.weft]) for (const t of set) {
-      const P = fillet(t.p, o.bump);
-      for (const p of P) { zmin = Math.min(zmin, p[2] - b); zmax = Math.max(zmax, p[2] + b); }
-      sweep(M, P, t.side, a, b, segs);
+    let warpTris = 0;
+    for (const set of [st.warp, st.weft]) {
+      for (const t of set) {
+        const P = fillet(t.p, o.bump);
+        for (const p of P) { zmin = Math.min(zmin, p[2] - b); zmax = Math.max(zmax, p[2] + b); }
+        sweep(M, P, t.side, a, b, segs);
+      }
+      if (!warpTris) warpTris = M.f.length / 3;   // the warp comes first; the preview tones it apart from the weft
     }
     const weaveTris = M.f.length / 3;
     let over = 0, pressed = 0;
@@ -173,7 +177,7 @@
       const i = k + j * g.n, top = g.inside[i] ? 1 : (warpZ(k, j, 1) < 0 ? 1 : 0);
       draft[(k - 1) + (j - 1) * (g.n - 2)] = top; over += top; pressed += g.inside[i];
     }
-    return { o, n: g.n, s: g.s, v: M.v.done(), nr: M.n.done(), f: M.f.done(), weaveTris,
+    return { o, n: g.n, s: g.s, v: M.v.done(), nr: M.n.done(), f: M.f.done(), weaveTris, warpTris,
       draft, pressed, zmin, zmax, strands: (g.n - 2) * 2 };
   }
 

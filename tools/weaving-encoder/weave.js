@@ -83,7 +83,7 @@
   }
 
   // ---------- weaving, in the worker; only the newest request counts ----------
-  const worker = new Worker('weave-worker.js?v=3');
+  const worker = new Worker('weave-worker.js?v=4');
   let busy = false, queued = null, last = null;
   async function make(rough) {
     const seq = ++S.seq, o = opts(), mask = await inker(o);
@@ -134,15 +134,17 @@
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
     prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
-      in vec3 p; in vec3 n; uniform mat4 M; out vec3 vn; out float vz;
-      void main(){ vn = n; vz = p.z; gl_Position = M * vec4(p, 1.0); }`));
+      in vec3 p; in vec3 n; uniform mat4 M; out vec3 vn; out vec3 vp;
+      void main(){ vn = n; vp = p; gl_Position = M * vec4(p, 1.0); }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
-      precision highp float; in vec3 vn; in float vz; uniform vec3 C; uniform vec2 Z; uniform float ao; out vec4 o;
+      precision highp float; in vec3 vn; in vec3 vp; uniform vec3 C; uniform vec2 Z; uniform vec3 E; out vec4 o;
       void main(){
-        vec3 n = normalize(vn); vec3 L = normalize(vec3(-0.45, 0.55, 0.75));
+        vec3 n = normalize(vn), V = normalize(E - vp), L = normalize(vec3(-0.45, 0.55, 0.75));
         float d = max(dot(n, L), 0.0), sky = 0.5 + 0.5 * n.z;
-        float occ = mix(1.0, mix(0.45, 1.0, smoothstep(Z.x, Z.y, vz)), ao);
-        vec3 c = C * (0.30 + 0.25 * sky + 0.62 * d) * occ;
+        float occ = mix(0.38, 1.0, smoothstep(Z.x, Z.y, vp.z));               // where a strand dips under another, it is in shade
+        float rim = 1.0 - max(dot(n, V), 0.0);                                // each strand's edge darkens, so strands stay apart
+        float sp = pow(max(dot(reflect(-L, n), V), 0.0), 24.0) * 0.18;        // a little sheen on the top of each float
+        vec3 c = C * (0.30 + 0.24 * sky + 0.70 * d) * occ * (1.0 - 0.45 * rim * rim) + sp * occ;
         o = vec4(pow(c, vec3(0.95)), 1.0);
       }`));
     gl.bindAttribLocation(prog, 0, 'p'); gl.bindAttribLocation(prog, 1, 'n');
@@ -170,7 +172,7 @@
     const back = [-Fh[0] * st, -Fh[1] * st, ct];                       // from the target to the eye
     const up = [Fh[0] * ct, Fh[1] * ct, st];
     const fov = 0.5, dist = L * 0.9 / Math.tan(fov / 2) / S.zoom * Math.max(1, h / w);
-    const eye = [cx + back[0] * dist, cy + back[1] * dist, cz + back[2] * dist];
+    const eye = [cx + back[0] * dist, cy + back[1] * dist, cz + back[2] * dist]; S.eye = eye;
     const V = [R[0], up[0], back[0], 0, R[1], up[1], back[1], 0, R[2], up[2], back[2], 0,
       -(R[0] * eye[0] + R[1] * eye[1] + R[2] * eye[2]), -(up[0] * eye[0] + up[1] * eye[1] + up[2] * eye[2]), -(back[0] * eye[0] + back[1] * eye[1] + back[2] * eye[2]), 1];
     const f = 1 / Math.tan(fov / 2), near = dist * 0.05, far = dist * 4, asp = w / h;
@@ -189,7 +191,7 @@
   function paint() {
     frame = 0;
     if (!gl || !S.shown) return;
-    const d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+    const d = Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5)), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); const bg = ground(COL[S.colour]); gl.clearColor(bg[0], bg[1], bg[2], 1); $('stage').classList.toggle('dark', bg[0] + bg[1] + bg[2] < 1.5); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -197,8 +199,12 @@
     const m = S.shown, c = COL[S.colour];
     gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'M'), false, matrix(w, h));
     gl.uniform2f(gl.getUniformLocation(prog, 'Z'), m.zmin, m.zmax);
-    gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c); gl.uniform1f(gl.getUniformLocation(prog, 'ao'), 1);
-    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
+    gl.uniform3fv(gl.getUniformLocation(prog, 'E'), S.eye);
+    const wt = m.warpTris || 0;                                                 // the warp a shade darker than the weft
+    gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c.map((x) => x * 0.8));
+    gl.drawElements(gl.TRIANGLES, wt * 3, gl.UNSIGNED_INT, 0);
+    gl.uniform3fv(gl.getUniformLocation(prog, 'C'), c);
+    gl.drawElements(gl.TRIANGLES, nIdx - wt * 3, gl.UNSIGNED_INT, wt * 3 * 4);
   }
   window.addEventListener('resize', draw);
 
