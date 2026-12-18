@@ -1,7 +1,7 @@
 /* Digital Tools: the feedback form, shared by the tools page and every tool page.
 
    A page loads /tools/feedback.css and /tools/feedback.js; nothing else is needed. The script puts a "Send feedback" link
-   at the right of the page's crumbs (.bench-head .crumbs on a tool page) or under the tools page's intro, and opens a small
+   in one line under the tool's own buttons (the last .panel column on a tool page) and under the tools page's intro, and opens a small
    form in a dialog: what it's about (good / problem / idea), the message, an optional email for a reply. The tool's name
    (the page's h1) and its address go along with the message.
 
@@ -12,7 +12,7 @@
 (() => {
   const KEY = 'e222e962-f0c8-4c42-af6a-f8704383d30d';                                   // the Web3Forms access key (it is safe to publish: it can only send to Yarden)
   const TO = 'studio@yardenamir.com';
-  const PLACE = window.YA_FEEDBACK_PLACE || 'crumbs'; // where the link goes: crumbs, tab (fixed to the window's right edge), head (a button at the head's right), panel (under the tool's own buttons)
+  const PLACE = window.YA_FEEDBACK_PLACE || 'panel'; // where the link goes: crumbs, tab (fixed to the window's right edge), head (a button at the head's right), panel (one line under the tool's own buttons, the default)
   const KINDS = [['problem', 'A problem'], ['idea', 'An idea'], ['good', 'It worked']];
 
   const tool = () => {
@@ -96,9 +96,8 @@
       if (PLACE === 'tab') { a = link('Feedback', 'ya-fb-tab'); document.body.appendChild(a); }
       else if (PLACE === 'head' && bench) { a = link('Send feedback', 'btn ya-fb-head'); bench.appendChild(a); bench.classList.add('ya-fb-has'); }
       else if (PLACE === 'panel' && actions) {
-        const box = document.createElement('div'); box.className = 'ya-fb-box';
-        const p = document.createElement('p'); p.textContent = 'Something not working, or an idea for the tool?';
-        a = link('Send feedback', 'btn ya-fb-panel'); box.append(p, a); actions.appendChild(box);
+        const p = document.createElement('p'); p.className = 'ya-fb-quiet';   // one quiet line under the tool's own buttons (Yarden, 2026-12-18: "minimal")
+        a = link('Send feedback', 'ya-fb-panel'); p.append('Something not working, or an idea? ', a); actions.appendChild(p);
       }
       else if (crumbs) { a = link('Send feedback', 'ya-fb-open'); crumbs.appendChild(a); }
       if (head && PLACE !== 'tab') { const p = document.createElement('p'); p.className = 'ya-fb-line'; const b = link('Send me feedback', ''); p.append('Used a tool and have something to say? ', b, '.'); head.appendChild(p); links.push(b); }

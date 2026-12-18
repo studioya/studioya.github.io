@@ -45,7 +45,5 @@
 .ya-fb-head::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 1px 0; border-radius: 50%; border: 1px solid currentColor; }
 .ya-fb-head:hover { background: var(--ink); color: #fff; }
 @media (min-width: 1100px) { .bench-head.ya-fb-has { grid-template-columns: auto auto minmax(0, 1fr) auto; } .ya-fb-head { margin-top: 0; } }
-.ya-fb-box { margin-top: 16px; padding: 14px 16px; border: 1px dashed var(--ink); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.ya-fb-box p { margin: 0; font: 400 16px/1.35 var(--serif); }
-.ya-fb-panel { border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); text-decoration: none; font: 500 14px/1 var(--mono); padding: 11px 16px; }
-.ya-fb-panel:hover { background: var(--ink); color: #fff; }
+.ya-fb-quiet { margin: 10px 0 0; font: 400 15px/1.35 var(--serif); color: var(--muted); }
+.ya-fb-quiet a { color: var(--ink); text-underline-offset: 3px; }
