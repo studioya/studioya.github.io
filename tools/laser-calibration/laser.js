@@ -213,8 +213,6 @@ function update() {
     : p.kind === 'score' ? 'A grid of small flaps. Three sides of each are cut through, and the fourth is scored at its own power and speed. Fold every flap up: the right setting bends easily into a sharp, straight crease without cracking or tearing off.'
     : p.kind === 'engrave' ? 'A grid of filled squares, each etched at its own power and speed, 0.1mm between lines.'
     : 'A grid of squares, each cut at its own power and speed. The fastest square that drops out cleanly is your setting.');
-  if (drawing) {
-    var b = drawing.bounds();
   $('under').hidden = true;
   if (share) share.refresh();
 }
