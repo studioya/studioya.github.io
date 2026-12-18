@@ -104,7 +104,7 @@ var MM = function (a) { return a.map(function (v) { return { v: v, label: num(v)
 var MATERIALS = [
   { key: 'paper', name: 'Paper and card', word: 'paper', family: 'paper', can: ['cut', 'score', 'engrave'], def: 'mid',
     thick: [{ v: 'light', label: 'Up to 120gsm', file: '120gsm' }, { v: 'mid', label: '120–250gsm', file: '120-250gsm' }, { v: 'heavy', label: '250–400gsm', file: '250-400gsm' }] },
-  { key: 'cardboard', name: 'Cardboard and greyboard', word: 'cardboard', family: 'cardboard', can: ['cut', 'engrave', 'fit'], thick: MM([1, 1.5, 2, 3, 4]), def: 2 },
+  { key: 'cardboard', name: 'Cardboard and greyboard', word: 'cardboard', family: 'cardboard', can: ['cut', 'score', 'engrave', 'fit'], thick: MM([1, 1.5, 2, 3, 4]), def: 2 },
   { key: 'textile', name: 'Textile', word: 'textile', family: 'thin', can: ['cut', 'engrave'], thick: MM([0.5, 1]), def: 0.5 },
   { key: 'veneer', name: 'Veneer', word: 'veneer', family: 'thin', can: ['cut', 'engrave'], thick: MM([0.6, 1]), def: 0.6 },
   { key: 'plywood', name: 'Plywood', word: 'plywood', family: 'wood', can: ['cut', 'engrave', 'fit'], thick: MM([3, 4, 5, 6, 8, 10]), def: 4 },
@@ -138,7 +138,10 @@ function suggest(matKey, t, purpose) {
   }
   if (purpose === 'score') {
     o.kind = 'score'; o.title = 'SCORE  ' + word + '  ' + asc(th.label); o.file = 'score-' + m.key + '-' + th.file;
-    o.powers = [10, 11, 12, 13, 14]; o.speeds = th.v === 'heavy' ? [200, 300, 400, 500, 600] : [300, 400, 500, 600, 700];
+    if (m.family === 'cardboard') {   // a groove about half way through: the cutting grid's lower powers, run about three times as fast
+      var fs = Math.pow(2.5 / th.v, 0.6);
+      o.powers = [12, 15, 18, 22, 26]; o.speeds = uniq([100, 150, 200, 300, 400].map(function (v) { return Math.round(v * fs / 10) * 10; }));
+    } else { o.powers = [10, 11, 12, 13, 14]; o.speeds = th.v === 'heavy' ? [200, 300, 400, 500, 600] : [300, 400, 500, 600, 700]; }
     // each score is the hinge of a flap, and the flaps' other three sides are cut through: the sheet's strongest cutting suggestion
     var c = suggest(matKey, t, 'cut'), cp = Math.max.apply(null, c.powers);
     o.flaps = true; o.frame = [Math.min.apply(null, c.speeds), c.constant ? cp : Math.max(10, cp - 10), cp];
