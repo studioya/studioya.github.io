@@ -12,6 +12,7 @@
 (() => {
   const KEY = 'e222e962-f0c8-4c42-af6a-f8704383d30d';                                   // the Web3Forms access key (it is safe to publish: it can only send to Yarden)
   const TO = 'studio@yardenamir.com';
+  const PLACE = window.YA_FEEDBACK_PLACE || 'crumbs'; // where the link goes: crumbs, tab (fixed to the window's right edge), head (a button at the head's right), panel (under the tool's own buttons)
   const KINDS = [['problem', 'A problem'], ['idea', 'An idea'], ['good', 'It worked']];
 
   const tool = () => {
@@ -85,15 +86,24 @@
     dlg.showModal(); dlg.querySelector('textarea').focus();
   }
 
+  function link(text, cls) { const a = document.createElement('a'); a.href = '#feedback'; a.className = cls; a.textContent = text; a.dataset.yaFeedback = ''; return a; }
   function place() {
     let links = [...document.querySelectorAll('[data-ya-feedback]')];
     if (!links.length) {
-      const a = document.createElement('a'); a.href = '#feedback'; a.className = 'ya-fb-open'; a.textContent = 'Send feedback'; a.dataset.yaFeedback = '';
       const crumbs = document.querySelector('.bench-head .crumbs'), head = document.querySelector('.page-head .prose');
-      if (crumbs) crumbs.appendChild(a);
-      else if (head) { const p = document.createElement('p'); p.className = 'ya-fb-line'; p.append('Used a tool and have something to say? ', a, '.'); head.appendChild(p); a.textContent = 'Send me feedback'; }
-      else return;
-      links = [a];
+      const bench = document.querySelector('.bench-head'), actions = document.querySelector('.panel .col:last-child');
+      let a = null;
+      if (PLACE === 'tab') { a = link('Feedback', 'ya-fb-tab'); document.body.appendChild(a); }
+      else if (PLACE === 'head' && bench) { a = link('Send feedback', 'btn ya-fb-head'); bench.appendChild(a); bench.classList.add('ya-fb-has'); }
+      else if (PLACE === 'panel' && actions) {
+        const box = document.createElement('div'); box.className = 'ya-fb-box';
+        const p = document.createElement('p'); p.textContent = 'Something not working, or an idea for the tool?';
+        a = link('Send feedback', 'btn ya-fb-panel'); box.append(p, a); actions.appendChild(box);
+      }
+      else if (crumbs) { a = link('Send feedback', 'ya-fb-open'); crumbs.appendChild(a); }
+      if (head && PLACE !== 'tab') { const p = document.createElement('p'); p.className = 'ya-fb-line'; const b = link('Send me feedback', ''); p.append('Used a tool and have something to say? ', b, '.'); head.appendChild(p); links.push(b); }
+      if (a) links.push(a);
+      if (!links.length) return;
     }
     links.forEach((a) => a.addEventListener('click', open));
     if (location.hash === '#feedback') open();
