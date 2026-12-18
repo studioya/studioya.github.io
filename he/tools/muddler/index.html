@@ -245,13 +245,23 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 }
 
 /* digital tools */
-.tools .io { margin: 8px 0 0; font: 500 13px/1.5 var(--mono); color: var(--muted); }
-.tools .io b { font-weight: 500; color: var(--ink); }
-.tools .links { flex-direction: column; align-items: flex-start; gap: 12px; }
-.tools .soon { color: var(--muted); }
-@media (max-width: 800px) { .tools .links { flex-direction: row; align-items: baseline; gap: 20px; } }
+.kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 40px; }
+.kit li { display: flex; flex-direction: column; align-items: flex-start; }
+.kit .shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--ink); background: #fff; }
+.kit .shot img { width: 100%; height: 100%; object-fit: cover; object-position: left top; transition: transform .3s; }
+@media (hover: hover) { .kit .shot:hover img { transform: scale(1.015); } .kit h2 a:hover { text-decoration: underline; } }
+.kit .shot .credit { left: auto; right: 0; }
+.kit h2 { margin: 22px 0 8px; font-size: 32px; line-height: 1.1; }
+.kit h2 a { text-decoration: none; text-underline-offset: 4px; }
+.kit .line { margin: 0 0 22px; max-width: 560px; }
+.kit .go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: auto; font: 500 14px/1 var(--mono); }
+.kit .go .btn { font-size: 15px; }
+.kit .soon { color: var(--muted); }
+@media (max-width: 900px) { .kit { grid-template-columns: minmax(0, 1fr); gap: 48px; } .kit h2 { font-size: 28px; margin-top: 16px; } }
 </style>
-<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">
+<link rel="stylesheet" href="/tools/muddler/bench.css?v=32">
+<link rel="stylesheet" href="/tools/share.css?v=3">
+<link rel="stylesheet" href="/tools/feedback.css?v=4">
 
 <style>/* Hebrew: David Libre for the serif, one size larger; IBM Plex Sans Hebrew for the mono labels; no letter-spacing */
 :root { --serif: 'David Libre', 'EB Garamond', serif; --mono: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }
@@ -275,6 +285,12 @@ bdi { unicode-bidi: isolate; }
     else { document.documentElement.style.visibility = ''; away(); }
   }, function () { document.documentElement.style.visibility = ''; away(); });
 })();</script>
+<style>/* the Hebrew over the shared scripts' English (he-tools.js) */
+.he-ui { direction: rtl; text-align: right; --serif: 'David Libre', 'EB Garamond', serif; --mono: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0; }
+.he-ui .tape, .he-ui .btn, .he-ui button, .he-ui label span, .he-ui summary { letter-spacing: 0; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }
+.he-ui p, .he-ui textarea, .he-ui input, .he-ui li { font-family: 'David Libre', 'EB Garamond', serif; }
+.he-ui .ya-fb-state li, .he-ui .ya-fb-tool, .he-ui input[type=email] { direction: ltr; text-align: left; }
+p.ya-fb-quiet.he-ui { font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }</style>
 <style>.en-tool { direction: ltr; text-align: left; --serif: 'EB Garamond', Garamond, 'Times New Roman', serif; --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-family: var(--serif); font-size: 18px; }</style>
 </head>
 <body>
@@ -332,8 +348,12 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
   let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(tags, 120); });
 })();
 </script>
-<script>(function () { var W = window.Worker; if (!W) return;   /* the worker lives with the English page's files */
-  window.Worker = function (u, o) { return new W(new URL(u, location.origin + '/tools/muddler/'), o); }; window.Worker.prototype = W.prototype; })();</script>
-<script src="/tools/muddler/bench.js?v=30"></script>
+<script>(function () { var B = location.origin + '/tools/muddler/', W = window.Worker, F = window.fetch;
+  if (W) { window.Worker = function (u, o) { return new W(new URL(u, B), o); }; window.Worker.prototype = W.prototype; }
+  if (F) window.fetch = function (u, o) { return F.call(window, typeof u === 'string' ? new URL(u, B).href : u, o); }; })();</script>
+<script src="/tools/share.js?v=3"></script>
+<script src="/tools/feedback.js?v=5"></script>
+<script src="/he/tools/he-tools.js?v=c1a94983"></script>
+<script src="/tools/muddler/bench.js?v=33"></script>
 </body>
 </html>

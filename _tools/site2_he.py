@@ -28,7 +28,7 @@ def tr(x):
     if n not in missing: missing.append(n)
     return None
 
-HE_TOOLS = {'/tools/', '/tools/muddler/'}   # the Digital Tools pages that have a Hebrew page (site2_he_tools.py)
+HE_TOOLS = {'/tools/', '/tools/muddler/', '/tools/weaving-encoder/', '/tools/dovetail-encoder/', '/tools/laser-calibration/'}   # the Digital Tools pages that have a Hebrew page (site2_he_tools.py)
 
 
 def link(u):

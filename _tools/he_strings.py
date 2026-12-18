@@ -77,6 +77,20 @@ HE = {
     'Handmade Encoder: weave': 'מקודד עבודת יד: אריג',
     'Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.': 'אורג מסר בשתי וערב, ואז מניח לכל הצטלבות לזוז מעט מהמקום המדויק, על מנת לחקות עבודת יד.',
     'A woven pattern': 'דוגמת אריגה',
+    # Digital Tools, the four-tool page (December 2026)
+    'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.': 'סקריפטים של ירדן עמיר שנבנו מחדש כדי לרוץ בדפדפן: מבלבל G‑code, שני מקודדי עבודת היד, ודוגמיות לכיול לייזר.',
+    'My scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.': 'הסקריפטים שלי, שנבנים מחדש אחד אחרי השני כדי לרוץ כאן, בדפדפן. לכל אחד עמדת עבודה משלו.',
+    'The G-code muddler: the muddled bowl in clay beside its settings': 'מבלבל G‑code: הקערה המבולבלת בחימר, לצד ההגדרות שלה',
+    'The dovetail encoder: a birch joint pulled apart, the HANDMADE pins under the upright and their slots in the base, beside its settings': 'מקודד זנב הסנונית: חיבור מליבנה שנפתח, שיני HANDMADE מתחת ללוח הניצב והחריצים שלהן בבסיס, לצד ההגדרות שלו',
+    'The weaving encoder: HANDMADE floated in clay weft over a white warp, beside its settings': 'מקודד האריג: המילה HANDMADE צפה בחוטי ערב בצבע חימר מעל שתי לבן, לצד ההגדרות שלו',
+    'The laser calibration tool: a cutting coupon of power and speed squares, beside its settings': 'כלי כיול הלייזר: דוגמית חיתוך של ריבועי עוצמה ומהירות, לצד ההגדרות שלה',
+    'yardenamir.com/tools/muddler/': 'yardenamir.com/tools/muddler/',
+    'yardenamir.com/tools/dovetail-encoder/': 'yardenamir.com/tools/dovetail-encoder/',
+    'yardenamir.com/tools/weaving-encoder/': 'yardenamir.com/tools/weaving-encoder/',
+    'yardenamir.com/tools/laser-calibration/': 'yardenamir.com/tools/laser-calibration/',
+    'Laser calibration': 'כיול לייזר',
+    'Makes test coupons for a laser cutter: a grid of powers and speeds for a material, a kerf and fit comb, and a scan offset test, with every setting already in the file.': 'מכין דוגמיות בדיקה למכונת חיתוך בלייזר: טבלת עוצמות ומהירויות לחומר, מסרק לבדיקת רוחב החתך וההתאמה, ובדיקת היסט סריקה, כשכל ההגדרות כבר בקובץ.',
+    'The code': 'הקוד',
     # homepage
     'Yarden Amir — designer, instructor, and craft researcher': 'ירדן עמיר — מעצב, מדריך, וחוקר מלאכה',
     'The G-code muddler. Up and down the band, the mouse moves along the print; across, it sets the jitter.':
