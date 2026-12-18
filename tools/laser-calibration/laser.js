@@ -215,9 +215,7 @@ function update() {
     : 'A grid of squares, each cut at its own power and speed. The fastest square that drops out cleanly is your setting.');
   if (drawing) {
     var b = drawing.bounds();
-    $('under').textContent = 'Layer order: ' + drawing.runOrder().map(function (ci) { return drawing.layers[ci]; }).filter(function (L, i, a) { return i === 0 || i === a.length - 1 || a.length < 5; })
-      .map(function (L) { return L.name; }).join(', ').replace(/, ([^,]*)$/, drawing.runOrder().length >= 5 ? ', the squares row by row, $1' : ', $1');
-  } else $('under').textContent = '';
+  $('under').hidden = true;
   if (share) share.refresh();
 }
 function msg(t, warn) { var m = $('msg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('warn', !!warn); }
