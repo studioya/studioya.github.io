@@ -1,0 +1,59 @@
+/* The dovetail encoder's own few additions to the muddler's bench (../muddler/bench.css), laid out like the weaving encoder's. */
+.bench input[type=text] { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 20px/1 'Rubik', var(--mono); letter-spacing: .02em; }
+.bench input[type=text]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.stage canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+/* each colour swatch: the one colour of both pieces */
+.stage .shades button { background: var(--c); }
+.bench .grid2.fonts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.bench [hidden] { display: none !important; }
+
+/* the panel's rhythm: four blocks, each a tape then its fields at one even pitch */
+.bench .panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "msg" "boards" "det" "res"; column-gap: 28px; row-gap: 4px; }
+.bench .panel .col { margin: 0; }
+.panel .c-msg { grid-area: msg; } .panel .c-boards { grid-area: boards; } .panel .c-det { grid-area: det; } .panel .c-res { grid-area: res; }
+.panel .col > .rule { margin: 2px 0 12px; }
+.panel .col > .tape { margin-bottom: 14px; }
+.panel .field, .panel .tick { margin-bottom: 14px; }
+.panel .field:has(select), .panel .field:has(input[type=text]) { margin-bottom: 18px; }
+.panel .grid2.fonts .field { margin-bottom: 0; }
+.panel .grid2.fonts { margin-bottom: 18px; column-gap: 12px; }
+.panel .hint { margin-top: 2px; }
+.panel .numbers { margin-bottom: 14px; }
+.panel .saves { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel .saves .btn { justify-content: center; text-align: center; padding: 0 12px; white-space: nowrap; }
+.panel .saves .btn.primary { flex: 1 1 100%; min-height: 44px; font-size: 15px; }
+.panel .saves .btn:not(.primary) { flex: 1 1 auto; min-height: 36px; font-size: 13px; }
+.panel .private { margin-top: 10px; }
+@media (min-width: 1100px) {
+  .bench .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "msg boards" "det res"; align-items: start; }
+  .panel .c-boards > .rule { display: none; }
+}
+/* the font menu, as the weaving encoder has it: Rubik, the visitor's own fonts, or one typed by name */
+.bench #d_fontName { min-height: 36px; font: 500 13px/1 var(--mono); letter-spacing: 0; }
+.bench .linkish { padding: 0; border: 0; background: none; color: var(--ink); font: 500 13px/1.3 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.bench .linkish:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.panel .field > .lab:has(.linkish) { display: flex; justify-content: space-between; gap: 8px; }
+.panel .grid2.sliders { column-gap: 20px; margin-bottom: 0; }
+.panel .grid2.sliders .field { margin-bottom: 14px; }
+.panel .grid2.sliders > * { min-width: 0; }
+/* warnings sit in the stage, under the readout, as on the weave page, so the panel never moves */
+.stage .msg { position: absolute; left: 0; top: 34px; z-index: 1; max-width: min(100%, 460px); margin: 0; border: 0; padding: 8px 12px 9px; font: 500 12px/1.5 var(--mono); pointer-events: none; }
+.bench .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+/* the exact value beside each slider's name: reads like the bold value it replaces (sized to its digits, unit right after
+   it), and shows a box only when hovered or typed in */
+.bench .field .num { display: inline-flex; align-items: baseline; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.bench .field .num input { box-sizing: content-box; width: 4ch; min-width: 2ch; min-height: 0; height: 1.3em; padding: 0 1px; margin: 0; border: 0; border-radius: 0;
+  box-shadow: 0 0 0 1px transparent; background: transparent; color: inherit; font: inherit; line-height: inherit; text-align: right;
+  -moz-appearance: textfield; appearance: textfield; }
+.bench .field .num input::-webkit-inner-spin-button, .bench .field .num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.bench .field .num input:hover { box-shadow: 0 0 0 1px rgba(38, 36, 34, .35); }
+.bench .field .num input:focus { box-shadow: 0 0 0 1px var(--ink); background: #fff; outline: none; }
+/* the own-colour swatch, as on the weaving encoder: the usual colour wheel; once picked, that colour with a small wheel in the corner */
+.stage .shades .pick { position: relative; width: 32px; height: 32px; border: 1px solid var(--ink); background: conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); box-shadow: inset 0 0 0 3px #fff; cursor: pointer; }
+.stage .shades .pick[style*="--c"] { background: radial-gradient(circle at 100% 100%, transparent 7px, var(--c) 7.5px), conic-gradient(from 90deg at 100% 100%, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.stage .shades .pick[aria-checked="true"] { box-shadow: none; outline: 2px solid var(--ink); outline-offset: 2px; }
+.stage .shades .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.stage .shades .pick:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* the shared tooltip rule (bench.css) underlines the control's name; here a slider's name is a label */
+.panel .field:has(> .hint:not(:empty)) > span > label { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.panel .saves.field { margin-bottom: 0; }
