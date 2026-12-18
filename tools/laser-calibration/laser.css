@@ -1,0 +1,42 @@
+/* The laser calibration bench, on the muddler's bench.css: the coupon drawn on the stage, each layer in its LightBurn colour. */
+.laser .sheet { position: absolute; inset: 44px 16px 16px; }
+.laser .sheet svg { width: 100%; height: 100%; display: block; }
+.laser .sheet path { vector-effect: non-scaling-stroke; stroke-width: 1.3px; stroke-linejoin: round; stroke-linecap: round; }
+.laser .sheet .lab path { stroke-width: 1px; }
+.laser .sheet .hit { fill: transparent; stroke: none; cursor: crosshair; }
+.laser .sheet .hit:hover { stroke: var(--ink); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+.laser .stage { touch-action: auto; }
+.laser .under { display: block; font: 500 13px/1.5 var(--mono); color: var(--muted); }
+.laser .lab { font: 500 13px/1.3 var(--mono); margin: 0 0 6px; }
+.laser .axis { margin-bottom: 6px; }
+.laser .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.laser .grid3 .field > .lab { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.laser .grid3 .field { margin-bottom: 12px; }
+.laser input[type=text] { width: 100%; min-height: 36px; padding: 0 8px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 13px/1 var(--mono); }
+.laser input[type=file] { width: 100%; font: 500 12px/1.3 var(--mono); }
+.laser #frameSet:empty, .laser [hidden] { display: none !important; }
+.laser .save { grid-column: 1 / -1; }
+.laser .saves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.laser .saves .btn { min-height: 44px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+.laser .saves .btn.primary { grid-column: span 1; }
+.laser .saves .btn:disabled { opacity: .4; cursor: default; }
+.laser details.ruida { margin: 12px 0 0; }
+.laser details.ruida summary { font: 500 13px/1.3 var(--mono); cursor: pointer; margin-bottom: 12px; }
+.laser .hint:empty { display: none; }
+@media (max-width: 500px) { .laser .saves .btn { padding: 0 6px; font-size: 13px; } }
+.laser .field.exact { margin: -4px 0 14px; }
+.laser .saves .btn { min-height: 40px; }
+@media (min-width: 1100px) { .laser .grid3 .field { margin-bottom: 8px; } .laser .field.exact { margin-bottom: 10px; } .laser .panel .tape { margin-bottom: 10px; } }
+.laser .row.more { gap: 8px; margin-bottom: 12px; }
+.laser .row.more .btn { flex: 1 1 auto; min-height: 36px; padding: 0 10px; font-size: 13px; }
+/* descriptions are tooltips: an ink card with Plex Mono, shown on hover, focus, or tap */
+.tip { position: absolute; z-index: 50; max-width: min(320px, calc(100vw - 16px)); padding: 9px 11px 10px; background: var(--ink, #262422); color: #fff; font: 400 12.5px/1.45 'IBM Plex Mono', ui-monospace, monospace; pointer-events: none; text-wrap: pretty; }
+.tip[hidden] { display: none; }
+.laser [data-tip] > .lab, .laser .tape[data-tip] { cursor: help; }
+.laser .lab.sug { color: var(--muted); margin-bottom: 12px; }
+.laser .grid2.pick { grid-template-columns: 2fr 3fr; gap: 10px; }
+
+/* beside the Save label: the suggested values are estimates */
+.laser .savehead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.laser .savehead .tape { margin-bottom: 0; flex: none; }
+.laser .savehead .est { margin: 0; flex: 1 1 200px; text-wrap: pretty; }

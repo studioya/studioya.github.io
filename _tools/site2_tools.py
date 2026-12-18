@@ -37,6 +37,9 @@ TOOLS = [
          alt='Render of a weave in pine, the word HANDMADE woven into the pattern',
          line='Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.',
          takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=True),
+    dict(slug='laser-calibration', title='Laser calibration', img='laser-calibration.jpg', alt='Line drawing of a laser test coupon: a grid of squares, each cut at its own power and speed',
+         line='Makes test coupons for a laser cutter: a grid of powers and speeds for a material, a kerf and fit comb, and a scan offset test, with every setting already in the file.',
+         takes='A material', gives='RDWorks, Ruida, LightBurn, Illustrator, SVG, or DXF', work=('https://github.com/studioya/ruida_tools', 'The code'), page=True),
 ]
 
 # the only styles the section adds to the site's own: the tools as cards, each a picture of the tool itself under its name
@@ -96,7 +99,8 @@ def index():
     return ('<div class="wrap"><section class="page-head"><div><span class="tape">Digital Tools</span><h1>Digital Tools</h1></div>'
             '<div class="prose"><p>%s</p></div></section>'
             '<section class="section" style="padding-top:16px"><span class="tape r">01 Tools</span><ul class="kit">%s</ul></section></div>') % (
-        glue('Three of my Grasshopper scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.'), cards)
+        glue('My scripts, rebuilt one at a time to run here, in the browser. Each gets its own bench.'), cards)
+
 
 def muddler():
     """the muddler's bench: the stage on the left, the viewer's Muddle controls on the right"""
@@ -294,6 +298,56 @@ def dovetailer():
         glue('Cuts a message into a corner joint: the letters hang from the upright board and pass through the end of the base, so the words show in the joint. Save the two halves as STLs to print and slide together. Rebuilt from my Grasshopper file, 004 digital dovetail.'),
         stage, panel)
 
+def laser():
+    """the laser calibration bench: the coupon on the left, the test and its settings on the right"""
+    n = lambda i, lab, v, mn, mx, st: ('<div class="field" id="%sF"><label class="lab" for="%s">%s</label><input type="number" id="%s" value="%s" min="%s" max="%s" step="%s"></div>'
+                                       % (i, i, lab, i, v, mn, mx, st))
+    axis = lambda k, lab, unit: ('<div class="axis" id="%sBox"><p class="lab">%s</p><div class="grid3">%s%s%s</div>'
+                                 '<div class="field exact"><input type="text" id="%sList" inputmode="decimal" spellcheck="false" aria-label="Exact values, %s" title="Exact values, %s: type your own, separated by commas"></div></div>') % (
+        k, lab, n(k + 'From', 'From, ' + unit, '', 0.1, 1000, 'any'), n(k + 'To', 'To, ' + unit, '', 0.1, 1000, 'any'), n(k + 'Steps', 'Steps', 5, 2, 12, 1), k, unit, unit)
+    trio = lambda k, lab: '<p class="lab">%s</p><div class="grid3">%s%s%s</div>' % (lab, n(k + 'Speed', 'Speed, mm/s', '', 0.1, 1000, 'any'),
+                                                                                  n(k + 'Min', 'Min, %', '', 0, 100, 'any'), n(k + 'Max', 'Max, %', '', 0, 100, 'any'))
+    panel = ('<div class="col"><span class="tape r">Test</span>'
+             + '<div class="field" id="matField"><label class="lab" for="lMat">Material</label><select id="lMat"></select></div>'
+             + '<div class="grid2 pick"><div class="field" id="thickField"><label class="lab" for="lThick" id="thickLab">Thickness</label><select id="lThick"></select></div>'
+               '<div class="field" id="purposeField"><label class="lab" for="lPurpose">The test is for</label><select id="lPurpose"></select></div></div>'
+             + '<div class="rule"></div><p class="lab sug">Suggested, yours to change</p>'
+             + '<div id="gridBox">' + axis('pw', 'Power, one row each', '%') + axis('sp', 'Speed, one column each', 'mm/s')
+             + '<label class="tick" id="constTick"><input type="checkbox" id="lConst"> <span>Min power = max power</span></label>'
+             + '</div>'
+             + '<div id="kerfBox" hidden><div id="kcTrio">' + trio('kc', 'The cut, from your cutting test') + '</div></div>'
+             + '<div id="scanBox" hidden><div class="field"><label class="lab" for="scList">Speeds, mm/s, one row each</label><input type="text" id="scList" inputmode="decimal" spellcheck="false"></div>'
+             + n('scPower', 'Power, %', 20, 1, 100, 'any') + '</div>'
+             + '</div><div class="col"><span class="tape">Details</span>'
+             + '<div id="labelBox">' + trio('lb', 'Labels, a light score, run first') + '</div>'
+             + '<div id="frameBox"><label class="tick"><input type="checkbox" id="lFrame" checked> <span>Frame: cut the coupon free, last</span></label>'
+             + '<div id="frameSet">' + trio('fr', '') + '</div></div>'
+             + '<div class="field" id="titleBox"><label class="lab" for="lTitle">Title on the coupon</label><input type="text" id="lTitle" maxlength="60" spellcheck="false"></div>'
+             + '<div class="field" id="subBox"><label class="lab" for="lSub">Notes</label><input type="text" id="lSub" maxlength="60" spellcheck="false" value=""></div>'
+             + '<button class="btn small" type="button" id="bReset">Back to suggested</button>'
+             + '</div><div class="col save"><div class="rule"></div><div class="savehead"><span class="tape r" data-tip="The files are made in your browser. Nothing is uploaded.">Save</span><p class="lab est">%s</p></div>' % glue('The default values are estimates. Try them on scrap first.')
+             + '<p class="msg" id="msg" role="status" hidden></p>'
+             + '<div class="saves"><button class="btn primary" type="button" id="sRld">RDWorks .rld</button><button class="btn primary" type="button" id="sRd">Ruida .rd</button>'
+               '<button class="btn primary" type="button" id="sLb">LightBurn</button></div>'
+               '<div class="row more" id="moreRow"><button class="btn" type="button" id="sSvg">SVG</button><button class="btn" type="button" id="sDxf">DXF</button><button class="btn" type="button" id="sAi">Illustrator</button>'
+               '<button class="btn" type="button" id="sCsv">Settings</button></div>'
+             + '<details class="ruida"><summary>Ruida options</summary>'
+               '<div class="field" id="tplField"><label class="lab" for="lTpl">RDWorks machine file</label><select id="lTpl"><option value="lab">150W, 1300 × 900mm bed</option>'
+               '<option value="own">My own RDWorks files…</option></select></div>'
+               '<div id="ownTpl" hidden data-tip="%s"><div class="grid2"><div class="field"><label class="lab" for="fEmpty">Empty project</label><input type="file" id="fEmpty" accept=".rld"></div>'
+               '<div class="field"><label class="lab" for="fRect">One rectangle</label><input type="file" id="fRect" accept=".rld"></div></div></div>'
+               '<label class="tick" id="flipTick"><input type="checkbox" id="lFlip"> <span>Flip the .rld top to bottom</span></label></details>' % glue('Save two files from your RDWorks: an empty project, and one rectangle on the default layer. They set your bed and layer colours.')
+             + '<p class="private" id="private" hidden></p></div>')
+    stage = ('<div class="stage" id="stage"><div class="sheet" id="sheet" aria-label="The test coupon, each layer in its own colour"></div>'
+             '<p class="readout" id="readout"><span class="dot"></span><span id="readText">READY</span></p>'
+             '</div>'
+             '<div class="under" id="under"></div>')
+    return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Laser calibration</h1><p>%s</p></section>'
+            '<section class="bench laser"><div>%s</div><div class="panel">%s</div></section></div>') % (
+        glue('Test coupons for a CO2 laser. Choose the material, its thickness, and what the test is for: cutting, etching, or fitting two pieces together. The tool suggests the powers and speeds, and each square is its own layer with its setting already in the file, for RDWorks, a Ruida controller, LightBurn, Illustrator with a Universal laser, or anything that reads SVG or DXF.'),
+        stage, panel)
+
+
 
 def shell(title, desc, body, head='', script=''):
     h = open(os.path.join(REPO, 'documents', 'index.html'), encoding='utf-8').read()
@@ -327,7 +381,7 @@ if __name__ == '__main__':
     n = add_nav()                                                        # first, so the shell below already carries the link
     os.makedirs(os.path.join(REPO, 'tools'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'index.html'), 'w', encoding='utf-8').write(
-        shell('Digital Tools — Yarden Amir', 'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler and the two Handmade Encoders.', index(),
+        shell('Digital Tools — Yarden Amir', 'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.', index(),
               FEEDBACK_CSS, FEEDBACK_JS))
     if '--engine' in sys.argv:                                           # the muddler's engine, as the U1 viewer has it now
         v = open(sys.argv[sys.argv.index('--engine') + 1], encoding='utf-8').read()
@@ -351,4 +405,9 @@ if __name__ == '__main__':
         shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
               dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=32">\n<link rel="stylesheet" href="dove.css?v=11">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
               '<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script type="module" src="dove.js?v=19"></script>\n'))
+    os.makedirs(os.path.join(REPO, 'tools', 'laser-calibration'), exist_ok=True)
+    open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
+        shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
+              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=3">\n<link rel="stylesheet" href="laser.css?v=5">' + FEEDBACK_CSS,
+              '<script src="laser-engine.js?v=7"></script>\n<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script src="laser.js?v=8"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
