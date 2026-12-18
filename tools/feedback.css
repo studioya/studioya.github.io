@@ -1,0 +1,38 @@
+/* Digital Tools: the feedback link and form (tools/feedback.js). Uses the site's own --ink, --muted, --serif and --mono,
+   its .btn and .tape, and the same dialog frame as the Instagram image (tools/share.css). */
+.crumbs .ya-fb-open { margin-left: 20px; }
+.crumbs .ya-fb-open::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 9px 2px 0; border-radius: 50%; border: 1px solid currentColor; }
+@media (min-width: 1100px) {   /* the crumbs are a column of their own beside the title there: the link goes under them */
+  .bench-head .crumbs { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .crumbs .ya-fb-open { margin-left: 0; }
+}
+.ya-fb-line { font-size: 17px; color: var(--muted); }
+.ya-fb-line a { color: var(--ink); }
+
+.ya-fb { padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); max-width: min(480px, calc(100vw - 24px)); width: 100%; max-height: calc(100dvh - 24px); }
+.ya-fb::backdrop { background: rgba(38, 36, 34, .45); }
+.ya-fb-in { display: flex; flex-direction: column; gap: 14px; padding: 18px; box-sizing: border-box; margin: 0; }
+.ya-fb-top { display: flex; align-items: center; gap: 12px; }
+.ya-fb-top .tape { margin: 0; }
+.ya-fb-tool { font: 500 13px/1.2 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ya-fb-x { margin-left: auto; border: 0; background: none; color: var(--ink); padding: 6px; cursor: pointer; line-height: 0; }
+/* the three kinds as hang tags, as the share dialog's shapes */
+.ya-fb-kind { display: flex; flex-wrap: wrap; gap: 8px; }
+.ya-fb-kind button { position: relative; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 500 13px/1 var(--mono); padding: 8px 12px 8px 24px; cursor: pointer; white-space: nowrap; }
+.ya-fb-kind button::before { content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border-radius: 50%; border: 1px solid currentColor; background: #fff; }
+.ya-fb-kind button[aria-checked=true] { background: var(--ink); color: #fff; }
+.ya-fb-kind button[aria-checked=true]::before { background: var(--ink); }
+.ya-fb-field { display: flex; flex-direction: column; gap: 6px; font: 500 13px/1.2 var(--mono); }
+.ya-fb-field em { font-style: normal; color: var(--muted); font-weight: 400; }
+.ya-fb-field textarea, .ya-fb-field input { font: 400 17px/1.4 var(--serif); color: var(--ink); background: #fff; border: 1px solid var(--ink); border-radius: 0; padding: 9px 11px; width: 100%; box-sizing: border-box; }
+.ya-fb-field textarea { resize: vertical; min-height: 120px; }
+.ya-fb-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.ya-fb .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ya-fb .btn { border-radius: 0; cursor: pointer; }
+.ya-fb .btn.primary { flex: 1 1 auto; background: var(--ink); color: var(--on-ink, #fff); }
+.ya-fb .btn.primary:hover:not(:disabled) { background: repeating-linear-gradient(45deg, var(--ink) 0 2.4px, #4a4642 2.4px 4.8px); }
+.ya-fb .btn:not(.primary) { background: transparent; color: var(--ink); }
+.ya-fb .btn:disabled { opacity: .4; cursor: default; }
+.ya-fb-msg { margin: 0; min-height: 1.3em; font: 400 13px/1.35 var(--mono); color: var(--muted); }
+.ya-fb-msg a { color: var(--ink); }
+.ya-fb :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

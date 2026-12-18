@@ -10,6 +10,7 @@ TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without 
 The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
 hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
 The Instagram image button and the credit note that every tool page shares are kept by hand in tools/share.js and tools/share.css.
+The feedback link and form, on the tools page and every tool page, are kept by hand in tools/feedback.js and tools/feedback.css.
 
 Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's index.html>]"""
 import html, os, re, sys
@@ -50,6 +51,11 @@ CSS = ('\n/* digital tools */\n'
        '.kit .go .btn { font-size: 15px; }\n'
        '.kit .soon { color: var(--muted); }\n'
        '@media (max-width: 900px) { .kit { grid-template-columns: minmax(0, 1fr); gap: 48px; } .kit h2 { font-size: 28px; margin-top: 16px; } }\n')
+
+# the feedback link and form (tools/feedback.js), on the tools page and on every tool page: add these two to a new tool's shell() call
+FEEDBACK_CSS = '\n<link rel="stylesheet" href="/tools/feedback.css?v=1">'
+FEEDBACK_JS = '<script src="/tools/feedback.js?v=1" defer></script>\n'
+
 
 def glue(s):
     """the site's no-orphans rule, as its build does it: the last three words of a line stay together"""
@@ -183,7 +189,8 @@ if __name__ == '__main__':
     n = add_nav()                                                        # first, so the shell below already carries the link
     os.makedirs(os.path.join(REPO, 'tools'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'index.html'), 'w', encoding='utf-8').write(
-        shell('Digital Tools — Yarden Amir', 'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler and the two Handmade Encoders.', index()))
+        shell('Digital Tools — Yarden Amir', 'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler and the two Handmade Encoders.', index(),
+              FEEDBACK_CSS, FEEDBACK_JS))
     if '--engine' in sys.argv:                                           # the muddler's engine, as the U1 viewer has it now
         v = open(sys.argv[sys.argv.index('--engine') + 1], encoding='utf-8').read()
         src = re.search(r'<script type="text/plain" id="muddle-src">\n([\s\S]*?)\n</script>', v).group(1)
@@ -193,6 +200,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
-              muddler(), '\n<link rel="stylesheet" href="bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=3">',
-              '<script src="/tools/share.js?v=3"></script>\n<script src="bench.js?v=33"></script>\n'))
+              muddler(), '\n<link rel="stylesheet" href="bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
+              '<script src="/tools/share.js?v=3"></script>\n<script src="bench.js?v=33"></script>\n' + FEEDBACK_JS))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
