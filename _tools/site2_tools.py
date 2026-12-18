@@ -54,7 +54,7 @@ CSS = ('\n/* digital tools */\n'
 
 # the feedback link and form (tools/feedback.js), on the tools page and on every tool page: add these two to a new tool's shell() call
 FEEDBACK_CSS = '\n<link rel="stylesheet" href="/tools/feedback.css?v=1">'
-FEEDBACK_JS = '<script src="/tools/feedback.js?v=1" defer></script>\n'
+FEEDBACK_JS = '<script src="/tools/feedback.js?v=2" defer></script>\n'
 
 
 def glue(s):

@@ -10,7 +10,7 @@
    to the address the site's Contact menu already shows. A page can also place the link itself: <a data-ya-feedback href="#">.
 */
 (() => {
-  const KEY = '';                                   // the Web3Forms access key (it is safe to publish: it can only send to Yarden)
+  const KEY = 'e222e962-f0c8-4c42-af6a-f8704383d30d';                                   // the Web3Forms access key (it is safe to publish: it can only send to Yarden)
   const TO = 'studio@yardenamir.com';
   const KINDS = [['problem', 'A problem'], ['idea', 'An idea'], ['good', 'It worked']];
 
