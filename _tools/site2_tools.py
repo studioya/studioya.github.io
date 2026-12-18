@@ -52,9 +52,10 @@ CSS = ('\n/* digital tools */\n'
        '.kit .soon { color: var(--muted); }\n'
        '@media (max-width: 900px) { .kit { grid-template-columns: minmax(0, 1fr); gap: 48px; } .kit h2 { font-size: 28px; margin-top: 16px; } }\n')
 
-# the feedback link and form (tools/feedback.js), on the tools page and on every tool page: add these two to a new tool's shell() call
-FEEDBACK_CSS = '\n<link rel="stylesheet" href="/tools/feedback.css?v=2">'
-FEEDBACK_JS = '<script src="/tools/feedback.js?v=3" defer></script>\n'
+# the feedback link and form (tools/feedback.js), on the tools page and on every tool page: add these two to a new tool's shell() call,
+# FEEDBACK_JS right after share.js's script tag and before the tool's own
+FEEDBACK_CSS = '\n<link rel="stylesheet" href="/tools/feedback.css?v=4">'
+FEEDBACK_JS = '<script src="/tools/feedback.js?v=5"></script>\n'   # after share.js and before the tool's own script: it reads what the tool gives share.js
 
 
 def glue(s):
@@ -201,5 +202,5 @@ if __name__ == '__main__':
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
               muddler(), '\n<link rel="stylesheet" href="bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
-              '<script src="/tools/share.js?v=3"></script>\n<script src="bench.js?v=33"></script>\n' + FEEDBACK_JS))
+              '<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script src="bench.js?v=33"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
