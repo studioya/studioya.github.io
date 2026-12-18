@@ -35,3 +35,8 @@
 .laser [data-tip] > .lab, .laser .tape[data-tip] { cursor: help; }
 .laser .lab.sug { color: var(--muted); margin-bottom: 12px; }
 .laser .grid2.pick { grid-template-columns: 2fr 3fr; gap: 10px; }
+
+/* beside the Save label: the suggested values are estimates */
+.laser .savehead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.laser .savehead .tape { margin-bottom: 0; flex: none; }
+.laser .savehead .est { margin: 0; flex: 1 1 200px; text-wrap: pretty; }

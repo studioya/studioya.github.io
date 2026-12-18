@@ -157,7 +157,7 @@ def laser():
              + '<div class="field" id="titleBox"><label class="lab" for="lTitle">Title on the coupon</label><input type="text" id="lTitle" maxlength="60" spellcheck="false"></div>'
              + '<div class="field" id="subBox"><label class="lab" for="lSub">Notes</label><input type="text" id="lSub" maxlength="60" spellcheck="false" value=""></div>'
              + '<button class="btn small" type="button" id="bReset">Back to suggested</button>'
-             + '</div><div class="col save"><div class="rule"></div><span class="tape r" data-tip="The files are made in your browser. Nothing is uploaded.">Save</span>'
+             + '</div><div class="col save"><div class="rule"></div><div class="savehead"><span class="tape r" data-tip="The files are made in your browser. Nothing is uploaded.">Save</span><p class="lab est">%s</p></div>' % glue('The default values are estimates. Try them on scrap first.')
              + '<p class="msg" id="msg" role="status" hidden></p>'
              + '<div class="saves"><button class="btn primary" type="button" id="sRld">RDWorks .rld</button><button class="btn primary" type="button" id="sRd">Ruida .rd</button>'
                '<button class="btn primary" type="button" id="sLb">LightBurn</button></div>'
@@ -227,6 +227,6 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(REPO, 'tools', 'laser-calibration'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
         shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
-              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=3">\n<link rel="stylesheet" href="laser.css?v=4">',
+              laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=30">\n<link rel="stylesheet" href="/tools/share.css?v=3">\n<link rel="stylesheet" href="laser.css?v=5">',
               '<script src="laser-engine.js?v=7"></script>\n<script src="/tools/share.js?v=3"></script>\n<script src="laser.js?v=7"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
