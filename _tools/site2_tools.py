@@ -7,8 +7,9 @@ link is added to the main nav of every English page that does not have it yet. R
 
 TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without is shown as being built.
 
-The muddler's page, /tools/muddler/, is written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
+The muddler's page, /tools/muddler/, and the weaving encoder's, /tools/weaving-encoder/, are written here too. Its bench (bench.css, bench.js, bench-worker.js, slicers.js) is kept by
 hand in tools/muddler/; its engine, muddle-engine.js, is the U1 viewer's own, copied unchanged with --engine.
+The weaving encoder's bench (weave-engine.js, weave.js, weave.css) is kept by hand in tools/weaving-encoder/; it borrows the muddler's bench.css.
 The Instagram image button and the credit note that every tool page shares are kept by hand in tools/share.js and tools/share.css.
 The feedback link and form, on the tools page and every tool page, are kept by hand in tools/feedback.js and tools/feedback.css.
 
@@ -33,7 +34,7 @@ TOOLS = [
     dict(slug='weaving-encoder', title='Handmade Encoder: weave', img='3f6ac3f4b589a886bd51a7735359b091.jpg', whole=True,
          alt='Render of a weave in pine, the word HANDMADE woven into the pattern',
          line='Weaves a message into warp and weft, then lets every crossing drift slightly off true, to mimic the handmade.',
-         takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=False),
+         takes='A message', gives='A woven pattern', work=('/work/creative-research/', 'The project'), page=True),
 ]
 
 # the only styles the section adds to the site's own: the tools as cards, each a picture of the tool itself under its name
@@ -158,6 +159,77 @@ def muddler():
         stage, panel)
 
 
+def weaver():
+    """the weaving encoder's bench: the woven square on the left, the message and the weave on the right"""
+    f = lambda lab, inp, hint='': '<label class="field"><span><span>%s</span> <output id="%sOut" for="%s"></output></span>%s%s</label>' % (
+        lab, inp[0], inp[0], '<input type="range" id="%s" min="%s" max="%s" step="%s" value="%s">' % inp, hint)
+    # four blocks in a two-by-two grid on a desktop (Message beside Weave, Details beside Result); one column on phones
+    lat = (('Archivo Black', '400'), ('Rubik Mono One', '400'), ('Bungee', '400'), ('Tiny5', '400'), ('Kode Mono', '400,700'))
+    heb = (('Noto Sans Hebrew', '400,900'), ('Heebo', '400,900'), ('Miriam Libre', '400,700'), ('Suez One', '400'), ('Fredoka', '400,700'))
+    opt = lambda fs: ''.join('<option value="%s" data-w="%s">%s</option>' % (n, w, n) for n, w in fs)
+    panel = ('<div class="col c-msg"><span class="tape r">Message</span>'
+             + '<div class="field"><span class="lab" id="w_modeLab">Weave in</span><div class="modes" id="w_modes" role="radiogroup" aria-labelledby="w_modeLab">'
+               '<button type="button" role="radio" aria-checked="true" data-m="words" title="Words" aria-label="Words">TXT</button>'
+               '<button type="button" role="radio" aria-checked="false" data-m="picture" title="A picture: SVG, PNG, or JPG" aria-label="A picture: SVG, PNG, or JPG">'
+               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true">'
+               '<path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.8"/></svg></button></div>'
+               '<input type="hidden" id="w_mode" value="words"></div>'
+             + '<div class="msgboxes"><div id="w_wordsBox">'
+             + '<div class="field"><label class="lab" for="w_font">Font</label><select id="w_font">'
+               '<optgroup label="Latin">' + opt(lat) + '</optgroup><optgroup label="Hebrew">' + opt(heb) + '</optgroup>'
+               '<optgroup label="From the Grasshopper file"><option value="Rubik" data-w="400,700">Rubik</option></optgroup>'
+               '<optgroup label="Yours" id="w_fontsOwn" hidden></optgroup><option value="__upload" data-w="400">Upload a font…</option></select>'
+               '<input type="file" id="w_fontFile" class="vh" accept=".ttf,.otf,.woff,.woff2" tabindex="-1" aria-label="Upload a font file"></div>'
+             + '<label class="field"><span>Words to weave in</span><input type="text" id="w_text" maxlength="24" value="HANDMADE" spellcheck="false" autocomplete="off"></label>'
+             + '<div class="grid2 sliders">' + f('Height', ('w_size', 10, 120, 1, 44)) + f('Spacing', ('w_track', -8, 20, 0.5, 0)) + '</div></div>'
+             + '<div id="w_picBox" hidden>'
+             + '<div class="field"><span class="lab">Picture</span><div class="picrow"><canvas id="w_thumb" width="128" height="128" aria-label="The picture as the weave reads it"></canvas>'
+               '<div><div class="picbtns"><label class="btn small file">Choose a file<input type="file" id="w_picFile" class="vh" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp"></label>'
+               '<button class="btn small invert" type="button" id="w_inv" aria-pressed="false" title="Swap black and white" aria-label="Swap black and white">'
+               '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"/></svg>Invert</button></div>'
+               '<p class="picname" id="w_picName">SVG, PNG, or JPG</p></div></div>'
+               '<p class="hint">%s</p></div>' % glue('Dark parts weave in. Colours are turned to black and white at the cut-off, and the square shows how the weave reads it.')
+             + '<div class="grid2 sliders">' + f('Size', ('w_psize', 20, 600, 5, 160), '<p class="hint">%s</p>' % glue('Filled shapes work best: a line thinner than one strand falls between the crossings and disappears.'))
+             + f('Cut-off', ('w_cut', 5, 95, 1, 50), '<p class="hint">%s</p>' % glue('How dark a part must be to weave in. It starts where your picture splits best into two tones.')) + '</div></div></div>'
+             + f('Turned', ('w_angle', 0, 90, 1, 45)) + '</div>'
+             + '<div class="col c-weave"><div class="rule"></div><span class="tape">Weave</span>'
+             + f('Size', ('w_L', 100, 600, 10, 320))
+             + f('Strand width', ('w_D', 2, 12, 0.5, 4))
+             + f('Gap between strands', ('w_gap', 0.5, 6, 0.1, 1.5))
+             + f('Strand flatness', ('w_flat', 1, 6, 0.1, 3))
+             + f('Over and under', ('w_wave', 0.2, 3, 0.1, 1))
+             + '</div>'
+             + '<div class="col c-det"><div class="rule"></div><span class="tape">Details</span>'
+             + f('Bend', ('w_bump', 0, 10, 0.1, 5.2))
+             + f('Randomness', ('w_drift', 0, 1, 0.05, 0), '<p class="hint">%s</p>' % glue('From weave_random.gh: each crossing shifts off true, by up to this much.'))
+             + '<div class="field" id="w_seedField" hidden><label class="lab" for="w_seed">Seed</label><div class="row"><input type="number" id="w_seed" min="1" max="99999" step="1" value="2">'
+               '<button class="btn small" type="button" id="w_seedNew">New</button></div></div></div>'
+             + '<div class="col c-res"><div class="rule"></div><span class="tape r">Result</span>'
+             + '<table class="numbers" id="numbers" hidden><tbody></tbody></table>'
+             + '<div class="saves"><button class="btn primary" type="button" id="bSave" disabled>Save STL</button>'
+               '<button class="btn" type="button" id="bDraft" disabled>Save weaving draft</button><button class="btn" type="button" id="bReset">Reset</button></div>'
+             + '<p class="private">%s</p></div>' % glue('The weave is made in your browser. Nothing is uploaded.'))
+    stage = ('<div class="stage" id="stage"><canvas id="cv" tabindex="0" aria-label="The weave in 3D. Drag to turn it, right-drag to move it, scroll to zoom, double-click to reset."></canvas>'
+             '<p class="readout busy" id="readout"><span class="dot"></span><span id="readText">WEAVING</span></p>'
+             '<p class="msg warn" id="msg" role="status" hidden></p>'
+             '<button class="hold" type="button" id="bPlain" title="Hold down to see the weave without the message" aria-label="Hold down to see the weave without the message">'
+             '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="butt" aria-hidden="true">'
+             '<path d="M3 8h6M12 8h11M3 13h11M17 13h6M3 18h6M12 18h11"/><path d="M10.5 3v3.5M10.5 9.5v7M10.5 19.5V23M15.5 3v7.5M15.5 15.5V23"/></svg></button>'
+             '<div class="towhich" id="wWhich" role="radiogroup" aria-label="Colour for">'
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-t="%s"><i aria-hidden="true"></i>%s</button>' % ('true' if k == 'both' else 'false', k, n)
+                       for k, n in (('both', 'Both'), ('warp', 'Warp'), ('weft', 'Weft')))
+             + '</div>'
+             '<div class="shades" id="wColour" role="radiogroup" aria-label="Material">'
+             + ''.join('<button type="button" role="radio" aria-checked="%s" data-c="%s" title="%s" aria-label="%s" style="--c:%s"></button>'
+                       % ('true' if i == 0 else 'false', k, n, n, c) for i, (k, n, c) in enumerate(
+                           (('pine', 'Pine', '#dbb57a'), ('oak', 'Oak', '#c79a5b'), ('clay', 'Clay', '#b4593a'), ('white', 'White', '#ece8e1'))))
+             + '<label class="pick" role="radio" aria-checked="false" title="Your own colour"><input type="color" id="wPick" value="#6f9fc8" aria-label="Your own colour"></label></div></div>')
+    return ('<div class="wrap"><section class="bench-head"><p class="crumbs"><a href="/tools/">Digital Tools</a></p><h1>Handmade Encoder: weave</h1><p>%s</p></section>'
+            '<section class="bench"><div>%s</div><div class="panel">%s</div></section></div>') % (
+        glue('Weaves words or a picture into a plain weave: inside them the weft floats over the warp, so the message shows in the cloth. Save it as an STL to mill or print, or as a weaving draft to weave by hand. Rebuilt from my Grasshopper file of 2022.'),
+        stage, panel)
+
+
 def shell(title, desc, body, head='', script=''):
     h = open(os.path.join(REPO, 'documents', 'index.html'), encoding='utf-8').read()
     h = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % html.escape(title), h, count=1)
@@ -203,4 +275,10 @@ if __name__ == '__main__':
         shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
               muddler(), '\n<link rel="stylesheet" href="bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
               '<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script src="bench.js?v=33"></script>\n'))
+    os.makedirs(os.path.join(REPO, 'tools', 'weaving-encoder'), exist_ok=True)
+    open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
+        shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
+              weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;display=swap" rel="stylesheet">'
+              '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=32">\n<link rel="stylesheet" href="weave.css?v=18">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
+              '<script src="weave-engine.js?v=9"></script>\n<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script src="weave.js?v=24"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
