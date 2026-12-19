@@ -613,7 +613,7 @@ JS = r"""
       /* the tilt tip stands beside the neck of the piece: centred on its narrowest layer above the lower third (Yarden, 19 December 2026) */
       let nz = ZMAX, nr = Infinity; for (const L of layers) if (L.z > ZMAX * .33 && L.rmax < nr) { nr = L.rmax; nz = L.z; }
       const tb = stage.querySelector('.tiltbar'), th = tb ? tb.offsetHeight : 0;
-      band.style.setProperty('--piece-top', Math.round(Math.max(top, Math.min(hg - 54 - th, base - nz * sc - th / 2))) + 'px');
+      band.style.setProperty('--piece-top', Math.round(Math.max(top, Math.min(hg - 54 - th, base - nz * sc + Math.min(th / 2, .087 * ZMAX * sc) - th))) + 'px');   /* on a small phone the tip is tall beside a smaller vase: it reaches no further below the neck than it does on the Pixel, in proportion */
       band.style.setProperty('--tip-w', Math.round(Math.max(76, Math.min(104, cx - (R + XY_MM) * sc - 12 - 8))) + 'px');   /* a narrow column, clear of the piece */
       gg.style.top = top + 'px'; gg.style.bottom = (band.getBoundingClientRect().height - (hg - 12)) + 'px';
       trim(); return;
