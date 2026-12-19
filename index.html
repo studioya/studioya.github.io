@@ -437,7 +437,9 @@ html, body { background: #FFFFFF; }
     const w = document.querySelector('.bandfoot .btn.whatis'), tip = document.querySelector('.bandfoot .whatip');
     if (w) stage.appendChild(w);
     if (w && tip) {   /* the ? opens a small box with the piece's name and a link to its page; it does not navigate by itself (Yarden, 19 December 2026) */
-      stage.appendChild(tip); w.setAttribute('role', 'button'); w.setAttribute('aria-expanded', 'false'); w.setAttribute('aria-controls', 'whatip');
+      stage.appendChild(tip); w.removeAttribute('href'); w.tabIndex = 0; w.setAttribute('role', 'button');   /* no link behind it: a button only */
+      w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); w.click(); } });
+       w.setAttribute('aria-expanded', 'false'); w.setAttribute('aria-controls', 'whatip');
       const set = (o) => { tip.hidden = !o; w.setAttribute('aria-expanded', o); };
       w.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); set(tip.hidden); });
       document.addEventListener('click', (e) => { if (!tip.hidden && !tip.contains(e.target)) set(false); });
