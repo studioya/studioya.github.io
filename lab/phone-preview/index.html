@@ -115,6 +115,10 @@ input[type=number] { width:72px; }
 .pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; padding:0;
   background:var(--ink); color:#fff; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.45); z-index:3; cursor:pointer; font:700 12px/20px var(--mono); text-align:center; }
 .pin.away { background:#fff; color:var(--ink); border-color:var(--ink); }
+.pin.done { background:#d9d6d2; color:var(--muted); border-color:#fff; box-shadow:0 0 0 1px #8a857d; }
+.rlist li.done { color:#8a857d; }
+.rlist li.done .n::after { content:' ✓'; }
+.rlist li.done .w::before { content:'Treated · '; }
 #noteMic { flex:1; }
 #noteMic[aria-pressed=true] { background:var(--warn); }
 #noteMic[aria-pressed=true]::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--laser); margin-right:8px; }
@@ -180,6 +184,7 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
       <textarea id="remGeneral" placeholder="A general remark (optional)" aria-label="General remark"></textarea>
       <button class="btn primary" id="remCopy" type="button">Copy all for Claude</button>
       <div class="pair"><button class="btn" id="remSave" type="button" style="flex:1">Download</button><button class="btn" id="remClear" type="button" style="flex:1">Clear</button></div>
+      <button class="btn" id="remTreated" type="button" hidden>Clear treated</button>
       <span class="copied" id="remCopied"></span>
     </div>
   </div>
@@ -512,9 +517,9 @@ const BRIDGE = `(() => {
     pins.forEach(p => { let el = null; try { el = document.querySelector(p.sel); } catch {}
       if (!el) return; const r = el.getBoundingClientRect(); if (!r.width && !r.height) return;
       const b = document.createElement('button');
-      b.textContent = p.n; b.title = p.text; b.dataset.pp = p.i;
+      b.textContent = p.n; b.title = (p.done ? 'Treated: ' : '') + p.text; b.dataset.pp = p.i;
       b.style.cssText = 'position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;padding:0;cursor:pointer;font:700 13px/22px ui-monospace,monospace;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.45);'
-        + (p.here ? 'background:#262422;color:#fff;border:2px solid #fff;' : 'background:#fff;color:#262422;border:2px solid #262422;')
+        + (p.done ? 'background:#d9d6d2;color:#5f5a52;border:2px solid #fff;box-shadow:0 0 0 1px #8a857d;' : p.here ? 'background:#262422;color:#fff;border:2px solid #fff;' : 'background:#fff;color:#262422;border:2px solid #262422;')
         + 'left:' + (r.left + scrollX + p.fx * r.width) + 'px;top:' + (r.top + scrollY + p.fy * r.height) + 'px;transform:scale(' + (p.k || 1) + ')';
       layer.appendChild(b); }); };
   /* pictures and video too: each one's bytes come from the tool and become a blob address here */
@@ -739,6 +744,16 @@ addEventListener('keydown', e => {
 let remarks = (() => { try { return JSON.parse(localStorage.getItem('phonePreviewRemarks') || '{}'); } catch { return {}; } })();
 const saveRem = () => { try { localStorage.setItem('phonePreviewRemarks', JSON.stringify(remarks)); } catch {} };
 const keyOf = a => a ? a.name : '';
+const newId = () => Math.random().toString(36).slice(2, 7);
+Object.values(remarks).forEach(r => (r.items || []).forEach(it => { if (!it.id) it.id = newId(); }));
+/* The session that treats remarks lists their ids in treated.json, beside the tool, in the same update that carries
+   its changes. After the reload the tool reads the list and shows those remarks as treated. */
+async function readTreated() {
+  if (!/^https?:/.test(location.protocol)) return;
+  try { const r = await fetch('treated.json'); if (!r.ok) return; const ids = await r.json(); if (!Array.isArray(ids)) return;
+    let n = 0; Object.values(remarks).forEach(x => x.items.forEach(it => { if (!it.done && ids.includes(it.id)) { it.done = true; n++; } }));
+    if (n) { saveRem(); drawPins(); } } catch {}
+}
 const listFor = a => (remarks[keyOf(a)] ||= { general:'', items:[] });
 let remarking = false;
 
@@ -762,7 +777,7 @@ function drawPins() {
   const items = listFor(a).items;
   if (a.doc != null) {
     frames().forEach(f => { const sl = f.closest('.slot'), d = DEVICES[S.slots[+sl.dataset.i]];
-      f.contentWindow.postMessage({ pp:1, t:'pins', items: items.filter(it => it.sel).map(it => ({ i: items.indexOf(it), n: items.indexOf(it) + 1, sel: it.sel, fx: it.fx, fy: it.fy, text: it.text, here: it.device === d.name, k: 1 / (+sl.dataset.scale || 1) })) }, '*'); });
+      f.contentWindow.postMessage({ pp:1, t:'pins', items: items.filter(it => it.sel).map(it => ({ i: items.indexOf(it), n: items.indexOf(it) + 1, sel: it.sel, fx: it.fx, fy: it.fy, text: it.text, done: !!it.done, here: it.device === d.name, k: 1 / (+sl.dataset.scale || 1) })) }, '*'); });
     listRem(); return;
   }
   stage.querySelectorAll('.content').forEach(el => {
@@ -774,7 +789,7 @@ function drawPins() {
       else if (it.device === d.name) { x = it.sx; y = it.sy + (it.scroll || 0); }   // a page: only on the phone it was left on
       else return;
       const p = document.createElement('button');
-      p.type = 'button'; p.className = 'pin' + (it.device === d.name ? '' : ' away');
+      p.type = 'button'; p.className = 'pin' + (it.done ? ' done' : it.device === d.name ? '' : ' away');
       p.style.left = x + 'px'; p.style.top = y + 'px';
       p.style.transform = `scale(${1 / (+el.closest('.slot').dataset.scale || 1)})`;
       p.title = it.text; p.textContent = i + 1;
@@ -855,7 +870,7 @@ function openNote(x, y, it, i) {
     const t = $('noteText').value.trim();
     if (!t) { close(); return; }
     it.text = t;
-    if (i < 0) listFor(a).items.push(it);
+    if (i < 0) { it.id = newId(); listFor(a).items.push(it); }
     saveRem(); close(); drawPins();
   };
   $('noteCancel').onclick = close;
@@ -883,7 +898,7 @@ addEventListener('keydown', e => {
 function brief() {
   const today = new Date().toISOString().slice(0, 10);
   const out = [`Phone preview remarks, ${today}`, ''];
-  const names = Object.keys(remarks).filter(k => remarks[k].items.length || remarks[k].general);
+  const names = Object.keys(remarks).filter(k => remarks[k].items.some(it => !it.done) || remarks[k].general);
   if (!names.length) return '';
   out.push('Phones compared: ' + (S.compare ? S.slots : [S.slots[0]]).map(k => `${DEVICES[k].name} ${DEVICES[k].w}×${DEVICES[k].h} CSS px`).join('; ') + '.', '');
   for (const k of names) {
@@ -891,10 +906,11 @@ function brief() {
     out.push(`## ${k}` + (a && a.nw ? ` (${a.nw}×${a.nh} px)` : ''));
     if (r.general) out.push('', r.general);
     out.push('');
-    r.items.forEach((it, i) => out.push(`${i + 1}. ${it.text}`, `   Where: ${whereText(it, a)}.` + (it.sel ? '' : ` Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`)));
+    r.items.forEach((it, i) => it.done || out.push(`${i + 1}. [${it.id}] ${it.text}`, `   Where: ${whereText(it, a)}.` + (it.sel ? '' : ` Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`)));
     out.push('');
   }
   out.push('For a page, each remark names the element it was pinned to, as a CSS selector, and the phone it was written on. For an image or video, positions are measured on the file itself: 0% across is its left edge, 0% down its top edge.');
+  out.push('', 'Each remark has an id in square brackets. In the update that carries your changes, add the ids of the remarks you treated to treated.json beside the tool (a JSON array of strings; keep the ids already there). The tool then shows those remarks as treated.');
   return out.join('\n');
 }
 
@@ -902,9 +918,11 @@ function brief() {
 function listRem() {
   const a = assets[current];
   const items = a ? listFor(a).items : [];
-  const total = Object.values(remarks).reduce((n, r) => n + r.items.length, 0);
-  $('remCount').textContent = total ? `· ${total}` : '';
-  $('rlist').innerHTML = items.map((it, i) => `<li data-i="${i}" title="Click to edit"><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${it.device.replace(/</g,'&lt;')}</span></span></li>`).join('');
+  const all = Object.values(remarks).flatMap(r => r.items), treated = all.filter(it => it.done).length, fresh = all.length - treated;
+  $('remCount').textContent = all.length ? `· ${fresh}` + (treated ? ` new, ${treated} treated` : '') : '';
+  $('remTreated').hidden = !treated;
+  $('remTreated').textContent = `Clear ${treated} treated`;
+  $('rlist').innerHTML = items.map((it, i) => `<li data-i="${i}" class="${it.done ? 'done' : ''}" title="Click to edit"><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${it.device.replace(/</g,'&lt;')}</span></span></li>`).join('');
   const any = Object.values(remarks).some(r => r.items.length || r.general);
   $('remTools').hidden = !any && !items.length;
   if (document.activeElement !== $('remGeneral')) $('remGeneral').value = a ? listFor(a).general : '';
@@ -913,6 +931,7 @@ function listRem() {
 $('rlist').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const i = +li.dataset.i, r = li.getBoundingClientRect();
   openNote(r.right, r.top, listFor(assets[current]).items[i], i); });
 $('remGeneral').oninput = e => { const a = assets[current]; if (a) { listFor(a).general = e.target.value; saveRem(); } };
+$('remTreated').onclick = () => { Object.values(remarks).forEach(r => { r.items = r.items.filter(it => !it.done); }); saveRem(); drawPins(); };
 $('remCopy').onclick = async () => {
   const t = brief(); if (!t) { return; }
   try { await navigator.clipboard.writeText(t); $('remCopied').textContent = 'Copied. Paste it to Claude.'; }
@@ -969,7 +988,7 @@ function openCustom(i) {
 addEventListener('resize', () => { if (S.zoom !== 'real') layout(); });
 if (S.zoom === 'real' && !S.pxmm) S.zoom = 'fit';
 markZoom();
-if ($('mine').hidden) { render(); bundled(); }
+if ($('mine').hidden) { render(); bundled(); readTreated(); }
 if (document.fonts) document.fonts.ready.then(() => layout());
 })();
 </script>

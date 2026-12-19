@@ -9,6 +9,10 @@ A single page for seeing an image, a video, or a web page as it appears on phone
 - Placement says how a file sits on the screen; "In a browser" adds Chrome's and Safari's bars; Real size asks for a bank card once, then draws each phone at its true size.
 - Remarks: press "Add a remark", click a spot on any screen, and type or press Speak. "Copy all for Claude" gives the list as text, each remark with its phone and its place: a position on an image, or the element (as a CSS selector) on a page.
 
+## Treated remarks
+
+Each remark has an id, shown in square brackets in the copied list. A file `treated.json` beside the tool, a JSON array of ids such as `["k3f9a", "p0x2m"]`, tells the tool which remarks have been dealt with. The tool reads it when it loads, draws those remarks in grey with a tick, leaves them out of the next copied list, and offers "Clear treated".
+
 ## Web pages
 
 A page the tool can read is put in all three phones, scrolling together, with remarks pinned to its elements. A link opens the page it leads to when that page is in the bundle, matched by its `at`; otherwise the tool says the page is not loaded. However many pages a bundle holds, the panel shows the website as one tile, with Back and Home. The tool can read a page bundled beside it or one on its own site. Any other site goes in as a plain frame, if that site allows framing: it scrolls, but each phone on its own.
