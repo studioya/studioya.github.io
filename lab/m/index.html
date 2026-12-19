@@ -361,7 +361,8 @@ html, body { background: #FFFFFF; }
   /* the phone's first screen (Yarden, 19 December 2026): the piece fills it; the gauges and the intro lie over it on frosted panels, as on the desktop */
   .band { display: block; height: auto; min-height: 0; margin-bottom: 40px; cursor: default; overflow: hidden; }
   .band-in { position: relative; z-index: 2; display: block; margin-top: var(--intro-top, 78svh); padding-top: 0; padding-bottom: 0; pointer-events: none; }   /* the intro begins over the foot of the piece */
-  .intro { max-width: none; width: auto !important; padding: 20px 18px 22px; pointer-events: auto; }   /* the desktop's panel: white at 70%, the piece blurred behind it */
+  .intro { max-width: none; width: auto !important; padding: 18px 14px 22px; pointer-events: auto; }
+  .intro .roles { margin-bottom: 10px; }   /* the desktop's panel: white at 70%, the piece blurred behind it */
   .tiltbar { order: 1; display: flex; gap: 12px; align-items: center; margin: 4px 16px 0; padding: 8px 0; }
   .tiltbar .tilt-icon { width: 48px; height: 48px; }
   .tiltbar p { margin: 0; font-size: 15px; line-height: 1.35; }
@@ -950,7 +951,15 @@ html, body { background: #FFFFFF; }
     for (const el of intro.querySelectorAll('.btn, img, svg')) right = Math.max(right, el.getBoundingClientRect().right);
     intro.style.width = Math.ceil(right - r.left + pad + 1) + 'px';
   }
-  const layout = () => { fitIntro(); placeGauge(); };
+  /* on a phone the three descriptors keep to two rows at most: their type steps down until they do (Yarden, 19 December 2026) */
+  function fitRoles() {
+    const r = intro.querySelector('.roles'); if (!MOBILE || !r) return;
+    r.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(r).fontSize);
+    const rows = () => Math.round(r.getBoundingClientRect().height / (parseFloat(getComputedStyle(r).lineHeight) || fs * 1.4));
+    while (rows() > 2 && fs > 9.5) { fs -= .25; r.style.fontSize = fs + 'px'; }
+  }
+  const layout = () => { fitIntro(); fitRoles(); placeGauge(); };
   layout(); addEventListener('resize', layout); if (document.fonts) document.fonts.ready.then(layout);
   /* a new jitter: the G-code is muddled again and the print redrawn in full to the same point */
   function setJitter(j) {
