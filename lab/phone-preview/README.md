@@ -37,3 +37,7 @@ Serve the folder with any web server, or publish it as a Claude artifact from it
 ## What it cannot show
 
 The bars, the camera cut-outs, and the safe areas are close drawings, not each model's exact ones. Fonts and rendering are this computer's browser, not the phone's. A page's scripts that start workers or load modules from beside the page may not run inside the phones.
+
+## Send to Claude
+
+Where the tool runs as a Claude artifact that declares the `comments` capability, the Remarks panel shows Send to Claude. It sends the new remarks (not yet sent, or replied in since) as a comment to the session that made the preview, which answers in `thread.json` as above. Elsewhere the button is hidden and Copy does the same job by hand.

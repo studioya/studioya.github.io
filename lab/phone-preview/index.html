@@ -191,6 +191,7 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
     <ol class="rlist" id="rlist"></ol>
     <div id="remTools" hidden class="sec">
       <textarea id="remGeneral" placeholder="A general remark (optional)" aria-label="General remark"></textarea>
+      <button class="btn primary" id="remSend" type="button" hidden title="Sends the new remarks straight to the Claude session that made this preview">Send to Claude</button>
       <button class="btn primary" id="remCopy" type="button">Copy all for Claude</button>
       <div class="pair"><button class="btn" id="remSave" type="button" style="flex:1">Download</button><button class="btn" id="remClear" type="button" style="flex:1">Clear</button></div>
       <button class="btn" id="remTreated" type="button" hidden>Clear treated</button>
@@ -1007,6 +1008,45 @@ $('remCopy').onclick = async () => {
   const t = brief(); if (!t) { return; }
   try { await navigator.clipboard.writeText(t); $('remCopied').textContent = 'Copied. Paste it to Claude.'; }
   catch { $('remGeneral').disabled = false; $('remGeneral').value = t; $('remGeneral').select(); $('remCopied').textContent = 'Copy was blocked. The text is selected above: press Ctrl+C.'; }
+};
+/* Send to Claude: where the tool runs as a Claude artifact, the remarks go straight to the session that made the preview, as a comment sent to Claude.
+   Only what is new goes: a remark not sent yet, or one Yarden has replied in since. Elsewhere the button stays hidden and Copy does the job. */
+let cm = null, cmThread = ''; try { cmThread = localStorage.getItem('phonePreviewThread') || ''; } catch {}
+const sig = it => it.text + '|' + (it.thread || []).length;
+const fresh = it => !it.done && it.sent !== sig(it);
+async function canSend() { if (!cm) return; let ok = 'off'; try { ok = await cm.canSendToClaude(); } catch {}
+  const on = ok === 'available'; $('remSend').hidden = !on; $('remCopy').classList.toggle('primary', !on); $('remCopy').textContent = on ? 'Copy instead' : 'Copy all for Claude'; }
+if (self.claude && self.claude.use) self.claude.use('comments').then(c => { if (!c || !c.sendToClaude) return; cm = c; canSend(); }).catch(() => {});
+function sendParts() {
+  const head = 'Remarks from the Phone preview tool (follow the phone-preview skill: answer each id in thread.json).', parts = []; let cur = head;
+  const add = block => { if (new Blob([cur + '\n\n' + block]).size > 3600) { parts.push(cur); cur = head + ' Continued.'; } cur += '\n\n' + block; };
+  for (const k of Object.keys(remarks)) { const a = assets.find(x => x.name === k), r = remarks[k]; let named = false; const name = () => named ? '' : (named = true, `## ${k}\n`);
+    if (r.general && r.sentGeneral !== r.general) add(name() + 'General: ' + r.general);
+    r.items.forEach((it, i) => { if (!fresh(it)) return;
+      add(name() + [`${i + 1}. [${it.id}] ${it.text}`, `   Where: ${whereText(it, a)}.`, ...(it.thread || []).map(m => `   ${m.by === 'claude' ? 'Claude answered' : 'Yarden replied'}: ${m.text}`)].join('\n').slice(0, 3000)); }); }
+  if (cur !== head) parts.push(cur);
+  return parts;
+}
+$('remSend').onclick = async () => {
+  const say = t => { $('remCopied').textContent = t; }, parts = sendParts();
+  if (!parts.length) return say('Nothing new to send. Add a remark, or reply in one.');
+  const marks = Object.values(remarks).flatMap(r => r.items.filter(fresh).map(it => [it, sig(it)])), gens = Object.values(remarks).map(r => [r, r.general]);
+  $('remSend').disabled = true; say('Sending…');
+  try {
+    for (const text of parts) {
+      let r;
+      if (cmThread) try { r = await cm.sendToClaude({ threadId: cmThread, text }); } catch (e) { if (!['not_found', 'reply_limit', 'invalid', 'forbidden'].includes(e && e.code)) throw e; cmThread = ''; }
+      if (!r) { r = await cm.sendToClaude({ anchor: await cm.anchorFor($('remBtn')), text }); cmThread = r.threadId; try { localStorage.setItem('phonePreviewThread', cmThread); } catch {} }
+    }
+    marks.forEach(([it, g]) => { it.sent = g; }); gens.forEach(([r, g]) => { if (g) r.sentGeneral = g; }); saveRem();
+    say('Sent. Claude will answer in each remark.');
+  } catch (e) { const c = e && e.code;
+    say(c === 'consent_required' ? 'Not sent. Allow the tool to comment for you, then press Send again.'
+      : c === 'claude_unavailable' ? 'Not sent: no Claude session is listening. Use Copy instead.'
+      : c === 'thread_limit' ? 'Not sent: this preview holds too many comment threads. Use Copy instead.'
+      : c === 'rate_limited' ? 'Not sent: too many sends in a row. Wait a moment.'
+      : 'Not sent' + (c ? ' (' + c + ')' : '') + '. Use Copy instead.'); canSend(); }
+  $('remSend').disabled = false;
 };
 if (self !== top) $('remSave').hidden = true;      // a host that frames the tool refuses downloads
 $('remSave').onclick = () => {
