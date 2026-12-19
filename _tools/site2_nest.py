@@ -350,6 +350,7 @@ JS = r"""
     gl.uniform1f(U.depth, 0);
   }
   let cx, base, sc; const SQ = .225;  /* a shallow view, close to straight on from the front */
+  const TOPMM = 9;   /* on a phone: the room kept above the piece, in the piece's millimetres (16 until 19 December 2026; Yarden halved the gap under the header) */
   const VH0 = innerHeight;   /* the screen's height as the page opened: the address bar sliding away must not resize the piece */
   function size() {
     /* on a wide screen the stage runs on below the band, behind the first section: the bowl's foot comes down to where
@@ -364,8 +365,8 @@ JS = r"""
     let b = stage.getBoundingClientRect();
     if (MOBILE && layers) {   /* on the phone: the bowl across the whole width, centred, and the stage exactly as tall as it needs, with room above for the nozzle */
       /* the piece fills the first screen: as tall as the screen under the header, or as wide as the screen if that comes first */
-      const t0 = ZMAX + 2 * (R + XY_MM) * SQ, room = Math.max(320, VH0 - Math.round(band.getBoundingClientRect().top + scrollY)), s0 = Math.min(b.width * .98 / (2 * (R + XY_MM)), room / (t0 + 16));
-      stage.style.height = Math.round((t0 + 16) * s0) + 'px'; b = stage.getBoundingClientRect();
+      const t0 = ZMAX + 2 * (R + XY_MM) * SQ, room = Math.max(320, VH0 - Math.round(band.getBoundingClientRect().top + scrollY)), s0 = Math.min(b.width * .98 / (2 * (R + XY_MM)), room / (t0 + TOPMM));
+      stage.style.height = Math.round((t0 + TOPMM) * s0) + 'px'; b = stage.getBoundingClientRect();
     }
     dpr = Math.min(devicePixelRatio || 1, MOBILE ? 1.75 : 2); W = b.width; H = b.height;   /* phones: a quarter fewer pixels; the recording showed the full bowl dropping to 40fps at 2 */
     for (const c of [c0, c1, c2]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
@@ -374,7 +375,7 @@ JS = r"""
     /* as large as the band allows, across the whole width; the intro panel sits over it */
     const wide = 2 * (R + XY_MM), tall = ZMAX + 2 * (R + XY_MM) * SQ, narrow = W < 900 && !MOBILE;
     /* on the phone the bowl keeps clear of the print gauge along the right edge */
-    sc = MOBILE ? Math.min(W * .98 / wide, H / (tall + 16)) : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
+    sc = MOBILE ? Math.min(W * .98 / wide, H / (tall + TOPMM)) : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
     base = (MOBILE ? H - tall * sc - 2 * sc : narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
     if (big && mark1) {   /* as wide as the window, or as tall as the room from under the header to the first section */
       let low = 0; for (const L of layers) low = Math.max(low, L.rmax * SQ - L.z);   /* the lowest point drawn, below the bed line */
