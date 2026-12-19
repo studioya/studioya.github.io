@@ -9,9 +9,13 @@ A single page for seeing an image, a video, or a web page as it appears on phone
 - Placement says how a file sits on the screen; "In a browser" adds Chrome's and Safari's bars; Real size asks for a bank card once, then draws each phone at its true size.
 - Remarks: press "Add a remark", click a spot on any screen, and type or press Speak. "Copy all for Claude" gives the list as text, each remark with its phone and its place: a position on an image, or the element (as a CSS selector) on a page.
 
-## Treated remarks
+## Remarks as threads
 
-Each remark has an id, shown in square brackets in the copied list. A file `treated.json` beside the tool, a JSON array of ids such as `["k3f9a", "p0x2m"]`, tells the tool which remarks have been dealt with. The tool reads it when it loads, draws those remarks in grey with a tick, leaves them out of the next copied list, and offers "Clear treated".
+Each remark has an id, shown in square brackets in the copied list. A session answers in `thread.json` beside the tool, a JSON array that only grows:
+
+    [{"id": "k3f9a", "reply": "The heading is 28px on phones now.", "done": true}]
+
+The tool reads it when it loads. An answered remark turns green, and opening it shows the exchange with a box to reply in. A reply reopens the remark (yellow again) and puts it, with its exchange, in the next copied list. `"done": false` is an answer that asks something back. "Clear treated" removes the green ones. The older `treated.json`, an array of ids, still marks remarks treated.
 
 ## Web pages
 

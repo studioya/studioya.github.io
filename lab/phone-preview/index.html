@@ -120,17 +120,24 @@ input[type=number] { width:72px; }
 .rlist li.done { color:var(--muted); }
 .rlist li.done .n { background:var(--done); color:#fff; border-color:var(--done); }
 .rlist li.done .w { color:var(--done); }
-.rlist li.done .w::before { content:'Treated · '; }
+.rlist li.done .w:first-of-type::before { content:'Treated · '; }
 #noteMic { flex:1; }
 #noteMic[aria-pressed=true] { background:var(--warn); }
 #noteMic[aria-pressed=true]::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--laser); margin-right:8px; }
 #micLang { min-height:34px; }
 #remBtn[aria-pressed=true] { background:var(--warn); border-color:var(--ink); color:var(--ink); }
-.note { position:fixed; z-index:30; width:280px; background:#fff; border:1.5px solid var(--ink); padding:10px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+.note { position:fixed; z-index:30; width:300px; background:#fff; border:1.5px solid var(--ink); padding:10px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
 .note textarea, #remGeneral { width:100%; min-height:70px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; resize:vertical; color:var(--ink); }
 #remGeneral { min-height:48px; font-size:15px; }
 .note .where { font:500 11px/1.4 var(--mono); color:var(--muted); margin:0 0 8px; }
 .note .row { margin-top:8px; }
+#noteThread { max-height:240px; overflow-y:auto; }
+#noteThread:empty { display:none; }
+.msg { margin:0 0 6px 22px; padding:6px 8px 7px; border:1px solid var(--ink); background:#fff; font:400 15px/1.35 var(--serif); overflow-wrap:anywhere; }
+.msg b { display:block; font:500 10px/1.3 var(--mono); color:var(--muted); text-transform:uppercase; margin-bottom:2px; }
+.msg.claude { margin:0 22px 6px 0; border-color:var(--done); background:#EEF6F1; }
+.msg.claude b { color:var(--done); }
+.rlist .w.c { color:var(--done); }
 .rlist { list-style:none; margin:0; padding:0; }
 .rlist li { display:grid; grid-template-columns:22px 1fr; gap:8px; padding:7px 0 9px; cursor:pointer; font-size:15px; line-height:1.3;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
@@ -252,6 +259,7 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
 
 <div class="note" id="note" hidden>
   <div class="where" id="noteWhere"></div>
+  <div id="noteThread"></div>
   <textarea id="noteText" aria-label="Remark" placeholder="What should change here?"></textarea>
   <div class="row"><button class="btn primary" id="noteOk" type="button">Save</button><button class="btn" id="noteCancel" type="button">Cancel</button><button class="btn" id="noteDel" type="button" hidden>Delete</button></div>
   <div class="row" id="micRow" hidden><button class="btn" id="noteMic" type="button" aria-pressed="false">Speak</button>
@@ -771,11 +779,21 @@ const newId = () => Math.random().toString(36).slice(2, 7);
 Object.values(remarks).forEach(r => (r.items || []).forEach(it => { if (!it.id) it.id = newId(); }));
 /* The session that treats remarks lists their ids in treated.json, beside the tool, in the same update that carries
    its changes. After the reload the tool reads the list and shows those remarks as treated. */
+/* thread.json holds the session's answers: [{ "id": "k3f9a", "reply": "The heading is 28px on phones now.", "done": true }, …].
+   Entries are only ever added. Each remark remembers how many of its entries it has taken in, so an answer lands once,
+   and a remark you reply to afterwards stays open until the session answers again. treated.json, the older list of ids, still works. */
 async function readTreated() {
   if (!/^https?:/.test(location.protocol)) return;
-  try { const r = await fetch('treated.json'); if (!r.ok) return; const ids = await r.json(); if (!Array.isArray(ids)) return;
-    let n = 0; Object.values(remarks).forEach(x => x.items.forEach(it => { if (!it.done && ids.includes(it.id)) { it.done = true; n++; } }));
-    if (n) { saveRem(); drawPins(); } } catch {}
+  const all = () => Object.values(remarks).flatMap(x => x.items); let n = 0;
+  try { const r = await fetch('treated.json'); if (r.ok) { const ids = await r.json();
+    if (Array.isArray(ids)) all().forEach(it => { if (!it.t0 && ids.includes(it.id)) { it.t0 = true; it.done = true; n++; } }); } } catch {}
+  try { const r = await fetch('thread.json'); if (r.ok) { const list = await r.json();
+    if (Array.isArray(list)) all().forEach(it => { const mine = list.filter(e => e && e.id === it.id);
+      for (let k = it.seen || 0; k < mine.length; k++) { const e = mine[k];
+        if (e.reply) (it.thread ||= []).push({ by:'claude', text:String(e.reply).slice(0, 600) });
+        it.done = e.done !== false; it.unread = true; n++; }
+      it.seen = Math.max(it.seen || 0, mine.length); }); } } catch {}
+  if (n) { saveRem(); drawPins(); }
 }
 const listFor = a => (remarks[keyOf(a)] ||= { general:'', items:[] });
 let remarking = false;
@@ -881,18 +899,28 @@ else if (self.SpeechRecognition || self.webkitSpeechRecognition) { $('micRow').h
 
 function openNote(x, y, it, i) {
   const n = $('note'), a = assets[current];
-  $('noteWhere').textContent = (i >= 0 ? `#${i + 1} · ` : '') + whereText(it, a);
-  $('noteText').value = it.text || '';
+  const talk = i >= 0 && (it.thread || []).length > 0;      // a remark the session has answered: a thread to reply in
+  $('noteWhere').textContent = (i >= 0 ? `#${i + 1} · ` : '') + (it.sel ? `${it.device} · on ${it.on ? `“${it.on.slice(0, 44)}”` : `a ${it.tag}`}` : whereText(it, a));
+  const box = $('noteThread'); box.textContent = '';
+  if (talk) [{ by:'you', text:it.text }, ...it.thread].forEach(m => { const d = document.createElement('div'); d.className = 'msg ' + (m.by === 'claude' ? 'claude' : 'you');
+    const who = document.createElement('b'); who.textContent = m.by === 'claude' ? 'Claude' : 'You'; d.append(who, m.text); box.appendChild(d); });
+  $('noteText').value = talk ? '' : it.text || '';
+  $('noteText').placeholder = talk ? 'Reply…' : 'What should change here?';
+  $('noteOk').textContent = talk ? 'Reply' : 'Save';
+  $('noteCancel').textContent = talk ? 'Close' : 'Cancel';
   $('noteDel').hidden = i < 0;
   n.hidden = false;
-  n.style.left = Math.min(x + 12, innerWidth - 296) + 'px';
-  n.style.top = Math.min(y + 12, innerHeight - n.offsetHeight - 8) + 'px';
+  box.scrollTop = box.scrollHeight;
+  n.style.left = Math.min(x + 12, innerWidth - 316) + 'px';
+  n.style.top = Math.max(8, Math.min(y + 12, innerHeight - n.offsetHeight - 8)) + 'px';
   $('noteText').focus();
+  if (it.unread) { delete it.unread; saveRem(); listRem(); }
   const close = () => { micStop(); n.hidden = true; };
   $('noteOk').onclick = () => {
     const t = $('noteText').value.trim();
     if (!t) { close(); return; }
-    it.text = t;
+    if (talk) { it.thread.push({ by:'you', text:t }); it.done = false; }      // your reply reopens the remark
+    else it.text = t;
     if (i < 0) { it.id = newId(); listFor(a).items.push(it); }
     saveRem(); close(); drawPins();
   };
@@ -929,11 +957,12 @@ function brief() {
     out.push(`## ${k}` + (a && a.nw ? ` (${a.nw}×${a.nh} px)` : ''));
     if (r.general) out.push('', r.general);
     out.push('');
-    r.items.forEach((it, i) => it.done || out.push(`${i + 1}. [${it.id}] ${it.text}`, `   Where: ${whereText(it, a)}.` + (it.sel ? '' : ` Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`)));
+    r.items.forEach((it, i) => it.done || out.push(`${i + 1}. [${it.id}] ${it.text}`, `   Where: ${whereText(it, a)}.` + (it.sel ? '' : ` Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`),
+      ...(it.thread || []).map(m => `   ${m.by === 'claude' ? 'Claude answered' : 'Yarden replied'}: ${m.text}`)));
     out.push('');
   }
   out.push('For a page, each remark names the element it was pinned to, as a CSS selector, and the phone it was written on. For an image or video, positions are measured on the file itself: 0% across is its left edge, 0% down its top edge.');
-  out.push('', 'Each remark has an id in square brackets. In the update that carries your changes, add the ids of the remarks you treated to treated.json beside the tool (a JSON array of strings; keep the ids already there). The tool then shows those remarks as treated.');
+  out.push('', 'Each remark has an id in square brackets. Answer each one in the tool: in the update that carries your changes, add an entry to thread.json beside the tool, a JSON array that only grows, such as {"id": "k3f9a", "reply": "The heading is 28px on phones now.", "done": true}. Keep the entries already there. A reply is one short sentence saying what changed; use "done": false when you need an answer first. A remark that already has answers is open again because of the last reply under it.');
   return out.join('\n');
 }
 
@@ -945,7 +974,7 @@ function listRem() {
   $('remCount').textContent = all.length ? `· ${fresh}` + (treated ? ` new, ${treated} treated` : '') : '';
   $('remTreated').hidden = !treated;
   $('remTreated').textContent = `Clear ${treated} treated`;
-  $('rlist').innerHTML = items.map((it, i) => `<li data-i="${i}" class="${it.done ? 'done' : ''}" title="Click to edit"><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${it.device.replace(/</g,'&lt;')}</span></span></li>`).join('');
+  $('rlist').innerHTML = items.map((it, i) => `<li data-i="${i}" class="${it.done ? 'done' : ''}" title="Click to edit"><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${it.device.replace(/</g,'&lt;')}</span>${(() => { const m = (it.thread || [])[(it.thread || []).length - 1]; return m ? `<span class="w${m.by === 'claude' ? ' c' : ''}">${m.by === 'claude' ? (it.unread ? 'New from Claude: ' : 'Claude: ') : 'You replied: '}${esc(m.text.slice(0, 90))}</span>` : ''; })()}</span></li>`).join('');
   const any = Object.values(remarks).some(r => r.items.length || r.general);
   $('remTools').hidden = !any && !items.length;
   if (document.activeElement !== $('remGeneral')) $('remGeneral').value = a ? listFor(a).general : '';
