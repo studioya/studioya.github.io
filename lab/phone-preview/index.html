@@ -41,7 +41,7 @@ input[type=number] { width:72px; }
 .pair { display:flex; gap:6px; }
 .pair input { flex:1; min-width:0; }
 .pair .btn { width:auto; }
-.seg { display:flex; }
+.seg { display:flex; flex-wrap:wrap; }
 .seg button { flex:1; min-height:34px; padding:0 8px; border:1px solid var(--ink); background:#fff; cursor:pointer; margin-left:-1px; white-space:nowrap; }
 .seg button:first-child { margin-left:0; }
 .seg button[aria-pressed=true], .opts button[aria-pressed=true] { background:var(--ink); color:#fff; }
@@ -418,10 +418,10 @@ function layout() {
     scales = ds.map(() => s);
   }
   slots.forEach((slot, j) => {
-    const d = ds[j], s = scales[j], W = d.w + 2*b, H = d.h + 2*b;
+    const d = ds[j], q = d.w * (devicePixelRatio || 1), s = Math.max(1, Math.round(scales[j] * q)) / q, W = d.w + 2*b, H = d.h + 2*b;   /* the screen's width lands on whole monitor pixels, so the page keeps its exact width */
     const box = slot.querySelector('.box'), ph = slot.querySelector('.phone');
     box.style.width = W*s + 'px'; box.style.height = H*s + 'px';
-    ph.style.transform = `scale(${s})`;
+    ph.style.zoom = s;   /* zoom, not a transform: the page is drawn again at the smaller size, so its text stays sharp */
     slot.style.width = Math.max(W*s, 170) + 'px';
     slot.dataset.scale = s;
   });
@@ -442,7 +442,10 @@ function fill() {
     if (a.kind === 'image') { m = new Image(); m.src = a.src; m.alt = a.name; m.decoding = 'async'; }
     else if (a.kind === 'video') { m = document.createElement('video'); m.src = a.src; m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
     else { m = document.createElement('iframe'); m.title = a.name; m.setAttribute('referrerpolicy', 'no-referrer');
-      if (a.doc != null) { m.className = 'bridged'; m.setAttribute('sandbox', 'allow-scripts'); m.srcdoc = withBridge(a, +el.dataset.slot); }
+      if (a.doc != null) { m.className = 'bridged'; m.setAttribute('sandbox', 'allow-scripts'); const doc = withBridge(a, +el.dataset.slot);
+        /* a page measures its screen the moment it opens, and a new frame can report no size, or a wrong one, for its first moments (worse in a slow viewer).
+           So a blank primer goes in first and says what size it sees; the page itself opens once that is the phone's size */
+        m._doc = doc; m.srcdoc = PRIMER; m._t = setTimeout(() => openDoc(m), 2500); }
       else m.src = a.src; }
     if (S.fit === 'actual' && a.nw && a.kind !== 'page') m.style.width = (a.nw / d.dpr) + 'px';
     el.appendChild(m);
@@ -511,6 +514,8 @@ const BRIDGE = `(() => {
   const slot = __SLOT__, de = document.documentElement, say = m => parent.postMessage(Object.assign({ pp:1, slot }, m), '*');
   const max = () => Math.max(1, de.scrollHeight - innerHeight);
   let quiet = 0, rem = false, pins = [];
+  /* opened while still hidden (no height): ask to be opened again once there is a screen to measure */
+  if (innerHeight < 40) addEventListener('resize', function again() { if (innerHeight >= 40) { removeEventListener('resize', again); say({ t:'again' }); } });
   /* the page is told the phone's pixel density, not the monitor's, so what it draws itself (a canvas) is as fine as on the phone */
   if (__DPR__ > (self.devicePixelRatio || 1)) try { Object.defineProperty(self, 'devicePixelRatio', { configurable:true, get: () => __DPR__ }); } catch {}
   /* the frame is sandboxed, so the page's own fetches of its own files go through the tool */
@@ -595,6 +600,8 @@ const BRIDGE = `(() => {
   addEventListener('resize', draw); addEventListener('load', () => { draw(); say({ t:'ready' }); });
   document.readyState === 'complete' ? say({ t:'ready' }) : document.addEventListener('DOMContentLoaded', () => say({ t:'ready' }));
 })();`;
+const PRIMER = `<script>const s=()=>parent.postMessage({pp:1,t:'size',w:innerWidth,h:innerHeight},'*');s();onresize=s;onload=s;setInterval(s,120)<\/script>`;
+const openDoc = f => { if (!f._doc) return; clearTimeout(f._t); const d = f._doc; f._doc = null; f.srcdoc = d; };
 function withBridge(a, slot) {
   const dv = DEVICES[S.slots[slot]] || {};
   const base = `<base href="${a.base.replace(/"/g, '&quot;')}">`;
@@ -611,6 +618,8 @@ addEventListener('message', e => {
   const f = frames().find(x => x.contentWindow === e.source); if (!f) return;
   const el = f.closest('.content'), a = assets[current]; if (!a) return;
   const at = (x, y) => { const r = f.getBoundingClientRect(), s = +el.closest('.slot').dataset.scale || 1; return [r.left + x * s, r.top + y * s]; };
+  if (m.t === 'size') { if (f._doc && Math.abs(m.w - f.clientWidth) <= 1 && Math.abs(m.h - f.clientHeight) <= 2) openDoc(f); return; }
+  if (m.t === 'again') { f.srcdoc = f.srcdoc; return; }
   if (m.t === 'fetch') { const back = o => e.source.postMessage(Object.assign({ pp:1, t:'fetched', id:m.id }, o), '*', o.buf ? [o.buf] : []);
     if (!String(m.url).startsWith(new URL('.', a.base).href)) return back({});
     fetch(m.url).then(async r => back({ status:r.status, type:r.headers.get('content-type'), buf: await r.arrayBuffer() })).catch(() => back({})); return; }
