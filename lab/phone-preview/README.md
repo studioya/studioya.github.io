@@ -11,12 +11,12 @@ A single page for seeing an image, a video, or a web page as it appears on phone
 
 ## Web pages
 
-A page the tool can read is put in all three phones, scrolling together, with remarks pinned to its elements. The tool can read a page bundled beside it or one on its own site. Any other site goes in as a plain frame, if that site allows framing: it scrolls, but each phone on its own.
+A page the tool can read is put in all three phones, scrolling together, with remarks pinned to its elements. A link opens the page it leads to when that page is in the bundle, matched by its `at`; otherwise the tool says the page is not loaded. The tool can read a page bundled beside it or one on its own site. Any other site goes in as a plain frame, if that site allows framing: it scrolls, but each phone on its own.
 
 A bundle is a folder:
 
 - `index.html`, this tool, unchanged;
-- `pages.json`, a list such as `["page/home.html.txt"]`;
+- `pages.json`, a list such as `[{"file": "page/home.html.txt", "at": "/"}, {"file": "page/tools.html.txt", "at": "/tools/"}]`, where `at` is the page's address on its site;
 - `page/<name>.html.txt`, each page's HTML (the `.txt` keeps a host from adding its own scripts to it);
 - the page's own files under `page/`, addressed relatively.
 

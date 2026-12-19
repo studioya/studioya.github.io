@@ -1,7 +1,7 @@
 """Bundles one page of the site with the phone preview tool, so the page can be scrolled on the tool's phones
 anywhere the bundle is served: as a Claude artifact, or from any web server.
 
-The bundle is a folder: index.html is the tool (lab/phone-preview/index.html, unchanged), pages.json lists the pages,
+The bundle is a folder: index.html is the tool (lab/phone-preview/index.html, unchanged), pages.json lists the pages and their site addresses,
 each page is page/<its address>.html.txt, and the page's own files (images, styles, scripts) sit under page/ at their site paths. Every local address in the page
 is rewritten to be relative, so the bundle does not depend on where it is served from. Files that a script loads by
 itself (a worker, data it fetches) are not followed; name them with --also.
@@ -92,7 +92,8 @@ for page in pages:
     # saved as .html.txt: a host may add its own scripts to an .html file it serves, and the tool wants the page as written
     name = (posixpath.dirname(page).replace('/', '-') or 'home') + '.html.txt'
     open(os.path.join(OUT, 'page', name), 'w', encoding='utf-8').write(pack(page))
-    names.append('page/' + name)
+    # at: the page's address on the site, which is how the tool matches a link to a page it holds
+    names.append({'file': 'page/' + name, 'at': '/' + (posixpath.dirname(page) + '/' if posixpath.dirname(page) else '')})
 open(os.path.join(OUT, 'pages.json'), 'w').write(json.dumps(names))
 shutil.copyfile(TOOL, os.path.join(OUT, 'index.html'))
 size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)

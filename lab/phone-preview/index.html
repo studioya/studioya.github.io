@@ -539,7 +539,7 @@ const BRIDGE = `(() => {
         fx: r.width ? (e.clientX - r.left) / r.width : .5, fy: r.height ? (e.clientY - r.top) / r.height : .5, scroll: Math.round(scrollY) });
       return; }
     const a = e.target.closest && e.target.closest('a[href]');
-    if (a && !a.getAttribute('href').startsWith('#')) e.preventDefault();    /* links stay put: this is one page */
+    if (a && !a.getAttribute('href').startsWith('#')) { e.preventDefault(); say({ t:'nav', href:a.getAttribute('href') }); }    /* the tool opens the linked page, if it holds it */
   }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' || ((e.key === 'r' || e.key === 'R') && !e.target.closest('input,textarea,select'))) say({ t:'key', key:e.key }); });
   addEventListener('resize', draw); addEventListener('load', () => { draw(); say({ t:'ready' }); });
@@ -565,6 +565,7 @@ addEventListener('message', e => {
     fetch(m.url).then(async r => back({ status:r.status, type:r.headers.get('content-type'), buf: await r.arrayBuffer() })).catch(() => back({})); return; }
   if (m.t === 'scroll') { pageF = m.f; tell({ t:'scroll', f:m.f }, e.source); }
   else if (m.t === 'ready') { f.contentWindow.postMessage({ pp:1, t:'rem', on:remarking }, '*'); if (pageF) f.contentWindow.postMessage({ pp:1, t:'scroll', f:pageF }, '*'); drawPins(); }
+  else if (m.t === 'nav') follow(a, String(m.href));
   else if (m.t === 'key') { if (m.key === 'Escape') { setRemarking(false); $('note').hidden = true; } else setRemarking(!remarking); }
   else if (m.t === 'pin') { const it = listFor(a).items[m.i]; if (it) openNote(...at(m.x, m.y), it, m.i); }
   else if (m.t === 'click') { const d = DEVICES[S.slots[+el.dataset.slot]];
@@ -592,8 +593,21 @@ async function prepare(a) {
   h = h.replace(/<(img|source|video)\b[^>]*>/gi, tag => tag.replace(/\s(src|srcset|poster)=(["'])([^"']*)\2/gi, (m, n, q, v) => local(v.trim().split(/\s+/)[0] || '#') ? ` data-pp-${n.toLowerCase()}=${q}${v}${q}` : m));
   a.html = h;
 }
-async function addPage(name, doc, base) {
-  const a = { kind:'page', name, doc, base, src:base };
+/* a link inside a page: open the page it leads to, when the tool holds it */
+const pathKey = p => p.replace(/[?#].*$/, '').replace(/index\.html?$/i, '').replace(/\.html?$/i, '').replace(/^\/+|\/+$/g, '');
+function toast(text) { stage.querySelector('.cue.t')?.remove(); stage.insertAdjacentHTML('afterbegin', `<div class="cue t"></div>`);
+  const c = stage.querySelector('.cue.t'); c.textContent = text; setTimeout(() => c.remove(), 3200); }
+function follow(a, href) {
+  if (/^(mailto|tel|sms):/i.test(href)) return toast('That link opens ' + href.split(':')[0] + ', outside the page');
+  if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(href)) { let h = href; try { h = new URL(href, 'https://x').hostname; } catch {} return toast('That link leaves the site, to ' + h); }
+  let key; try { key = pathKey(new URL(href, 'https://x' + (a.at || '/')).pathname); } catch { return; }
+  const i = assets.findIndex(x => x.kind === 'page' && x.doc != null && (x.at != null ? pathKey(x.at) === key
+    : (/^(home|index|page)$/.test(x.name) ? '' : x.name) === key.split('/').pop()));
+  if (i < 0) return toast(`“/${key}” is not one of the pages loaded here`);
+  if (i !== current) { pageF = 0; select(i); }
+}
+async function addPage(name, doc, base, at) {
+  const a = { kind:'page', name, doc, base, src:base, at };
   try { await prepare(a); } catch {}
   assets.push(a);
   current = assets.length - 1;
@@ -607,8 +621,10 @@ async function bundled() {
   let list = ['page/index.html'];
   try { const r = await fetch('pages.json'); if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) list = j; } } catch {}
   const got = [];
-  for (const path of list) { try { const r = await fetch(path); if (r.ok) got.push([path, await r.text()]); } catch {} }
-  for (const [path, doc] of got) await addPage(path.replace(/^page\//, '').replace(/\.txt$/, '').replace(/(^|\/)index\.html$|\.html$/, '') || 'page', doc, new URL(path, location.href).href);
+  /* an entry is a file's path, or { file, at, name }: at is the page's address on its site, which is how links find it */
+  for (const e of list) { const path = typeof e === 'string' ? e : e && e.file; if (!path) continue;
+    try { const r = await fetch(path); if (r.ok) got.push([path, await r.text(), e]); } catch {} }
+  for (const [path, doc, e] of got) await addPage(e.name || path.replace(/^page\//, '').replace(/\.txt$/, '').replace(/(^|\/)index\.html$|\.html$/, '') || 'page', doc, new URL(path, location.href).href, typeof e.at === 'string' ? e.at : undefined);
   if (got.length > 1) select(assets.length - got.length);
   save();
 }
