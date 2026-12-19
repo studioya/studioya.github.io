@@ -53,7 +53,7 @@ tiltbar = ('<div class="tiltbar">' + icon + '<div class="txt"><p class="how">Tip
 # iPhones: a note over the bowl; a tap on it asks for the sensors
 tiltask = ('<button type="button" class="tiltask" hidden><span class="tape">iPhone</span>'
            '<span class="msg">An iPhone asks before a page can read the tilt. Tap here, then Allow, to steer the print by tilting.</span></button>')
-band = band.replace('</figure>', tiltask + '</figure>', 1).replace('<div class="gauge"', tiltbar + '<div class="gauge"', 1).replace('<span class="what">', lock + '<span class="what">', 1)
+band = band.replace('</figure>', tiltask + '</figure>', 1).replace('<div class="gauge"', tiltbar + '<div class="gauge"', 1)
 app = app.replace(hero.group(0), band)
 app = app.replace('src="/img/site/', 'src="img/site/').replace('src="/img/', 'src="img/')
 CSS = css + r"""
@@ -836,7 +836,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      wobbles smaller than HOLD_DEG, and lets go once the tilt has moved slower than RELEASE_SPEED for RELEASE_MS.
      Speeds come from the smoothed angle, never the gyroscope, which reads every footstep */
   /* from the first recorded session (11 December): ranges widened to match how far a hand actually tips and rolls, and the rest follows the hand faster */
-  const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200, PUSH: 0, REST_MS: 6000, PUSH_DRIFT: .3 };
+  const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200, PUSH: 1, REST_MS: 6000, PUSH_DRIFT: .3 };
   try { const q = new URLSearchParams(location.search); for (const k in T) if (q.has(k.toLowerCase())) T[k] = +q.get(k.toLowerCase()); } catch (e) {}   /* ?engage_deg=6 and so on, from a tuning session */
   const TUNE = new URLSearchParams(location.search).has('tune');
   /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
@@ -875,7 +875,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     const fspd = dt > 0 ? Math.abs(ang - A.last) / dt : 0; A.last = ang;
     A.spd += (fspd - A.spd) * Math.min(1, dt * 4);   /* about a quarter second's average */
     if (T.PUSH) {
-      /* TRIAL (?push=1; Yarden, 19 December): a tilt only pushes. Tilting away from where the phone rests moves the value,
+      /* Since 19 December 2026 (Yarden; ?push=0 brings the old clutch back): a tilt only pushes. Tilting away from where the phone rests moves the value,
          by as much as the tilt goes further than it has been on this outing; bringing the phone back moves nothing, and the
          print carries on by itself. Tilting away again pushes again, on top; the other way from rest pushes back. Where the
          phone rests stays put through an outing, and moves to a new angle only once the phone has been held still there for REST_MS */
@@ -908,7 +908,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      out watching from wherever the phone is held, so nothing jumps */
   const lockBtn = document.querySelector('.lock'), app = document.querySelector('.band');
   let locked = false;
-  lockBtn.addEventListener('click', () => {
+  if (lockBtn) lockBtn.addEventListener('click', () => {   /* the button is gone since a tilt only pushes (19 December 2026); kept in case it returns */
     locked = !locked; lockBtn.setAttribute('aria-pressed', locked); lockBtn.querySelector('span').textContent = locked ? 'Locked' : 'Lock';
     app.classList.toggle('locked', locked);
     for (const A of [RA, TA]) { A.on = false; A.rest = null; }
