@@ -111,6 +111,7 @@ HE = {
     'G-code muddler': 'מבלבל G‑code',
     '(3D print)': '(הדפסת תלת־ממד)',
     'What is this? →': 'מה זה? ←',
+    'About the project →': 'על הפרויקט ←',
     '01 What I do': '01 מה אני עושה',
     'The Craft of Crafting: what makes a digital piece crafted, and a laser that glazes clay.':
         'מלאכת המלאכה: מה הופך עבודה דיגיטלית לעבודת מלאכה, ולייזר שמזגג חימר.',

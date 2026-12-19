@@ -148,13 +148,14 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
 @media (max-width: 700px) {
-  .top.hasmenu { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
+  .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
   .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
   .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
   .navtoggle path { transition: transform .15s, opacity .15s; transform-origin: 11px 11px; }
   .navtoggle[aria-expanded="true"] .l1 { transform: translateY(5px) rotate(45deg); } .navtoggle[aria-expanded="true"] .l2 { opacity: 0; } .navtoggle[aria-expanded="true"] .l3 { transform: translateY(-5px) rotate(-45deg); }
   .navtoggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .top.hasmenu .nav { display: none; flex: 0 0 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; margin-top: 14px; font-size: 16px; border-top: 1px solid var(--ink); }
+  /* the open menu lies over the page instead of pushing it down (Yarden, 19 December 2026) */
+  .top.hasmenu .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 30; box-sizing: border-box; padding: 0 16px 14px; flex-direction: column; flex-wrap: nowrap; gap: 0; font-size: 16px; background: #ffffff; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); box-shadow: 0 14px 24px rgba(38,36,34,.16); max-height: calc(100vh - 100%); max-height: calc(100dvh - 80px); overflow-y: auto; }
   .top.hasmenu .nav.open { display: flex; }
   .top.hasmenu .nav > a { padding: 13px 2px; border-bottom: 1px solid rgba(38,36,34,.18); }
   .top.hasmenu .nav .lang { top: 0; font-size: 18px; }

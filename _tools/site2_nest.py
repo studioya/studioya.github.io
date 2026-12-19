@@ -33,7 +33,8 @@ band = ('<section class="band" aria-label="The G-code muddler. Up and down the b
         '<div class="gauge" aria-hidden="true"><span class="cap">Print</span><div class="rule"><i class="mk"></i><span>Done</span><span>Halfway</span><span>Start</span></div><output>100%</output></div>'
         '<div class="hgauge" aria-hidden="true"><span class="cap">Jitter</span><div class="rule"><i class="mk"></i><span>0%</span><span>0.5%</span><span>1%</span></div><output>0.50%</output></div>'
         '<div class="bandfoot"><span class="ro">READY</span><span class="what"><span class="tagline"><b>G-code muddler</b> (3D print)</span>'
-        '<a class="btn whatis" href="/work/g-code-muddler/"><span class="long">What is this? →</span><span class="short" aria-hidden="true">?</span></a></span></div>'
+        '<a class="btn whatis" href="/work/g-code-muddler/"><span class="long">What is this? →</span><span class="short" aria-hidden="true">?</span></a>'
+        '<span class="whatip" id="whatip" role="tooltip" hidden><span class="tagline"><b>G-code muddler</b> (3D print)</span> <a class="whatis" href="/work/g-code-muddler/">About the project →</a></span></span></div>'
         '</section><div class="wrap">')
 # the phone's controls, on the homepage too (shown only on phones, see the CSS at 700px): a strip over the machine with
 # a phone icon showing the two tilts and the sensor's state, and a lock beside the readout
@@ -133,6 +134,7 @@ html, body { background: #FFFFFF; }
 .tagline { font: 400 12px/1 var(--mono); color: var(--muted); background: rgba(255,255,255,.86); padding: 6px 8px; }
 /* the way into the project: the secondary button, ink outline on white, square corners */
 .whatis .short { display: none; }
+.whatip { display: none; }
 .btn.whatis { pointer-events: auto; min-height: 36px; padding: 0 14px; font: 500 13px/1 var(--mono); background: #FFFFFF; color: var(--ink); cursor: pointer; }
 @media (hover: hover) { .btn.whatis:hover { background: var(--ink); color: var(--on-ink); } }
 @media (max-width: 900px) { .band { height: auto; min-height: 640px; cursor: default; } .band-in { align-items: flex-end; padding-bottom: 60px; } .gcode { display: none; } }
@@ -154,7 +156,17 @@ JS = r"""
   const UP = '#1F4FA0', DOWN = '#B4593A', INK = '38,36,34';
   /* the nozzle comes from the page (data-nozzle): 0.4 for his Cura file, 0.8 for the re-slice */
   const MOBILE = stage.dataset.mobile === '1' || matchMedia('(max-width: 700px)').matches;   /* the test page, or a phone */
-  if (MOBILE) { const w = document.querySelector('.bandfoot .whatis'); if (w) stage.appendChild(w); }   /* on a phone, "What is this?" sits inside the animation's rectangle */
+  if (MOBILE) {
+    const w = document.querySelector('.bandfoot .btn.whatis'), tip = document.querySelector('.bandfoot .whatip');
+    if (w) stage.appendChild(w);
+    if (w && tip) {   /* the ? opens a small box with the piece's name and a link to its page; it does not navigate by itself (Yarden, 19 December 2026) */
+      stage.appendChild(tip); w.setAttribute('role', 'button'); w.setAttribute('aria-expanded', 'false'); w.setAttribute('aria-controls', 'whatip');
+      const set = (o) => { tip.hidden = !o; w.setAttribute('aria-expanded', o); };
+      w.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); set(tip.hidden); });
+      document.addEventListener('click', (e) => { if (!tip.hidden && !tip.contains(e.target)) set(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tip.hidden) { set(false); w.focus(); } });
+    }
+  }   /* on a phone, "What is this?" sits inside the animation's rectangle */
   const NOZZLE = +(stage.dataset.nozzle || .8), EXW = NOZZLE * 1.1, MAXJ = .01, XY_MM = 3;
   /* the jitter scale: linear (the gauge's height is the jitter), or log over data-decades decades: with 2, the gauge's
      lower half runs 0.01% to 0.1% and its upper half 0.1% to 1%, with 0% snapped at the bottom */
@@ -780,6 +792,12 @@ CSS += r"""
   .stage > .whatis { position: absolute; left: 10px; bottom: 10px; z-index: 2; width: 36px; height: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none; }
   .stage > .whatis .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stage > .whatis .short { display: inline; }
+  .stage > .whatis[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
+  .stage > .whatip { position: absolute; left: 10px; bottom: 54px; z-index: 3; max-width: calc(100% - 20px); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #ffffff; border: 1px solid var(--ink); font-size: 14px; line-height: 1.35; color: var(--ink); pointer-events: auto; }
+  .stage > .whatip[hidden] { display: none; }
+  .stage > .whatip .tagline { display: inline; }
+  .stage > .whatip a { color: var(--ink); text-decoration: underline; font: 500 13px/1.2 var(--mono); padding: 6px 0; }
+  html[dir=rtl] .stage > .whatip { direction: rtl; }
 }
 """
 if os.environ.get('MOBILE') == '1':
