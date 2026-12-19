@@ -223,6 +223,7 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
     <div class="seg" id="zoomSeg" role="group" aria-label="Size on this monitor">
       <button type="button" data-v="fit" title="As large as the window allows, all phones on one scale">Fit window</button>
       <button type="button" data-v="real" title="The true physical size of each phone">Real size</button>
+      <button type="button" data-v="big" title="Enlarged, for reading detail: one page pixel per monitor pixel. The phone's own screen is about three times finer still">Close up</button>
     </div>
     <button class="linkbtn" id="recal" type="button" hidden>Calibrate real size again</button>
     <label class="chk"><input type="checkbox" id="compare" checked> Android and iPhone beside it</label>
@@ -406,6 +407,8 @@ function layout() {
   let scales;
   if (S.zoom === 'real' && S.pxmm) {
     scales = ds.map(d => S.pxmm * d.mm / d.w);
+  } else if (S.zoom === 'big') {
+    scales = ds.map(() => 1);
   } else {
     const availH = stage.clientHeight - 34 - 36 - 84;
     const availW = stage.clientWidth - 48 - 40 * (ds.length - 1);
@@ -508,6 +511,8 @@ const BRIDGE = `(() => {
   const slot = __SLOT__, de = document.documentElement, say = m => parent.postMessage(Object.assign({ pp:1, slot }, m), '*');
   const max = () => Math.max(1, de.scrollHeight - innerHeight);
   let quiet = 0, rem = false, pins = [];
+  /* the page is told the phone's pixel density, not the monitor's, so what it draws itself (a canvas) is as fine as on the phone */
+  if (__DPR__ > (self.devicePixelRatio || 1)) try { Object.defineProperty(self, 'devicePixelRatio', { configurable:true, get: () => __DPR__ }); } catch {}
   /* the frame is sandboxed, so the page's own fetches of its own files go through the tool */
   const real = self.fetch, waiting = {}; let seq = 0;
   self.fetch = (input, init) => { let u; try { u = new URL(typeof input === 'string' ? input : input.url, document.baseURI).href; } catch { return real(input, init); }
@@ -591,9 +596,10 @@ const BRIDGE = `(() => {
   document.readyState === 'complete' ? say({ t:'ready' }) : document.addEventListener('DOMContentLoaded', () => say({ t:'ready' }));
 })();`;
 function withBridge(a, slot) {
+  const dv = DEVICES[S.slots[slot]] || {};
   const base = `<base href="${a.base.replace(/"/g, '&quot;')}">`;
   const bars = '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>';      // a phone shows no scrollbar
-  const tag = `<script>${BRIDGE.replace('__SLOT__', slot).replaceAll('__ROOT__', JSON.stringify(new URL('.', a.base).href))}<\/script>`;
+  const tag = `<script>${BRIDGE.replace('__SLOT__', slot).replaceAll('__DPR__', +dv.dpr || 0).replaceAll('__ROOT__', JSON.stringify(new URL('.', a.base).href))}<\/script>`;
   const h = a.html || a.doc;
   return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + base + bars + tag) : base + bars + tag + h;
 }
