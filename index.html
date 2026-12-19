@@ -897,7 +897,10 @@ html, body { background: #FFFFFF; }
     if (MOBILE) {   /* on the phone, down the first screen: the tilt tip and the print gauge from the top of the piece, the jitter gauge and the
                        readout over its lower part, and the intro's panel over its foot */
       if (!layers || !sc) return;
-      const gg = mark.closest('.gauge'), top = Math.max(8, Math.round(base - ZMAX * sc - (R + XY_MM) * SQ * sc)), it = Math.round(H * .8), hg = it - 88;
+      const gg = mark.closest('.gauge'), top = Math.max(8, Math.round(base - ZMAX * sc - (R + XY_MM) * SQ * sc)), h1 = intro.querySelector('h1'),
+        /* the intro's panel starts high enough for the first line of its heading to show on the first screen, whatever the phone */
+        need = h1 ? (h1.getBoundingClientRect().top - intro.getBoundingClientRect().top) + (parseFloat(getComputedStyle(h1).lineHeight) || 48) * 1.2 + 6 : 0,
+        it = Math.round(Math.min(H * .8, H - need)), hg = it - 88;
       band.style.setProperty('--intro-top', it + 'px'); band.style.setProperty('--ro-top', (it - 32) + 'px'); band.style.setProperty('--hg-top', hg + 'px');
       band.style.setProperty('--piece-top', top + 'px');
       band.style.setProperty('--tip-w', Math.round(Math.max(76, Math.min(104, cx - (R + XY_MM) * sc - 12 - 8))) + 'px');   /* a narrow column, clear of the piece */
