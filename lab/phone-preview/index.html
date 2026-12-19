@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phone preview — Yarden Amir</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root { --ground:#FFFFFF; --ink:#262422; --muted:#5F5A52; --warn:#F2C200; --laser:#E5322B;
+  --serif:'EB Garamond', Garamond, 'Times New Roman', serif; --mono:'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; color:var(--ink); font:400 17px/1.5 var(--serif); display:flex; flex-direction:column;
+  background-color:var(--ground); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+button, select, input { font:500 13px/1 var(--mono); color:var(--ink); }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+a { color:var(--ink); text-underline-offset:3px; }
+[hidden] { display:none !important; }
+
+.tape { display:inline-block; background:var(--ink); color:#fff; font:700 12px/1 var(--mono); text-transform:uppercase;
+  letter-spacing:.01em; padding:5px 8px 4px; transform:rotate(-.6deg); white-space:nowrap; }
+.tape.alt { transform:rotate(.5deg); }
+.btn { min-height:34px; padding:0 12px; border:1px solid var(--ink); border-radius:0; background:#fff; cursor:pointer; white-space:nowrap; }
+.btn.primary { background:var(--ink); color:#fff; }
+.btn.primary:hover { background:repeating-linear-gradient(45deg,var(--ink) 0 2.4px,#4a4642 2.4px 4.8px); }
+.btn:disabled { opacity:.4; cursor:default; }
+select, input[type=text], input[type=number] { min-height:34px; border:1px solid var(--ink); border-radius:0; background:#fff; padding:0 8px; }
+input[type=number] { width:72px; }
+
+/* toolbar */
+.bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:14px 20px 12px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
+.bar h1 { margin:0 8px 0 0; font:500 24px/1 var(--serif); white-space:nowrap; }
+.grp { display:flex; align-items:center; gap:6px; }
+.grp > .lab { font:500 12px/1 var(--mono); color:var(--muted); margin-right:2px; }
+.seg { display:flex; }
+.seg button { min-height:34px; padding:0 10px; border:1px solid var(--ink); background:#fff; cursor:pointer; margin-left:-1px; }
+.seg button:first-child { margin-left:0; }
+.seg button[aria-pressed=true] { background:var(--ink); color:#fff; }
+.chk { display:flex; align-items:center; gap:6px; font:500 13px/1 var(--mono); cursor:pointer; white-space:nowrap; }
+.chk input { accent-color:var(--ink); width:15px; height:15px; margin:0; }
+#url { width:240px; }
+
+/* assets strip */
+.strip { display:flex; gap:8px; padding:10px 20px 0; overflow-x:auto; }
+.strip:empty { display:none; }
+.thumb { position:relative; flex:none; width:56px; height:56px; border:1px solid var(--ink); padding:0; background:#fff; cursor:pointer; overflow:hidden; }
+.thumb img, .thumb video { width:100%; height:100%; object-fit:cover; display:block; }
+.thumb .tx { font:500 9px/1.1 var(--mono); padding:3px; word-break:break-all; }
+.thumb[aria-pressed=true] { outline:3px solid var(--ink); outline-offset:1px; }
+.thumb .x { position:absolute; top:0; right:0; width:16px; height:16px; background:var(--ink); color:#fff; font:700 11px/16px var(--mono); text-align:center; }
+
+/* stage */
+.stage { flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; gap:36px; padding:18px 20px 20px; position:relative; }
+.slot { display:flex; flex-direction:column; align-items:center; gap:8px; flex:none; }
+.slot .head { display:flex; align-items:center; gap:8px; }
+.slot select { min-height:28px; font-size:12px; max-width:220px; }
+.read { font:500 12px/1.45 var(--mono); color:var(--muted); text-align:center; max-width:100%; }
+.read b { color:var(--ink); font-weight:500; }
+.sharp i { width:8px; height:8px; border-radius:50%; display:inline-block; border:1px solid var(--ink); margin-right:6px; }
+.sharp.ok i { background:#fff; }
+.sharp.soft i { background:var(--warn); }
+.box { position:relative; flex:none; }
+.phone { position:absolute; left:0; top:0; transform-origin:0 0; }
+/* the body: a line drawing, with dimension marks */
+.body { position:absolute; inset:0; border:1.5px solid var(--ink); background:#fff; }
+.screen { position:absolute; overflow:hidden; background:var(--scr, #111); }
+.content { position:absolute; left:0; right:0; overflow:auto; scrollbar-width:none; }
+.content::-webkit-scrollbar { display:none; }
+.content > img, .content > video { display:block; }
+.content.width > img, .content.width > video { width:100%; height:auto; }
+.content.fill > img, .content.fill > video, .content.fit > img, .content.fit > video { width:100%; height:100%; }
+.content.fill > img, .content.fill > video { object-fit:cover; }
+.content.fit > img, .content.fit > video { object-fit:contain; }
+.content.fit, .content.fill { overflow:hidden; }
+.content.actual > img, .content.actual > video { margin:0 auto; max-width:none; }
+.content > iframe { border:0; width:100%; height:100%; display:block; background:#fff; }
+.empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px;
+  color:#bbb; font:500 13px/1.5 var(--mono); }
+/* system chrome, drawn over the screen */
+.sys { position:absolute; left:0; right:0; pointer-events:none; color:#fff; font:600 14px/1 -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.sys.light { color:#000; }
+.status { top:0; display:flex; align-items:center; justify-content:space-between; }
+.status .r { display:flex; gap:5px; align-items:center; }
+.status .r span { display:inline-block; }
+.cut { position:absolute; background:#000; pointer-events:none; }
+.homebar { position:absolute; left:50%; transform:translateX(-50%); height:5px; border-radius:3px; background:currentColor; }
+.addr { position:absolute; left:0; right:0; display:flex; align-items:center; pointer-events:none; }
+.addr .pill { flex:1; height:36px; border-radius:18px; display:flex; align-items:center; padding:0 14px; font:400 14px/1 -apple-system, Roboto, sans-serif; color:#555; background:#eee; overflow:hidden; white-space:nowrap; }
+.guide { position:absolute; left:0; right:0; border-top:1px dashed var(--laser); pointer-events:none; }
+.dim { position:absolute; font:500 11px/1 var(--mono); color:var(--muted); white-space:nowrap; }
+
+/* remarks */
+.remarking .content { cursor:crosshair; }
+.remarking .content iframe { pointer-events:none; }
+.pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+  background:var(--laser); border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.4); z-index:3; pointer-events:auto; cursor:pointer; }
+.pin span { display:block; transform:rotate(45deg); color:#fff; font:700 11px/20px var(--mono); text-align:center; }
+.pin.here { background:var(--ink); }
+#remBtn[aria-pressed=true] { background:var(--laser); border-color:var(--laser); color:#fff; }
+.note { position:fixed; z-index:30; width:280px; background:#fff; border:1.5px solid var(--ink); padding:10px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+.note textarea { width:100%; min-height:70px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; resize:vertical; }
+.note .where { font:500 11px/1.4 var(--mono); color:var(--muted); margin:6px 0 8px; }
+.note .row { margin-top:0; }
+.rlist { list-style:none; margin:0 0 12px; padding:0; max-height:46vh; overflow:auto; }
+.rlist li { display:grid; grid-template-columns:28px 1fr auto; gap:8px; align-items:start; padding:9px 0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
+.rlist .n { font:700 13px/1.4 var(--mono); }
+.rlist .w { display:block; font:500 11px/1.4 var(--mono); color:var(--muted); }
+.rlist button { min-height:26px; font-size:11px; padding:0 8px; }
+.rlist:empty::after { content:'No remarks yet. Turn on Remark, then click a spot on any screen.'; font:500 13px/1.5 var(--mono); color:var(--muted); }
+#remDlg { max-width:min(640px, 94vw); width:640px; }
+#remDlg textarea { width:100%; min-height:54px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; }
+.copied { font:500 12px/1 var(--mono); color:var(--muted); }
+
+/* dialogs */
+dialog { border:1.5px solid var(--ink); border-radius:0; padding:22px 24px; max-width:min(560px, 94vw); color:var(--ink); background:#fff; }
+dialog::backdrop { background:rgba(38,36,34,.35); }
+dialog h2 { margin:10px 0 8px; font:500 24px/1.2 var(--serif); }
+dialog p { margin:0 0 12px; text-wrap:pretty; }
+.card { width:calc(85.6mm); height:calc(53.98mm); border:1.5px solid var(--ink); border-radius:3mm; margin:14px 0;
+  background:repeating-linear-gradient(45deg, #fff 0 4px, #f1efec 4px 8px); }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+.row input[type=range] { flex:1; accent-color:var(--ink); }
+
+.drop { position:fixed; inset:12px; border:2px dashed var(--ink); background:rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; font:500 18px/1 var(--mono); z-index:20; pointer-events:none; }
+
+/* opened on a phone: what this phone reports */
+.mine { padding:24px 20px; font:500 15px/1.6 var(--mono); }
+.mine .big { font-size:30px; line-height:1.2; margin:10px 0 16px; color:var(--ink); }
+</style>
+</head>
+<body>
+
+<section class="mine" id="mine" hidden>
+  <span class="tape">This phone</span>
+  <div class="big" id="mineSize"></div>
+  <div id="mineMore"></div>
+  <p style="font-family:var(--serif);font-size:17px">These are the numbers to use for this phone. On the computer, pick <b>Custom</b> in the main phone's menu and type in the width, height, and pixel ratio. <a href="#" id="mineGo">Open the full tool here anyway</a></p>
+</section>
+
+<header class="bar" id="bar">
+  <h1>Phone preview</h1>
+  <div class="grp">
+    <button class="btn primary" id="openBtn" type="button">Open files</button>
+    <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+    <input type="text" id="url" placeholder="or paste a link to a page or image" aria-label="Link to a page or image">
+    <button class="btn" id="urlBtn" type="button">Load</button>
+  </div>
+  <div class="grp"><span class="lab">FIT</span>
+    <div class="seg" id="fitSeg" role="group" aria-label="How the file fills the screen">
+      <button type="button" data-v="width" title="Full width, scroll down: a post, a page, a feed">Width</button>
+      <button type="button" data-v="fill" title="Cover the whole screen and crop: a story, a wallpaper, a reel">Fill</button>
+      <button type="button" data-v="fit" title="The whole file, letterboxed">Whole</button>
+      <button type="button" data-v="actual" title="One pixel of the file to one pixel of the screen">1:1 px</button>
+    </div>
+  </div>
+  <div class="grp"><span class="lab">SCREEN</span>
+    <div class="seg" id="modeSeg" role="group" aria-label="What is around the file">
+      <button type="button" data-v="full" title="Edge to edge, with the status bar over it">Full screen</button>
+      <button type="button" data-v="browser" title="Inside Chrome or Safari, with their bars">In browser</button>
+    </div>
+  </div>
+  <div class="grp"><span class="lab">SIZE</span>
+    <div class="seg" id="zoomSeg" role="group" aria-label="Size on this monitor">
+      <button type="button" data-v="fit" title="As big as fits, all phones at one scale">Fit</button>
+      <button type="button" data-v="real" title="Real physical size, once calibrated">Real size</button>
+    </div>
+  </div>
+  <label class="chk"><input type="checkbox" id="bars" checked> Bars</label>
+  <label class="chk"><input type="checkbox" id="guides"> Safe area</label>
+  <label class="chk"><input type="checkbox" id="compare" checked> Compare</label>
+  <div class="grp">
+    <button class="btn" id="remBtn" type="button" aria-pressed="false" title="Click a spot on any screen to leave a remark (R)">Remark</button>
+    <button class="btn" id="remList" type="button">Remarks <span id="remCount">0</span></button>
+  </div>
+</header>
+<div class="strip" id="strip"></div>
+<main class="stage" id="stage"></main>
+<div class="drop" id="drop" hidden>Drop images or videos</div>
+
+<dialog id="cal">
+  <span class="tape">Real size</span>
+  <h2>Match a bank card</h2>
+  <p>Hold any bank or ID card against the screen and drag the slider until the outline is the same size. It is remembered on this computer.</p>
+  <div class="card" id="calCard"></div>
+  <div class="row"><input type="range" id="calRange" min="2" max="8" step="0.005" aria-label="Pixels per millimetre"><span class="read" id="calVal"></span></div>
+  <div class="row"><button class="btn primary" id="calOk" type="button">Done</button><button class="btn" id="calCancel" type="button">Cancel</button></div>
+</dialog>
+
+<dialog id="custom">
+  <span class="tape">Custom</span>
+  <h2>Your own phone</h2>
+  <p>Open this page on the phone: it shows its own width, height, and pixel ratio. Type them here.</p>
+  <div class="row">
+    <label class="chk">W <input type="number" id="cW" min="200" max="1200"></label>
+    <label class="chk">H <input type="number" id="cH" min="300" max="2400"></label>
+    <label class="chk">Ratio <input type="number" id="cD" min="1" max="5" step="0.005"></label>
+  </div>
+  <div class="row">
+    <label class="chk">System <select id="cOs"><option value="android">Android</option><option value="ios">iOS</option></select></label>
+    <label class="chk">Screen <input type="number" id="cIn" min="4" max="9" step="0.1"> in</label>
+  </div>
+  <div class="row"><button class="btn primary" id="cOk" type="button">Use it</button><button class="btn" id="cCancel" type="button">Cancel</button></div>
+</dialog>
+
+<div class="note" id="note" hidden>
+  <div class="where" id="noteWhere"></div>
+  <textarea id="noteText" aria-label="Remark" placeholder="What should change here?"></textarea>
+  <div class="row"><button class="btn primary" id="noteOk" type="button">Save</button><button class="btn" id="noteCancel" type="button">Cancel</button><button class="btn" id="noteDel" type="button" hidden>Delete</button></div>
+</div>
+
+<dialog id="remDlg">
+  <span class="tape">Remarks</span>
+  <h2>Remarks on <span id="remFor">this design</span></h2>
+  <p>Copy them into the Claude session that made the design, and it will know which file, which phone, and which spot each one is about.</p>
+  <ol class="rlist" id="rlist"></ol>
+  <textarea id="remGeneral" placeholder="A general remark, not tied to a spot (optional)" aria-label="General remark"></textarea>
+  <div class="row">
+    <button class="btn primary" id="remCopy" type="button">Copy for Claude</button>
+    <button class="btn" id="remSave" type="button">Download .md</button>
+    <button class="btn" id="remClear" type="button">Clear these</button>
+    <button class="btn" id="remClose" type="button">Close</button>
+    <span class="copied" id="remCopied"></span>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+/* Sizes are CSS pixels (points on iPhone): the width and height a page or an app lays itself out in.
+   mm is the screen's physical width, worked out from its diagonal and pixel count; it drives Real size.
+   cut: the camera in the screen. island and notch are iPhone shapes, hole is an Android punch-hole. */
+const DEVICES = {
+  pixel8pro:   { name:'Pixel 8 Pro',              os:'android', w:448, h:998, dpr:3,     mm:69.7, cut:'hole',   px:'1344×2992', note:'Full resolution, default display size' },
+  pixel8proH:  { name:'Pixel 8 Pro, high res',    os:'android', w:412, h:917, dpr:2.447, mm:69.7, cut:'hole',   px:'1008×2244', note:'The 1008×2244 setting' },
+  android:     { name:'Typical Android',          os:'android', w:360, h:800, dpr:3,     mm:67.7, cut:'hole',   note:'Galaxy A and most mid-range phones' },
+  android412:  { name:'Large Android',            os:'android', w:412, h:915, dpr:2.625, mm:64.6, cut:'hole',   note:'Pixel 8 and 9, Galaxy A large' },
+  galaxyS:     { name:'Galaxy S24/S25',           os:'android', w:360, h:780, dpr:3,     mm:66.0, cut:'hole',   note:'' },
+  iphone:      { name:'Typical iPhone',           os:'ios',     w:390, h:844, dpr:3,     mm:64.6, cut:'notch',  note:'iPhone 12, 13, 14, and 16e' },
+  iphone15:    { name:'iPhone 15/16',             os:'ios',     w:393, h:852, dpr:3,     mm:64.9, cut:'island', note:'' },
+  iphone17:    { name:'iPhone 17, 16/17 Pro',     os:'ios',     w:402, h:874, dpr:3,     mm:66.9, cut:'island', note:'' },
+  iphoneMax:   { name:'iPhone Pro Max',           os:'ios',     w:440, h:956, dpr:3,     mm:73.3, cut:'island', note:'16 and 17 Pro Max' },
+  custom:      { name:'Custom',                   os:'android', w:412, h:915, dpr:3,     mm:68,   cut:'hole',   note:'Your numbers' },
+};
+const ROLE = ['Main', 'Android', 'iPhone'];
+const DEFAULT_SLOTS = ['pixel8pro', 'android', 'iphone'];
+
+const $ = id => document.getElementById(id);
+const store = (() => { try { return JSON.parse(localStorage.getItem('phonePreview') || '{}'); } catch { return {}; } })();
+const S = Object.assign({ slots:DEFAULT_SLOTS.slice(), fit:'width', mode:'full', zoom:'fit', bars:true, guides:false, compare:true, pxmm:null, custom:null, url:'' }, store);
+if (S.custom) Object.assign(DEVICES.custom, S.custom);
+S.slots = S.slots.map((k, i) => DEVICES[k] ? k : DEFAULT_SLOTS[i]);
+const save = () => { const { slots, fit, mode, zoom, bars, guides, compare, pxmm, custom, url } = S;
+  try { localStorage.setItem('phonePreview', JSON.stringify({ slots, fit, mode, zoom, bars, guides, compare, pxmm, custom, url })); } catch {} };
+
+let assets = [];     // { kind:'image'|'video'|'page', src, name, nw, nh }
+let current = -1;
+
+/* opened on a phone: show what the phone reports, which is what the tool needs */
+const onPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+if (onPhone && !sessionStorage.getItem('ppFull')) {
+  $('mine').hidden = false; $('bar').hidden = true; $('stage').hidden = true;
+  const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height), d = devicePixelRatio;
+  $('mineSize').textContent = `${w} × ${h}`;
+  $('mineMore').innerHTML = `pixel ratio ${+d.toFixed(3)}<br>${Math.round(w*d)} × ${Math.round(h*d)} device pixels<br>browser window now ${innerWidth} × ${innerHeight}`;
+  $('mineGo').onclick = e => { e.preventDefault(); sessionStorage.setItem('ppFull', '1'); location.reload(); };
+}
+
+/* system bars, in CSS px, per platform and camera. These are close approximations, not exact for every model. */
+function chrome(d) {
+  const ios = d.os === 'ios';
+  const status = ios ? (d.cut === 'notch' ? 47 : (d.w >= 400 ? 62 : 59)) : 32;
+  const bottom = ios ? 34 : 24;                // home indicator, Android gesture bar
+  const top = ios ? 0 : 56;                    // Chrome's address bar, under the status bar
+  const tool = ios ? 83 : 0;                   // Safari's bottom bar, above the home indicator
+  return { status, bottom, top, tool };
+}
+
+function contentBox(d) {
+  const c = chrome(d);
+  if (S.mode === 'browser') return { y: c.status + c.top, h: d.h - c.status - c.top - c.tool - c.bottom };
+  return { y: 0, h: d.h };
+}
+
+/* the camera cut-out */
+function cutHTML(d) {
+  if (d.cut === 'hole') return `<div class="cut" style="left:${d.w/2-6}px;top:12px;width:12px;height:12px;border-radius:50%"></div>`;
+  if (d.cut === 'island') return `<div class="cut" style="left:${d.w/2-63}px;top:11px;width:126px;height:37px;border-radius:19px"></div>`;
+  return `<div class="cut" style="left:${d.w/2-81}px;top:0;width:162px;height:33px;border-radius:0 0 20px 20px"></div>`;
+}
+
+function statusHTML(d, c, light) {
+  const ios = d.os === 'ios';
+  const pad = ios ? (d.cut === 'notch' ? '0 28px 0 34px' : '0 30px 0 38px') : '0 18px 0 20px';
+  const batt = `<span style="width:${ios?25:9}px;height:${ios?12:15}px;border:1.5px solid currentColor;border-radius:${ios?4:2}px;opacity:.9"></span>`;
+  const sig = `<svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>`;
+  return `<div class="sys status${light?' light':''}" style="height:${c.status}px;padding:${pad};${ios?'padding-top:'+(d.cut==='notch'?4:6)+'px':''}">
+    <span>${ios ? '9:41' : '12:30'}</span><span class="r">${sig}${batt}</span></div>`;
+}
+
+function phoneHTML(d, slotIndex) {
+  const c = chrome(d), b = 12, rad = d.os === 'ios' ? 46 : 34;
+  const W = d.w + 2*b, H = d.h + 2*b;
+  const cb = contentBox(d);
+  const browser = S.mode === 'browser';
+  let over = '';
+  if (S.bars) {
+    if (browser) {
+      over += `<div class="sys" style="top:0;height:${c.status}px;background:#fff"></div>` + statusHTML(d, c, true);
+      if (d.os === 'android') over += `<div class="addr" style="top:${c.status}px;height:${c.top}px;padding:0 12px;background:#fff"><div class="pill">yardenamir.com</div></div>`;
+      else over += `<div class="addr" style="top:${d.h-c.bottom-c.tool}px;height:${c.tool}px;padding:6px 16px 0;align-items:flex-start;background:#f6f6f6"><div class="pill" style="justify-content:center;height:44px;border-radius:22px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)">yardenamir.com</div></div>`;
+      over += `<div class="sys" style="bottom:0;height:${c.bottom}px;background:${d.os==='ios'?'#f6f6f6':'#fff'}"></div>`;
+      over += `<div class="sys light" style="bottom:0;height:${c.bottom}px"><div class="homebar" style="bottom:${d.os==='ios'?8:9}px;width:${d.os==='ios'?134:108}px;${d.os==='android'?'height:4px;':''}opacity:.85"></div></div>`;
+    } else {
+      over += `<div class="sys" style="top:0;height:${c.status+20}px;background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))"></div>` + statusHTML(d, c, false);
+      over += `<div class="sys" style="bottom:0;height:${c.bottom}px"><div class="homebar" style="bottom:${d.os==='ios'?8:9}px;width:${d.os==='ios'?134:108}px;${d.os==='android'?'height:4px;':''}opacity:.9"></div></div>`;
+    }
+  }
+  let guides = '';
+  if (S.guides) {
+    const lines = browser ? [cb.y, cb.y + cb.h] : [c.status, d.h - c.bottom];
+    guides = lines.map(y => `<div class="guide" style="top:${y}px"></div>`).join('');
+  }
+  return `<div class="phone" style="width:${W}px;height:${H}px">
+    <div class="body" style="border-radius:${rad+b}px"></div>
+    <div class="screen" style="left:${b}px;top:${b}px;width:${d.w}px;height:${d.h}px;border-radius:${rad}px">
+      <div class="content ${S.fit}" data-slot="${slotIndex}" style="top:${cb.y}px;height:${cb.h}px"></div>
+      ${over}${cutHTML(d)}${guides}
+    </div></div>`;
+}
+
+function optionsHTML(sel) {
+  return Object.entries(DEVICES).map(([k, d]) => `<option value="${k}"${k===sel?' selected':''}>${d.name} · ${d.w}×${d.h}</option>`).join('');
+}
+
+/* build the stage */
+const stage = $('stage');
+function render() {
+  const slots = S.compare ? S.slots : [S.slots[0]];
+  stage.innerHTML = slots.map((k, i) => `<div class="slot" data-i="${i}">
+      <div class="head"><span class="tape${i?' alt':''}">${ROLE[i]}</span><select aria-label="${ROLE[i]} phone">${optionsHTML(k)}</select></div>
+      <div class="box">${phoneHTML(DEVICES[k], i)}</div>
+      <div class="read"></div></div>`).join('');
+  stage.querySelectorAll('.slot select').forEach(sel => sel.addEventListener('change', e => {
+    const i = +e.target.closest('.slot').dataset.i;
+    if (e.target.value === 'custom') { openCustom(i); return; }
+    S.slots[i] = e.target.value; save(); render();
+  }));
+  fill(); layout();
+}
+
+/* scale: Fit puts all phones on one scale, so a CSS pixel is the same size on each, as it nearly is in the hand.
+   Real size uses each phone's own millimetres. */
+function layout() {
+  const slots = [...stage.querySelectorAll('.slot')];
+  if (!slots.length) return;
+  const ds = slots.map(s => DEVICES[S.slots[+s.dataset.i]]);
+  const b = 12;
+  let scales;
+  if (S.zoom === 'real' && S.pxmm) {
+    scales = ds.map(d => S.pxmm * d.mm / d.w);
+  } else {
+    const availH = stage.clientHeight - 38 - 36 - 104;
+    const availW = stage.clientWidth - 40 - 36 * (ds.length - 1);
+    const sumW = ds.reduce((a, d) => a + d.w + 2*b, 0);
+    const maxH = Math.max(...ds.map(d => d.h + 2*b));
+    const s = Math.max(0.2, Math.min(availH / maxH, availW / sumW, 1.5));
+    scales = ds.map(() => s);
+  }
+  slots.forEach((slot, j) => {
+    const d = ds[j], s = scales[j], W = d.w + 2*b, H = d.h + 2*b;
+    const box = slot.querySelector('.box'), ph = slot.querySelector('.phone');
+    box.style.width = W*s + 'px'; box.style.height = H*s + 'px';
+    ph.style.transform = `scale(${s})`;
+    slot.querySelector('.read').style.width = Math.max(W*s, 200) + 'px';
+    slot.dataset.scale = s;
+  });
+  readouts();
+  drawPins();
+}
+
+/* put the current asset into every screen */
+function fill() {
+  const a = assets[current];
+  stage.querySelectorAll('.content').forEach(el => {
+    const d = DEVICES[S.slots[+el.dataset.slot]];
+    el.innerHTML = '';
+    if (!a) { el.innerHTML = `<div class="empty">Open or drop images or videos,<br>paste one, or load a link</div>`; return; }
+    let m;
+    if (a.kind === 'image') { m = new Image(); m.src = a.src; m.alt = a.name; m.decoding = 'async'; }
+    else if (a.kind === 'video') { m = document.createElement('video'); m.src = a.src; m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
+    else { m = document.createElement('iframe'); m.src = a.src; m.title = a.name; m.setAttribute('referrerpolicy', 'no-referrer'); }
+    if (S.fit === 'actual' && a.nw && a.kind !== 'page') m.style.width = (a.nw / d.dpr) + 'px';
+    el.appendChild(m);
+    if (a.kind === 'video') m.play().catch(() => {});
+  });
+  syncVideos();
+  readouts();
+  stage.querySelectorAll('.content img, .content video').forEach(m => m.addEventListener(m.tagName === 'IMG' ? 'load' : 'loadedmetadata', drawPins, { once:true }));
+  drawPins();
+}
+
+function syncVideos() {
+  const vs = [...stage.querySelectorAll('video')];
+  if (vs.length < 2) return;
+  const lead = vs[0];
+  lead.ontimeupdate = () => vs.slice(1).forEach(v => { if (Math.abs(v.currentTime - lead.currentTime) > 0.15) v.currentTime = lead.currentTime; });
+}
+
+/* how big the file lands on each screen, in that phone's own pixels, and whether it is sharp there */
+function readouts() {
+  const a = assets[current];
+  stage.querySelectorAll('.slot').forEach(slot => {
+    const d = DEVICES[S.slots[+slot.dataset.i]];
+    const cb = contentBox(d);
+    const px = d.px || `${Math.round(d.w*d.dpr)}×${Math.round(d.h*d.dpr)}`;
+    let line1 = `<b>${d.w} × ${d.h}</b> · ×${+d.dpr.toFixed(3)} · ${px}px`;
+    if (S.mode === 'browser') line1 += `<br>page area ${d.w} × ${cb.h}`;
+    let line2 = d.note ? `<br>${d.note}` : '';
+    if (a && a.nw && a.kind !== 'page') {
+      let shownW;   // CSS px across which the file's width is spread
+      const ar = a.nw / a.nh, boxAr = d.w / cb.h;
+      if (S.fit === 'width') shownW = d.w;
+      else if (S.fit === 'fill') shownW = ar > boxAr ? cb.h * ar : d.w;
+      else if (S.fit === 'fit') shownW = ar > boxAr ? d.w : cb.h * ar;
+      else shownW = a.nw / d.dpr;
+      const need = Math.round(shownW * d.dpr), k = a.nw / need;
+      const crop = S.fit === 'fill' ? (ar > boxAr ? ` · ${Math.round((1 - boxAr/ar)*100)}% of width cropped` : ` · ${Math.round((1 - ar/boxAr)*100)}% of height cropped`) : '';
+      const sharp = k >= 0.97 ? `<span class="sharp ok"><i></i>sharp: file ${a.nw}px, screen uses ${need}px</span>`
+                              : `<span class="sharp soft"><i></i>soft: file ${a.nw}px, screen wants ${need}px</span>`;
+      line2 += `<br>${sharp}${crop}`;
+    }
+    if (S.zoom === 'real' && S.pxmm) line2 += `<br>real size, ${d.mm}mm wide`;
+    slot.querySelector('.read').innerHTML = line1 + line2;
+  });
+}
+
+/* one scroll position for all screens, as a fraction of each */
+let syncing = false;
+stage.addEventListener('scroll', e => {
+  const el = e.target;
+  if (!el.classList || !el.classList.contains('content') || syncing) return;
+  const f = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
+  syncing = true;
+  stage.querySelectorAll('.content').forEach(o => { if (o !== el) o.scrollTop = f * (o.scrollHeight - o.clientHeight); });
+  requestAnimationFrame(() => { syncing = false; });
+}, true);
+
+/* assets */
+function addFiles(files) {
+  const list = [...files].filter(f => /^(image|video)\//.test(f.type));
+  if (!list.length) return;
+  const first = assets.length;
+  list.forEach(f => {
+    const a = { kind: f.type.startsWith('video') ? 'video' : 'image', src: URL.createObjectURL(f), name: f.name || 'pasted image' };
+    assets.push(a); measure(a);
+  });
+  select(first);
+}
+function measure(a) {
+  if (a.kind === 'image') { const i = new Image(); i.onload = () => { a.nw = i.naturalWidth; a.nh = i.naturalHeight; if (assets[current] === a) { if (S.fit === 'actual') fill(); else readouts(); } }; i.src = a.src; }
+  else if (a.kind === 'video') { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { a.nw = v.videoWidth; a.nh = v.videoHeight; if (assets[current] === a) { if (S.fit === 'actual') fill(); else readouts(); } }; v.src = a.src; }
+}
+function addUrl(u) {
+  u = u.trim(); if (!u) return;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  const isImg = /\.(png|jpe?g|gif|webp|avif|svg)(\?|#|$)/i.test(u), isVid = /\.(mp4|webm|mov)(\?|#|$)/i.test(u);
+  const a = { kind: isImg ? 'image' : isVid ? 'video' : 'page', src: u, name: u.replace(/^https?:\/\//, '') };
+  assets.push(a); measure(a); S.url = u; save();
+  select(assets.length - 1);
+}
+function select(i) { current = i; fill(); strip(); }
+function strip() {
+  $('strip').innerHTML = assets.map((a, i) => `<button class="thumb" type="button" data-i="${i}" aria-pressed="${i===current}" title="${a.name.replace(/"/g,'&quot;')}">${
+    a.kind === 'image' ? `<img src="${a.src}" alt="">` : a.kind === 'video' ? `<video src="${a.src}" muted></video>` : `<div class="tx">${a.name.slice(0,40).replace(/</g,'&lt;')}</div>`
+  }<span class="x" data-x="${i}" aria-label="Remove">×</span></button>`).join('');
+}
+$('strip').addEventListener('click', e => {
+  const x = e.target.closest('[data-x]');
+  if (x) { const i = +x.dataset.x; const [a] = assets.splice(i, 1); if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src);
+    select(assets.length ? Math.min(current >= i ? current - 1 : current, assets.length - 1) : -1); if (current < 0 && assets.length) select(0); return; }
+  const t = e.target.closest('.thumb'); if (t) select(+t.dataset.i);
+});
+$('openBtn').onclick = () => $('file').click();
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('urlBtn').onclick = () => addUrl($('url').value);
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') addUrl($('url').value); });
+$('url').value = S.url || '';
+document.addEventListener('paste', e => {
+  if (e.target === $('url')) return;
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) { addFiles(files); e.preventDefault(); return; }
+  const t = e.clipboardData?.getData('text'); if (t && /^https?:\/\//.test(t.trim())) addUrl(t);
+});
+let dragN = 0;
+addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragN++; $('drop').hidden = false; } });
+addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('drop').hidden = true; } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').hidden = true; addFiles(e.dataTransfer.files); });
+addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea') || !assets.length) return;
+  if (e.key === 'ArrowRight') select((current + 1) % assets.length);
+  if (e.key === 'ArrowLeft') select((current - 1 + assets.length) % assets.length);
+});
+
+/* remarks: a pin on the design, kept by where it falls on the file, so it shows on every phone */
+let remarks = (() => { try { return JSON.parse(localStorage.getItem('phonePreviewRemarks') || '{}'); } catch { return {}; } })();
+const saveRem = () => { try { localStorage.setItem('phonePreviewRemarks', JSON.stringify(remarks)); } catch {} };
+const keyOf = a => a ? a.name : '';
+const listFor = a => (remarks[keyOf(a)] ||= { general:'', items:[] });
+let remarking = false;
+
+/* the drawn rectangle of the file inside a screen's content box, in the content's own (scrolled) coordinates */
+function mediaRect(el, a) {
+  const m = el.querySelector('img, video');
+  if (!m || !a.nw) return null;
+  const bw = m.offsetWidth, bh = m.offsetHeight, ar = a.nw / a.nh;
+  let w = bw, h = bh;
+  if (S.fit === 'fill' || S.fit === 'fit') {
+    const cover = S.fit === 'fill', boxAr = bw / bh;
+    if ((ar > boxAr) === cover) { h = bh; w = bh * ar; } else { w = bw; h = bw / ar; }
+  }
+  return { x: m.offsetLeft + (bw - w) / 2, y: m.offsetTop + (bh - h) / 2, w, h };
+}
+
+function drawPins() {
+  const a = assets[current];
+  stage.querySelectorAll('.pin').forEach(p => p.remove());
+  if (!a) return;
+  const items = listFor(a).items;
+  stage.querySelectorAll('.content').forEach(el => {
+    const slot = +el.dataset.slot, d = DEVICES[S.slots[slot]];
+    const r = a.kind === 'page' ? null : mediaRect(el, a);
+    items.forEach((it, i) => {
+      let x, y;
+      if (r) { x = r.x + it.u * r.w; y = r.y + it.v * r.h; }
+      else if (it.device === d.name) { x = it.sx; y = it.sy + (it.scroll || 0); }   // a page: only on the phone it was left on
+      else return;
+      const p = document.createElement('button');
+      p.type = 'button'; p.className = 'pin' + (it.device === d.name ? ' here' : '');
+      p.style.left = x + 'px'; p.style.top = y + 'px';
+      p.title = it.text; p.innerHTML = `<span>${i + 1}</span>`;
+      p.addEventListener('click', e => { e.stopPropagation(); openNote(e.clientX, e.clientY, it, i); });
+      el.appendChild(p);
+    });
+  });
+  $('remCount').textContent = Object.values(remarks).reduce((n, r) => n + r.items.length, 0);
+}
+
+stage.addEventListener('click', e => {
+  if (!remarking) return;
+  const el = e.target.closest('.content');
+  const a = assets[current];
+  if (!el || !a || e.target.closest('.pin')) return;
+  e.preventDefault();
+  const s = +el.closest('.slot').dataset.scale, d = DEVICES[S.slots[+el.dataset.slot]];
+  const box = el.getBoundingClientRect();
+  const cx = (e.clientX - box.left) / s, cy = (e.clientY - box.top) / s;      // phone px within the visible content box
+  const x = cx + el.scrollLeft, y = cy + el.scrollTop;
+  const it = { device: d.name, size: `${d.w}×${d.h}`, fit: S.fit, mode: S.mode, sx: Math.round(cx), sy: Math.round(cy + contentBox(d).y), scroll: Math.round(el.scrollTop), text: '' };
+  const r = a.kind === 'page' ? null : mediaRect(el, a);
+  if (r) {
+    it.u = (x - r.x) / r.w; it.v = (y - r.y) / r.h;
+    if (it.u < 0 || it.u > 1 || it.v < 0 || it.v > 1) { it.outside = true; it.u = Math.min(1, Math.max(0, it.u)); it.v = Math.min(1, Math.max(0, it.v)); }
+  } else { it.sy = Math.round(cy); }
+  openNote(e.clientX, e.clientY, it, -1);
+}, true);
+
+function whereText(it, a) {
+  let w = `${it.device} (${it.size})`;
+  if (a && a.kind !== 'page' && it.u != null) {
+    w += ` · ${Math.round(it.u * 100)}% across, ${Math.round(it.v * 100)}% down`;
+    if (a.nw) w += ` · file px ${Math.round(it.u * a.nw)}, ${Math.round(it.v * a.nh)}`;
+    if (it.outside) w += ` · beside the file`;
+  } else w += ` · screen x ${it.sx}, y ${it.sy}, scrolled ${it.scroll}px`;
+  return w;
+}
+
+function openNote(x, y, it, i) {
+  const n = $('note'), a = assets[current];
+  $('noteWhere').textContent = (i >= 0 ? `#${i + 1} · ` : '') + whereText(it, a);
+  $('noteText').value = it.text || '';
+  $('noteDel').hidden = i < 0;
+  n.hidden = false;
+  n.style.left = Math.min(x + 12, innerWidth - 296) + 'px';
+  n.style.top = Math.min(y + 12, innerHeight - n.offsetHeight - 8) + 'px';
+  $('noteText').focus();
+  const close = () => { n.hidden = true; };
+  $('noteOk').onclick = () => {
+    const t = $('noteText').value.trim();
+    if (!t) { close(); return; }
+    it.text = t;
+    if (i < 0) listFor(a).items.push(it);
+    saveRem(); close(); drawPins();
+  };
+  $('noteCancel').onclick = close;
+  $('noteDel').onclick = () => { listFor(a).items.splice(i, 1); saveRem(); close(); drawPins(); };
+  $('noteText').onkeydown = e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('noteOk').click(); }
+    if (e.key === 'Escape') close();
+  };
+}
+
+function setRemarking(on) {
+  remarking = on; $('remBtn').setAttribute('aria-pressed', on); document.body.classList.toggle('remarking', on);
+}
+$('remBtn').onclick = () => setRemarking(!remarking);
+addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'r' || e.key === 'R') setRemarking(!remarking);
+  if (e.key === 'Escape') { setRemarking(false); $('note').hidden = true; }
+});
+
+function brief() {
+  const today = new Date().toISOString().slice(0, 10);
+  const out = [`Phone preview remarks, ${today}`, ''];
+  const names = Object.keys(remarks).filter(k => remarks[k].items.length || remarks[k].general);
+  if (!names.length) return '';
+  out.push('Phones compared: ' + (S.compare ? S.slots : [S.slots[0]]).map(k => `${DEVICES[k].name} ${DEVICES[k].w}×${DEVICES[k].h} CSS px`).join('; ') + '.', '');
+  for (const k of names) {
+    const a = assets.find(x => x.name === k), r = remarks[k];
+    out.push(`## ${k}` + (a && a.nw ? ` (${a.nw}×${a.nh} px)` : ''));
+    if (r.general) out.push('', r.general);
+    out.push('');
+    r.items.forEach((it, i) => out.push(`${i + 1}. ${it.text}`, `   Where: ${whereText(it, a)}. Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`));
+    out.push('');
+  }
+  out.push('Positions are measured on the file itself: 0% across is its left edge, 0% down its top edge.');
+  return out.join('\n');
+}
+
+function openRem() {
+  const a = assets[current];
+  $('remFor').textContent = a ? a.name : 'this design';
+  const items = a ? listFor(a).items : [];
+  $('rlist').innerHTML = items.map((it, i) => `<li><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${whereText(it, a).replace(/</g,'&lt;')}</span></span><button class="btn" type="button" data-del="${i}">Delete</button></li>`).join('');
+  $('remGeneral').value = a ? listFor(a).general : '';
+  $('remGeneral').disabled = !a;
+  $('remCopied').textContent = '';
+  $('remDlg').showModal();
+}
+$('remList').onclick = openRem;
+$('rlist').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; listFor(assets[current]).items.splice(+b.dataset.del, 1); saveRem(); drawPins(); openRem(); });
+$('remGeneral').oninput = e => { const a = assets[current]; if (a) { listFor(a).general = e.target.value; saveRem(); } };
+$('remCopy').onclick = async () => {
+  const t = brief(); if (!t) { $('remCopied').textContent = 'Nothing to copy yet'; return; }
+  try { await navigator.clipboard.writeText(t); $('remCopied').textContent = 'Copied. Paste it into the session.'; }
+  catch { $('remCopied').textContent = 'Copy was blocked; use Download'; }
+};
+$('remSave').onclick = () => {
+  const t = brief(); if (!t) return;
+  const u = URL.createObjectURL(new Blob([t], { type:'text/markdown' }));
+  const l = document.createElement('a'); l.href = u; l.download = `remarks-${new Date().toISOString().slice(0,10)}.md`; l.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+};
+$('remClear').onclick = () => { const a = assets[current]; if (a) { delete remarks[keyOf(a)]; saveRem(); drawPins(); openRem(); } };
+$('remClose').onclick = () => $('remDlg').close();
+
+/* toolbar */
+function seg(id, key, after) {
+  const el = $(id);
+  const mark = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[key]));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (!after || after(b.dataset.v) !== false) { S[key] = b.dataset.v; save(); mark(); render(); } });
+  mark(); return mark;
+}
+seg('fitSeg', 'fit'); seg('modeSeg', 'mode');
+const markZoom = seg('zoomSeg', 'zoom', v => { if (v === 'real' && !S.pxmm) { openCal(); return false; } });
+$('zoomSeg').addEventListener('dblclick', e => { if (e.target.dataset.v === 'real') openCal(); });
+for (const k of ['bars', 'guides', 'compare']) { $(k).checked = S[k]; $(k).onchange = e => { S[k] = e.target.checked; save(); render(); }; }
+
+/* calibration: a bank card is 85.6mm wide */
+function openCal() {
+  const r = $('calRange'); r.value = S.pxmm || 3.78;
+  const show = () => { $('calCard').style.width = (85.6 * r.value) + 'px'; $('calCard').style.height = (53.98 * r.value) + 'px'; $('calVal').textContent = (+r.value).toFixed(2) + ' px/mm'; };
+  r.oninput = show; show(); $('cal').showModal();
+  $('calOk').onclick = () => { S.pxmm = +r.value; S.zoom = 'real'; save(); markZoom(); $('cal').close(); render(); };
+  $('calCancel').onclick = () => $('cal').close();
+}
+$('zoomSeg').title = 'Double-click Real size to calibrate again';
+
+/* custom phone */
+function openCustom(i) {
+  const c = DEVICES.custom;
+  $('cW').value = c.w; $('cH').value = c.h; $('cD').value = c.dpr; $('cOs').value = c.os; $('cIn').value = c.inch || 6.5;
+  $('custom').showModal();
+  $('cCancel').onclick = () => { $('custom').close(); render(); };
+  $('cOk').onclick = () => {
+    const w = +$('cW').value, h = +$('cH').value, dpr = +$('cD').value || 3, os = $('cOs').value, inch = +$('cIn').value || 6.5;
+    if (!(w > 0 && h > 0)) return;
+    const mm = +(inch * 25.4 * w / Math.hypot(w, h)).toFixed(1);
+    S.custom = { w, h, dpr, os, inch, mm, cut: os === 'ios' ? 'island' : 'hole', note: 'Your numbers' };
+    Object.assign(DEVICES.custom, S.custom);
+    S.slots[i] = 'custom'; save(); $('custom').close(); render();
+  };
+}
+
+addEventListener('resize', () => { if (S.zoom !== 'real') layout(); });
+if (S.zoom === 'real' && !S.pxmm) S.zoom = 'fit';
+markZoom();
+if ($('mine').hidden) render();
+if (document.fonts) document.fonts.ready.then(() => layout());
+})();
+</script>
+</body>
+</html>
