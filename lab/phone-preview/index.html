@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Phone preview — Yarden Amir</title>
+<title>Phone preview</title>
+<meta name="claude:search" content="A tool for seeing an image, a video, or a web page as it appears on phone screens. One main phone stands beside a typical Android and a typical iPhone, all scrolling together. Remarks can be pinned to any spot and copied as a list.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
@@ -109,7 +110,7 @@ input[type=number] { width:72px; }
 
 /* remarks */
 .remarking .content { cursor:crosshair; }
-.remarking .content iframe { pointer-events:none; }
+.remarking .content iframe:not(.bridged) { pointer-events:none; }
 .remarking .screen { outline:2px dashed var(--ink); outline-offset:3px; }
 .pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; padding:0;
   background:var(--ink); color:#fff; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.45); z-index:3; cursor:pointer; font:700 12px/20px var(--mono); text-align:center; }
@@ -415,7 +416,9 @@ function fill() {
     let m;
     if (a.kind === 'image') { m = new Image(); m.src = a.src; m.alt = a.name; m.decoding = 'async'; }
     else if (a.kind === 'video') { m = document.createElement('video'); m.src = a.src; m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
-    else { m = document.createElement('iframe'); m.src = a.src; m.title = a.name; m.setAttribute('referrerpolicy', 'no-referrer'); }
+    else { m = document.createElement('iframe'); m.title = a.name; m.setAttribute('referrerpolicy', 'no-referrer');
+      if (a.doc != null) { m.className = 'bridged'; m.setAttribute('sandbox', 'allow-scripts'); m.srcdoc = withBridge(a, +el.dataset.slot); }
+      else m.src = a.src; }
     if (S.fit === 'actual' && a.nw && a.kind !== 'page') m.style.width = (a.nw / d.dpr) + 'px';
     el.appendChild(m);
     if (a.kind === 'video') m.play().catch(() => {});
@@ -474,6 +477,142 @@ stage.addEventListener('scroll', e => {
   requestAnimationFrame(() => { syncing = false; });
 }, true);
 
+/* A page whose HTML the tool can read (one bundled beside it, or one on the same site) is put in each phone with a
+   small script added, the bridge: it reports scrolling and clicks, and draws the remark pins on the page itself.
+   Any other page goes in as a plain frame: it scrolls, but each phone on its own, and remarks land by screen position. */
+const BRIDGE = `(() => {
+  const slot = __SLOT__, de = document.documentElement, say = m => parent.postMessage(Object.assign({ pp:1, slot }, m), '*');
+  const max = () => Math.max(1, de.scrollHeight - innerHeight);
+  let quiet = 0, rem = false, pins = [];
+  /* the frame is sandboxed, so the page's own fetches of its own files go through the tool */
+  const real = self.fetch, waiting = {}; let seq = 0;
+  self.fetch = (input, init) => { let u; try { u = new URL(typeof input === 'string' ? input : input.url, document.baseURI).href; } catch { return real(input, init); }
+    if (!u.startsWith(__ROOT__) || (init && init.method && init.method !== 'GET')) return real(input, init);
+    return new Promise((ok, no) => { const id = ++seq; waiting[id] = [ok, no]; say({ t:'fetch', id, url:u }); }); };
+  const path = el => { const out = [];
+    for (; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+      if (el.id) { out.unshift('#' + CSS.escape(el.id)); return out.join(' > '); }
+      const same = [...el.parentElement.children].filter(c => c.tagName === el.tagName);
+      out.unshift(el.tagName.toLowerCase() + (same.length > 1 ? ':nth-of-type(' + (same.indexOf(el) + 1) + ')' : ''));
+    }
+    out.unshift('body'); return out.join(' > '); };
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:2147483647';
+  const draw = () => { layer.innerHTML = '';
+    if (!layer.isConnected) document.body.appendChild(layer);
+    pins.forEach(p => { let el = null; try { el = document.querySelector(p.sel); } catch {}
+      if (!el) return; const r = el.getBoundingClientRect(); if (!r.width && !r.height) return;
+      const b = document.createElement('button');
+      b.textContent = p.n; b.title = p.text; b.dataset.pp = p.i;
+      b.style.cssText = 'position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;padding:0;cursor:pointer;font:700 13px/22px ui-monospace,monospace;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.45);'
+        + (p.here ? 'background:#262422;color:#fff;border:2px solid #fff;' : 'background:#fff;color:#262422;border:2px solid #262422;')
+        + 'left:' + (r.left + scrollX + p.fx * r.width) + 'px;top:' + (r.top + scrollY + p.fy * r.height) + 'px;transform:scale(' + (p.k || 1) + ')';
+      layer.appendChild(b); }); };
+  /* pictures and video too: each one's bytes come from the tool and become a blob address here */
+  const got = {};
+  const blob = u => got[u] || (got[u] = self.fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b)));
+  const mine = v => { try { const u = new URL(v, document.baseURI).href; return u.startsWith(__ROOT__) ? u : ''; } catch { return ''; } };
+  const feed = el => {
+    if (!el.getAttribute) return;
+    for (const n of ['src', 'poster']) { const v = el.getAttribute('data-pp-' + n) || (/^(IMG|SOURCE|VIDEO)$/.test(el.tagName) && mine(el.getAttribute(n) || '') ? el.getAttribute(n) : '');
+      if (!v) continue; el.removeAttribute('data-pp-' + n); const u = mine(v); if (u) blob(u).then(b => el.setAttribute(n, b), () => {}); }
+    const set = el.getAttribute('data-pp-srcset');
+    if (set) { el.removeAttribute('data-pp-srcset'); const c = set.split(',').map(x => x.trim().split(/\s+/)); const best = c[c.length - 1][0], u = mine(best);
+      if (u) blob(u).then(b => el.tagName === 'SOURCE' ? el.setAttribute('srcset', b) : (el.hasAttribute('src') || el.setAttribute('src', b)), () => {}); } };
+  const feedAll = root => { feed(root); root.querySelectorAll && root.querySelectorAll('[data-pp-src],[data-pp-srcset],[data-pp-poster],img[src],video[src],source[src]').forEach(feed); };
+  new MutationObserver(ms => ms.forEach(m => m.type === 'attributes' ? feed(m.target) : m.addedNodes.forEach(feedAll)))
+    .observe(document, { subtree:true, childList:true, attributes:true, attributeFilter:['src', 'poster'] });
+  addEventListener('scroll', () => { if (Date.now() < quiet) return; say({ t:'scroll', f: scrollY / max() }); }, { passive:true });
+  addEventListener('message', e => { const m = e.data; if (!m || !m.pp) return;
+    if (m.t === 'scroll') { quiet = Date.now() + 120; scrollTo(0, m.f * max()); }
+    if (m.t === 'fetched' && waiting[m.id]) { const [ok, no] = waiting[m.id]; delete waiting[m.id];
+      m.buf ? ok(new Response(m.buf, { status:m.status, headers:{ 'content-type': m.type || '' } })) : no(new TypeError('Failed to fetch')); }
+    if (m.t === 'rem') { rem = m.on; de.style.cursor = rem ? 'crosshair' : ''; }
+    if (m.t === 'pins') { pins = m.items; draw(); } });
+  addEventListener('click', e => {
+    const pin = e.target.closest && e.target.closest('[data-pp]');
+    if (pin) { e.preventDefault(); e.stopPropagation(); say({ t:'pin', i:+pin.dataset.pp, x:e.clientX, y:e.clientY }); return; }
+    if (rem) { e.preventDefault(); e.stopPropagation();
+      const el = e.target, r = el.getBoundingClientRect();
+      say({ t:'click', x:e.clientX, y:e.clientY, sel:path(el), tag:el.tagName.toLowerCase(),
+        text:(el.getAttribute('alt') || el.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 70),
+        fx: r.width ? (e.clientX - r.left) / r.width : .5, fy: r.height ? (e.clientY - r.top) / r.height : .5, scroll: Math.round(scrollY) });
+      return; }
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && !a.getAttribute('href').startsWith('#')) e.preventDefault();    /* links stay put: this is one page */
+  }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' || ((e.key === 'r' || e.key === 'R') && !e.target.closest('input,textarea,select'))) say({ t:'key', key:e.key }); });
+  addEventListener('resize', draw); addEventListener('load', () => { draw(); say({ t:'ready' }); });
+  document.readyState === 'complete' ? say({ t:'ready' }) : document.addEventListener('DOMContentLoaded', () => say({ t:'ready' }));
+})();`;
+function withBridge(a, slot) {
+  const base = `<base href="${a.base.replace(/"/g, '&quot;')}">`;
+  const bars = '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>';      // a phone shows no scrollbar
+  const tag = `<script>${BRIDGE.replace('__SLOT__', slot).replaceAll('__ROOT__', JSON.stringify(new URL('.', a.base).href))}<\/script>`;
+  const h = a.html || a.doc;
+  return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + base + bars + tag) : base + bars + tag + h;
+}
+const frames = () => [...stage.querySelectorAll('iframe.bridged')];
+const tell = (m, except) => frames().forEach(f => { if (f.contentWindow !== except) f.contentWindow.postMessage(Object.assign({ pp:1 }, m), '*'); });
+let pageF = 0;      // where the page is scrolled to, as a fraction, kept across redraws
+addEventListener('message', e => {
+  const m = e.data; if (!m || !m.pp) return;
+  const f = frames().find(x => x.contentWindow === e.source); if (!f) return;
+  const el = f.closest('.content'), a = assets[current]; if (!a) return;
+  const at = (x, y) => { const r = f.getBoundingClientRect(), s = +el.closest('.slot').dataset.scale || 1; return [r.left + x * s, r.top + y * s]; };
+  if (m.t === 'fetch') { const back = o => e.source.postMessage(Object.assign({ pp:1, t:'fetched', id:m.id }, o), '*', o.buf ? [o.buf] : []);
+    if (!String(m.url).startsWith(new URL('.', a.base).href)) return back({});
+    fetch(m.url).then(async r => back({ status:r.status, type:r.headers.get('content-type'), buf: await r.arrayBuffer() })).catch(() => back({})); return; }
+  if (m.t === 'scroll') { pageF = m.f; tell({ t:'scroll', f:m.f }, e.source); }
+  else if (m.t === 'ready') { f.contentWindow.postMessage({ pp:1, t:'rem', on:remarking }, '*'); if (pageF) f.contentWindow.postMessage({ pp:1, t:'scroll', f:pageF }, '*'); drawPins(); }
+  else if (m.t === 'key') { if (m.key === 'Escape') { setRemarking(false); $('note').hidden = true; } else setRemarking(!remarking); }
+  else if (m.t === 'pin') { const it = listFor(a).items[m.i]; if (it) openNote(...at(m.x, m.y), it, m.i); }
+  else if (m.t === 'click') { const d = DEVICES[S.slots[+el.dataset.slot]];
+    openNote(...at(m.x, m.y), { device:d.name, size:`${d.w}×${d.h}`, fit:S.fit, mode:S.mode, sel:m.sel, tag:m.tag, on:m.text, fx:m.fx, fy:m.fy, scroll:m.scroll, text:'' }, -1); }
+});
+/* Before a page goes in, the tool takes in what the page loads from beside itself: its scripts and style sheets are
+   written into the page, the pictures its styles name become data, and its pictures and video are left for the bridge. */
+const replaceAsync = async (str, re, fn) => { const jobs = []; str.replace(re, (...m) => { jobs.push(fn(...m)); return ''; }); const out = await Promise.all(jobs); return str.replace(re, () => out.shift()); };
+const asData = async url => { const b = await (await fetch(url)).blob(); return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); };
+async function prepare(a) {
+  const root = new URL('.', a.base).href;
+  const abs = (u, from) => { try { return new URL(u, from || a.base).href; } catch { return ''; } };
+  const local = (u, from) => !/^(data:|blob:|#|%23)/i.test(u.trim()) && abs(u, from).startsWith(root);
+  const text = async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.text(); };
+  const css = (c, from) => replaceAsync(c, /url\(\s*(["']?)([^"')]+)\1\s*\)/g, async (m, q, u) => { if (!local(u, from)) return m; try { return `url("${await asData(abs(u, from))}")`; } catch { return m; } });
+  let h = a.doc;
+  h = await replaceAsync(h, /<script\b([^>]*?)\ssrc=(["'])([^"']+)\2([^>]*)>\s*<\/script>/gi, async (m, pre, q, u, post) => {
+    if (!local(u) || /type=["']?module/i.test(pre + post)) return m;
+    try { return `<script${pre}${post}>${(await text(abs(u))).replace(/<\/script/gi, '<\\/script')}<\/script>`; } catch { return m; } });
+  h = await replaceAsync(h, /<link\b[^>]*>/gi, async m => { const u = (m.match(/\shref=(["'])([^"']+)\1/i) || [])[2];
+    if (!/rel=["']?stylesheet/i.test(m) || !u || !local(u)) return m;
+    try { return `<style>${await css(await text(abs(u)), abs(u))}</style>`; } catch { return m; } });
+  h = await replaceAsync(h, /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, async (m, open, c, close) => open + await css(c) + close);
+  h = await replaceAsync(h, /\sstyle=(["'])([^"']*url\([^"']*)\1/gi, async (m, q, c) => ` style=${q}${(await css(c.replace(/&quot;/g, "'"))).replace(/"/g, "'")}${q}`);
+  h = h.replace(/<(img|source|video)\b[^>]*>/gi, tag => tag.replace(/\s(src|srcset|poster)=(["'])([^"']*)\2/gi, (m, n, q, v) => local(v.trim().split(/\s+/)[0] || '#') ? ` data-pp-${n.toLowerCase()}=${q}${v}${q}` : m));
+  a.html = h;
+}
+async function addPage(name, doc, base) {
+  const a = { kind:'page', name, doc, base, src:base };
+  try { await prepare(a); } catch {}
+  assets.push(a);
+  current = assets.length - 1;
+  if (!assets.some(x => x !== a && x.kind === 'page')) { S.mode = 'browser'; markMode(); }
+  render(); strip();
+}
+/* pages bundled beside the tool: pages.json lists them, or there is just page/index.html.
+   A host may add its own scripts to any .html file it serves, so the packer saves pages as .html.txt, which is served as written. */
+async function bundled() {
+  if (!/^https?:/.test(location.protocol)) return;
+  let list = ['page/index.html'];
+  try { const r = await fetch('pages.json'); if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) list = j; } } catch {}
+  const got = [];
+  for (const path of list) { try { const r = await fetch(path); if (r.ok) got.push([path, await r.text()]); } catch {} }
+  for (const [path, doc] of got) await addPage(path.replace(/^page\//, '').replace(/\.txt$/, '').replace(/(^|\/)index\.html$|\.html$/, '') || 'page', doc, new URL(path, location.href).href);
+  if (got.length > 1) select(assets.length - got.length);
+  save();
+}
+
 /* assets */
 function addFiles(files) {
   const list = [...files].filter(f => /^(image|video)\//.test(f.type));
@@ -493,9 +632,14 @@ function addUrl(u) {
   u = u.trim(); if (!u) return;
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
   const isImg = /\.(png|jpe?g|gif|webp|avif|svg)(\?|#|$)/i.test(u), isVid = /\.(mp4|webm|mov)(\?|#|$)/i.test(u);
-  const a = { kind: isImg ? 'image' : isVid ? 'video' : 'page', src: u, name: u.replace(/^https?:\/\//, '') };
-  assets.push(a); measure(a); S.url = u; save();
-  select(assets.length - 1);
+  S.url = u; save();
+  const name = u.replace(/^https?:\/\//, '');
+  if (!isImg && !isVid && new URL(u).origin === location.origin) {
+    fetch(u).then(r => r.ok ? r.text() : Promise.reject()).then(doc => addPage(name, doc, u)).catch(() => plain());
+    return;
+  }
+  plain();
+  function plain() { const a = { kind: isImg ? 'image' : isVid ? 'video' : 'page', src: u, name }; assets.push(a); measure(a); select(assets.length - 1); }
 }
 function select(i) { current = i; fill(); strip(); }
 function strip() {
@@ -556,6 +700,11 @@ function drawPins() {
   stage.querySelectorAll('.pin').forEach(p => p.remove());
   if (!a) return;
   const items = listFor(a).items;
+  if (a.doc != null) {
+    frames().forEach(f => { const sl = f.closest('.slot'), d = DEVICES[S.slots[+sl.dataset.i]];
+      f.contentWindow.postMessage({ pp:1, t:'pins', items: items.filter(it => it.sel).map(it => ({ i: items.indexOf(it), n: items.indexOf(it) + 1, sel: it.sel, fx: it.fx, fy: it.fy, text: it.text, here: it.device === d.name, k: 1 / (+sl.dataset.scale || 1) })) }, '*'); });
+    listRem(); return;
+  }
   stage.querySelectorAll('.content').forEach(el => {
     const slot = +el.dataset.slot, d = DEVICES[S.slots[slot]];
     const r = a.kind === 'page' ? null : mediaRect(el, a);
@@ -597,6 +746,7 @@ stage.addEventListener('click', e => {
 
 function whereText(it, a) {
   let w = `${it.device} (${it.size})`;
+  if (it.sel) return w + ` · on ${it.on ? `“${it.on}”` : `a ${it.tag}`} · ${it.sel}`;
   if (a && a.kind !== 'page' && it.u != null) {
     w += ` · ${Math.round(it.u * 100)}% across, ${Math.round(it.v * 100)}% down`;
     if (a.nw) w += ` · file px ${Math.round(it.u * a.nw)}, ${Math.round(it.v * a.nh)}`;
@@ -633,6 +783,7 @@ function openNote(x, y, it, i) {
 function setRemarking(on) {
   remarking = on; $('remBtn').setAttribute('aria-pressed', on); document.body.classList.toggle('remarking', on);
   $('remBtn').textContent = on ? 'Click a spot…' : 'Add a remark';
+  tell({ t:'rem', on });
   stage.querySelector('.cue')?.remove();
   if (on) stage.insertAdjacentHTML('afterbegin', '<div class="cue">Click the spot your remark is about. Esc to finish.</div>');
 }
@@ -654,10 +805,10 @@ function brief() {
     out.push(`## ${k}` + (a && a.nw ? ` (${a.nw}×${a.nh} px)` : ''));
     if (r.general) out.push('', r.general);
     out.push('');
-    r.items.forEach((it, i) => out.push(`${i + 1}. ${it.text}`, `   Where: ${whereText(it, a)}. Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`));
+    r.items.forEach((it, i) => out.push(`${i + 1}. ${it.text}`, `   Where: ${whereText(it, a)}.` + (it.sel ? '' : ` Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`)));
     out.push('');
   }
-  out.push('Positions are measured on the file itself: 0% across is its left edge, 0% down its top edge.');
+  out.push('For a page, each remark names the element it was pinned to, as a CSS selector, and the phone it was written on. For an image or video, positions are measured on the file itself: 0% across is its left edge, 0% down its top edge.');
   return out.join('\n');
 }
 
@@ -679,15 +830,18 @@ $('remGeneral').oninput = e => { const a = assets[current]; if (a) { listFor(a).
 $('remCopy').onclick = async () => {
   const t = brief(); if (!t) { return; }
   try { await navigator.clipboard.writeText(t); $('remCopied').textContent = 'Copied. Paste it to Claude.'; }
-  catch { $('remCopied').textContent = 'Copy was blocked; use Download'; }
+  catch { $('remGeneral').disabled = false; $('remGeneral').value = t; $('remGeneral').select(); $('remCopied').textContent = 'Copy was blocked. The text is selected above: press Ctrl+C.'; }
 };
+if (self !== top) $('remSave').hidden = true;      // a host that frames the tool refuses downloads
 $('remSave').onclick = () => {
   const t = brief(); if (!t) return;
   const u = URL.createObjectURL(new Blob([t], { type:'text/markdown' }));
   const l = document.createElement('a'); l.href = u; l.download = `remarks-${new Date().toISOString().slice(0,10)}.md`; l.click();
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 };
-$('remClear').onclick = () => { const a = assets[current]; if (a && confirm(`Clear all remarks on ${a.name}?`)) { delete remarks[keyOf(a)]; saveRem(); drawPins(); } };
+$('remClear').onclick = e => { const a = assets[current], b = e.currentTarget; if (!a) return;
+  if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Clear'; delete remarks[keyOf(a)]; saveRem(); drawPins(); return; }
+  b.dataset.sure = 1; b.textContent = 'Really clear?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Clear'; }, 3000); };
 
 /* toolbar */
 function seg(id, key, after) {
@@ -696,7 +850,7 @@ function seg(id, key, after) {
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (!after || after(b.dataset.v) !== false) { S[key] = b.dataset.v; save(); mark(); render(); } });
   mark(); return mark;
 }
-seg('fitSeg', 'fit'); seg('modeSeg', 'mode');
+seg('fitSeg', 'fit'); const markMode = seg('modeSeg', 'mode');
 const markZoom = seg('zoomSeg', 'zoom', v => { if (v === 'real' && !S.pxmm) { openCal(); return false; } });
 $('recal').onclick = openCal;
 for (const k of ['bars', 'guides', 'compare']) { $(k).checked = S[k]; $(k).onchange = e => { S[k] = e.target.checked; save(); render(); }; }
@@ -729,7 +883,7 @@ function openCustom(i) {
 addEventListener('resize', () => { if (S.zoom !== 'real') layout(); });
 if (S.zoom === 'real' && !S.pxmm) S.zoom = 'fit';
 markZoom();
-if ($('mine').hidden) render();
+if ($('mine').hidden) { render(); bundled(); }
 if (document.fonts) document.fonts.ready.then(() => layout());
 })();
 </script>
