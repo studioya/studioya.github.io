@@ -13,7 +13,7 @@
   --serif:'EB Garamond', Garamond, 'Times New Roman', serif; --mono:'IBM Plex Mono', ui-monospace, Menlo, monospace; }
 * { box-sizing:border-box; }
 html, body { height:100%; }
-body { margin:0; color:var(--ink); font:400 17px/1.5 var(--serif); display:flex; flex-direction:column;
+body { margin:0; color:var(--ink); font:400 17px/1.5 var(--serif); display:flex;
   background-color:var(--ground); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
 button, select, input { font:500 13px/1 var(--mono); color:var(--ink); }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
@@ -30,39 +30,51 @@ a { color:var(--ink); text-underline-offset:3px; }
 select, input[type=text], input[type=number] { min-height:34px; border:1px solid var(--ink); border-radius:0; background:#fff; padding:0 8px; }
 input[type=number] { width:72px; }
 
-/* toolbar */
-.bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:14px 20px 12px;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
-.bar h1 { margin:0 8px 0 0; font:500 24px/1 var(--serif); white-space:nowrap; }
-.grp { display:flex; align-items:center; gap:6px; }
-.grp > .lab { font:500 12px/1 var(--mono); color:var(--muted); margin-right:2px; }
+/* the panel: controls down the side, so the phones get the window's whole height */
+.panel { flex:none; width:264px; overflow-y:auto; padding:18px 18px 24px; border-right:1px solid rgba(38,36,34,.35); display:flex; flex-direction:column; gap:18px; }
+.panel h1 { margin:0; font:500 26px/1 var(--serif); }
+.sec { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
+.sec > .tape { align-self:flex-start; margin-bottom:2px; }
+.sec .hint { font:400 12px/1.4 var(--mono); color:var(--muted); margin:0; text-wrap:pretty; }
+.sec .btn { width:100%; }
+.pair { display:flex; gap:6px; }
+.pair input { flex:1; min-width:0; }
+.pair .btn { width:auto; }
 .seg { display:flex; }
-.seg button { min-height:34px; padding:0 10px; border:1px solid var(--ink); background:#fff; cursor:pointer; margin-left:-1px; }
+.seg button { flex:1; min-height:34px; padding:0 8px; border:1px solid var(--ink); background:#fff; cursor:pointer; margin-left:-1px; white-space:nowrap; }
 .seg button:first-child { margin-left:0; }
-.seg button[aria-pressed=true] { background:var(--ink); color:#fff; }
-.chk { display:flex; align-items:center; gap:6px; font:500 13px/1 var(--mono); cursor:pointer; white-space:nowrap; }
-.chk input { accent-color:var(--ink); width:15px; height:15px; margin:0; }
-#url { width:240px; }
+.seg button[aria-pressed=true], .opts button[aria-pressed=true] { background:var(--ink); color:#fff; }
+.opts { display:flex; flex-direction:column; }
+.opts button { text-align:left; padding:7px 10px 8px; border:1px solid var(--ink); background:#fff; cursor:pointer; margin-top:-1px; line-height:1.25; }
+.opts button:first-child { margin-top:0; }
+.opts button small { display:block; font:400 11px/1.3 var(--mono); color:var(--muted); margin-top:2px; }
+.opts button[aria-pressed=true] small { color:#d9d6d2; }
+.chk { display:flex; align-items:center; gap:8px; font:500 13px/1.2 var(--mono); cursor:pointer; min-height:24px; }
+.chk input { accent-color:var(--ink); width:15px; height:15px; margin:0; flex:none; }
+.linkbtn { background:none; border:0; padding:0; text-decoration:underline; text-underline-offset:3px; cursor:pointer; font:400 12px/1.4 var(--mono); color:var(--muted); align-self:flex-start; }
 
-/* assets strip */
-.strip { display:flex; gap:8px; padding:10px 20px 0; overflow-x:auto; }
+/* opened files */
+.strip { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
 .strip:empty { display:none; }
-.thumb { position:relative; flex:none; width:56px; height:56px; border:1px solid var(--ink); padding:0; background:#fff; cursor:pointer; overflow:hidden; }
+.thumb { position:relative; aspect-ratio:1; border:1px solid var(--ink); padding:0; background:#fff; cursor:pointer; overflow:hidden; }
 .thumb img, .thumb video { width:100%; height:100%; object-fit:cover; display:block; }
 .thumb .tx { font:500 9px/1.1 var(--mono); padding:3px; word-break:break-all; }
 .thumb[aria-pressed=true] { outline:3px solid var(--ink); outline-offset:1px; }
-.thumb .x { position:absolute; top:0; right:0; width:16px; height:16px; background:var(--ink); color:#fff; font:700 11px/16px var(--mono); text-align:center; }
+.thumb .x { position:absolute; top:0; right:0; width:18px; height:18px; background:var(--ink); color:#fff; font:700 12px/18px var(--mono); text-align:center; opacity:0; }
+.thumb:hover .x, .thumb:focus-visible .x { opacity:1; }
 
 /* stage */
-.stage { flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; gap:36px; padding:18px 20px 20px; position:relative; }
+.stage { flex:1; min-width:0; overflow:auto; display:flex; align-items:flex-start; justify-content:safe center; gap:40px; padding:18px 24px 16px; position:relative; }
+.slot.main .body { border-width:3px; }
+.slot:not(.main) .tape { background:#fff; color:var(--ink); outline:1.5px solid var(--ink); outline-offset:-1.5px; }
+.cue { position:fixed; left:calc(264px + (100vw - 264px) / 2); bottom:14px; transform:translateX(-50%); box-shadow:0 2px 10px rgba(0,0,0,.2); z-index:5; background:var(--warn); color:var(--ink); font:500 12px/1 var(--mono); padding:6px 10px; white-space:nowrap; }
+@media (max-width:860px) { body { flex-direction:column; height:auto; } .panel { width:auto; border-right:0; overflow:visible; } .stage { min-height:90vh; } }
 .slot { display:flex; flex-direction:column; align-items:center; gap:8px; flex:none; }
-.slot .head { display:flex; align-items:center; gap:8px; }
-.slot select { min-height:28px; font-size:12px; max-width:220px; }
-.read { font:500 12px/1.45 var(--mono); color:var(--muted); text-align:center; max-width:100%; }
-.read b { color:var(--ink); font-weight:500; }
-.sharp i { width:8px; height:8px; border-radius:50%; display:inline-block; border:1px solid var(--ink); margin-right:6px; }
-.sharp.ok i { background:#fff; }
-.sharp.soft i { background:var(--warn); }
+.slot .head { display:flex; align-items:center; justify-content:center; gap:8px; max-width:100%; }
+.slot select { min-height:28px; font-size:12px; min-width:0; flex:0 1 220px; }
+.read { font:400 12px/1.45 var(--mono); color:var(--muted); text-align:center; max-width:100%; text-wrap:balance; }
+.badge { display:inline-block; margin-top:5px; padding:4px 8px 4px; border:1px solid var(--ink); color:var(--ink); font:500 12px/1.2 var(--mono); cursor:help; }
+.badge.soft { background:var(--warn); border-color:var(--warn); }
 .box { position:relative; flex:none; }
 .phone { position:absolute; left:0; top:0; transform-origin:0 0; }
 /* the body: a line drawing, with dimension marks */
@@ -78,8 +90,10 @@ input[type=number] { width:72px; }
 .content.fit, .content.fill { overflow:hidden; }
 .content.actual > img, .content.actual > video { margin:0 auto; max-width:none; }
 .content > iframe { border:0; width:100%; height:100%; display:block; background:#fff; }
-.empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px;
-  color:#bbb; font:500 13px/1.5 var(--mono); }
+.empty { position:absolute; inset:0; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; text-align:center; padding:28px;
+  color:#cfcbc6; font:400 18px/1.4 var(--mono); }
+.empty b { color:#fff; font-weight:500; font-size:24px; }
+.empty .btn { font-size:18px; min-height:48px; padding:0 20px; }
 /* system chrome, drawn over the screen */
 .sys { position:absolute; left:0; right:0; pointer-events:none; color:#fff; font:600 14px/1 -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .sys.light { color:#000; }
@@ -96,25 +110,22 @@ input[type=number] { width:72px; }
 /* remarks */
 .remarking .content { cursor:crosshair; }
 .remarking .content iframe { pointer-events:none; }
-.pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
-  background:var(--laser); border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.4); z-index:3; pointer-events:auto; cursor:pointer; }
-.pin span { display:block; transform:rotate(45deg); color:#fff; font:700 11px/20px var(--mono); text-align:center; }
-.pin.here { background:var(--ink); }
-#remBtn[aria-pressed=true] { background:var(--laser); border-color:var(--laser); color:#fff; }
+.remarking .screen { outline:2px dashed var(--ink); outline-offset:3px; }
+.pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; padding:0;
+  background:var(--ink); color:#fff; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.45); z-index:3; cursor:pointer; font:700 12px/20px var(--mono); text-align:center; }
+.pin.away { background:#fff; color:var(--ink); border-color:var(--ink); }
+#remBtn[aria-pressed=true] { background:var(--warn); border-color:var(--ink); color:var(--ink); }
 .note { position:fixed; z-index:30; width:280px; background:#fff; border:1.5px solid var(--ink); padding:10px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
-.note textarea { width:100%; min-height:70px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; resize:vertical; }
-.note .where { font:500 11px/1.4 var(--mono); color:var(--muted); margin:6px 0 8px; }
-.note .row { margin-top:0; }
-.rlist { list-style:none; margin:0 0 12px; padding:0; max-height:46vh; overflow:auto; }
-.rlist li { display:grid; grid-template-columns:28px 1fr auto; gap:8px; align-items:start; padding:9px 0;
+.note textarea, #remGeneral { width:100%; min-height:70px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; resize:vertical; color:var(--ink); }
+#remGeneral { min-height:48px; font-size:15px; }
+.note .where { font:500 11px/1.4 var(--mono); color:var(--muted); margin:0 0 8px; }
+.note .row { margin-top:8px; }
+.rlist { list-style:none; margin:0; padding:0; }
+.rlist li { display:grid; grid-template-columns:22px 1fr; gap:6px; padding:7px 0 9px; cursor:pointer; font-size:15px; line-height:1.3;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
-.rlist .n { font:700 13px/1.4 var(--mono); }
-.rlist .w { display:block; font:500 11px/1.4 var(--mono); color:var(--muted); }
-.rlist button { min-height:26px; font-size:11px; padding:0 8px; }
-.rlist:empty::after { content:'No remarks yet. Turn on Remark, then click a spot on any screen.'; font:500 13px/1.5 var(--mono); color:var(--muted); }
-#remDlg { max-width:min(640px, 94vw); width:640px; }
-#remDlg textarea { width:100%; min-height:54px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; }
-.copied { font:500 12px/1 var(--mono); color:var(--muted); }
+.rlist .n { font:700 12px/1.6 var(--mono); }
+.rlist .w { display:block; font:400 11px/1.4 var(--mono); color:var(--muted); }
+.copied { font:400 12px/1.4 var(--mono); color:var(--muted); min-height:17px; }
 
 /* dialogs */
 dialog { border:1.5px solid var(--ink); border-radius:0; padding:22px 24px; max-width:min(560px, 94vw); color:var(--ink); background:#fff; }
@@ -129,7 +140,7 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
 .drop { position:fixed; inset:12px; border:2px dashed var(--ink); background:rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; font:500 18px/1 var(--mono); z-index:20; pointer-events:none; }
 
 /* opened on a phone: what this phone reports */
-.mine { padding:24px 20px; font:500 15px/1.6 var(--mono); }
+.mine { flex:1; padding:24px 20px; font:500 15px/1.6 var(--mono); }
 .mine .big { font-size:30px; line-height:1.2; margin:10px 0 16px; color:var(--ink); }
 </style>
 </head>
@@ -142,50 +153,69 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
   <p style="font-family:var(--serif);font-size:17px">These are the numbers to use for this phone. On the computer, pick <b>Custom</b> in the main phone's menu and type in the width, height, and pixel ratio. <a href="#" id="mineGo">Open the full tool here anyway</a></p>
 </section>
 
-<header class="bar" id="bar">
+<aside class="panel" id="bar">
   <h1>Phone preview</h1>
-  <div class="grp">
-    <button class="btn primary" id="openBtn" type="button">Open files</button>
+
+  <div class="sec">
+    <span class="tape">File</span>
+    <button class="btn primary" id="openBtn" type="button">Open images or videos</button>
     <input type="file" id="file" accept="image/*,video/*" multiple hidden>
-    <input type="text" id="url" placeholder="or paste a link to a page or image" aria-label="Link to a page or image">
-    <button class="btn" id="urlBtn" type="button">Load</button>
+    <div class="pair"><input type="text" id="url" placeholder="or a link to a page" aria-label="Link to a page or image"><button class="btn" id="urlBtn" type="button">Load</button></div>
+    <p class="hint">Or drop files anywhere, or paste.</p>
+    <div class="strip" id="strip"></div>
   </div>
-  <div class="grp"><span class="lab">FIT</span>
-    <div class="seg" id="fitSeg" role="group" aria-label="How the file fills the screen">
-      <button type="button" data-v="width" title="Full width, scroll down: a post, a page, a feed">Width</button>
-      <button type="button" data-v="fill" title="Cover the whole screen and crop: a story, a wallpaper, a reel">Fill</button>
-      <button type="button" data-v="fit" title="The whole file, letterboxed">Whole</button>
-      <button type="button" data-v="actual" title="One pixel of the file to one pixel of the screen">1:1 px</button>
+
+  <div class="sec">
+    <span class="tape alt">Remarks <span id="remCount"></span></span>
+    <button class="btn" id="remBtn" type="button" aria-pressed="false">Add a remark</button>
+    <p class="hint" id="remHint">Then click the spot on any screen. Shortcut: R.</p>
+    <ol class="rlist" id="rlist"></ol>
+    <div id="remTools" hidden class="sec">
+      <textarea id="remGeneral" placeholder="A general remark (optional)" aria-label="General remark"></textarea>
+      <button class="btn primary" id="remCopy" type="button">Copy all for Claude</button>
+      <div class="pair"><button class="btn" id="remSave" type="button" style="flex:1">Download</button><button class="btn" id="remClear" type="button" style="flex:1">Clear</button></div>
+      <span class="copied" id="remCopied"></span>
     </div>
   </div>
-  <div class="grp"><span class="lab">SCREEN</span>
+
+  <div class="sec">
+    <span class="tape">Placement</span>
+    <div class="opts" id="fitSeg" role="group" aria-label="How the file sits on the screen">
+      <button type="button" data-v="width">Full width<small>Scrolls, like a page or a post</small></button>
+      <button type="button" data-v="fill">Fill the screen<small>Crops, like a story or a reel</small></button>
+      <button type="button" data-v="fit">Whole file<small>Nothing cropped, bars around it</small></button>
+      <button type="button" data-v="actual">Pixel for pixel<small>One file pixel per screen pixel</small></button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <span class="tape alt">Around it</span>
     <div class="seg" id="modeSeg" role="group" aria-label="What is around the file">
-      <button type="button" data-v="full" title="Edge to edge, with the status bar over it">Full screen</button>
-      <button type="button" data-v="browser" title="Inside Chrome or Safari, with their bars">In browser</button>
+      <button type="button" data-v="full" title="Edge to edge, the status bar over it">Full screen</button>
+      <button type="button" data-v="browser" title="Inside Chrome or Safari, with their bars">In a browser</button>
     </div>
+    <label class="chk"><input type="checkbox" id="bars" checked> Clock, camera, and bars</label>
+    <label class="chk"><input type="checkbox" id="guides"> Safe-area lines</label>
   </div>
-  <div class="grp"><span class="lab">SIZE</span>
+
+  <div class="sec">
+    <span class="tape">View</span>
     <div class="seg" id="zoomSeg" role="group" aria-label="Size on this monitor">
-      <button type="button" data-v="fit" title="As big as fits, all phones at one scale">Fit</button>
-      <button type="button" data-v="real" title="Real physical size, once calibrated">Real size</button>
+      <button type="button" data-v="fit" title="As large as the window allows, all phones on one scale">Fit window</button>
+      <button type="button" data-v="real" title="The true physical size of each phone">Real size</button>
     </div>
+    <button class="linkbtn" id="recal" type="button" hidden>Calibrate real size again</button>
+    <label class="chk"><input type="checkbox" id="compare" checked> Android and iPhone beside it</label>
   </div>
-  <label class="chk"><input type="checkbox" id="bars" checked> Bars</label>
-  <label class="chk"><input type="checkbox" id="guides"> Safe area</label>
-  <label class="chk"><input type="checkbox" id="compare" checked> Compare</label>
-  <div class="grp">
-    <button class="btn" id="remBtn" type="button" aria-pressed="false" title="Click a spot on any screen to leave a remark (R)">Remark</button>
-    <button class="btn" id="remList" type="button">Remarks <span id="remCount">0</span></button>
-  </div>
-</header>
-<div class="strip" id="strip"></div>
+
+</aside>
 <main class="stage" id="stage"></main>
 <div class="drop" id="drop" hidden>Drop images or videos</div>
 
 <dialog id="cal">
   <span class="tape">Real size</span>
   <h2>Match a bank card</h2>
-  <p>Hold any bank or ID card against the screen and drag the slider until the outline is the same size. It is remembered on this computer.</p>
+  <p>Hold any bank or ID card against the monitor and drag the slider until the outline is the same size as the card. This is asked once and remembered on this computer.</p>
   <div class="card" id="calCard"></div>
   <div class="row"><input type="range" id="calRange" min="2" max="8" step="0.005" aria-label="Pixels per millimetre"><span class="read" id="calVal"></span></div>
   <div class="row"><button class="btn primary" id="calOk" type="button">Done</button><button class="btn" id="calCancel" type="button">Cancel</button></div>
@@ -212,21 +242,6 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
   <textarea id="noteText" aria-label="Remark" placeholder="What should change here?"></textarea>
   <div class="row"><button class="btn primary" id="noteOk" type="button">Save</button><button class="btn" id="noteCancel" type="button">Cancel</button><button class="btn" id="noteDel" type="button" hidden>Delete</button></div>
 </div>
-
-<dialog id="remDlg">
-  <span class="tape">Remarks</span>
-  <h2>Remarks on <span id="remFor">this design</span></h2>
-  <p>Copy them into the Claude session that made the design, and it will know which file, which phone, and which spot each one is about.</p>
-  <ol class="rlist" id="rlist"></ol>
-  <textarea id="remGeneral" placeholder="A general remark, not tied to a spot (optional)" aria-label="General remark"></textarea>
-  <div class="row">
-    <button class="btn primary" id="remCopy" type="button">Copy for Claude</button>
-    <button class="btn" id="remSave" type="button">Download .md</button>
-    <button class="btn" id="remClear" type="button">Clear these</button>
-    <button class="btn" id="remClose" type="button">Close</button>
-    <span class="copied" id="remCopied"></span>
-  </div>
-</dialog>
 
 <script>
 (() => {
@@ -344,15 +359,17 @@ function optionsHTML(sel) {
 const stage = $('stage');
 function render() {
   const slots = S.compare ? S.slots : [S.slots[0]];
-  stage.innerHTML = slots.map((k, i) => `<div class="slot" data-i="${i}">
+  stage.innerHTML = slots.map((k, i) => `<div class="slot${i?'':' main'}" data-i="${i}">
       <div class="head"><span class="tape${i?' alt':''}">${ROLE[i]}</span><select aria-label="${ROLE[i]} phone">${optionsHTML(k)}</select></div>
       <div class="box">${phoneHTML(DEVICES[k], i)}</div>
       <div class="read"></div></div>`).join('');
+  if (remarking) stage.insertAdjacentHTML('afterbegin', '<div class="cue">Click the spot your remark is about. Esc to finish.</div>');
   stage.querySelectorAll('.slot select').forEach(sel => sel.addEventListener('change', e => {
     const i = +e.target.closest('.slot').dataset.i;
     if (e.target.value === 'custom') { openCustom(i); return; }
     S.slots[i] = e.target.value; save(); render();
   }));
+  $('recal').hidden = !(S.zoom === 'real' && S.pxmm);
   fill(); layout();
 }
 
@@ -367,8 +384,8 @@ function layout() {
   if (S.zoom === 'real' && S.pxmm) {
     scales = ds.map(d => S.pxmm * d.mm / d.w);
   } else {
-    const availH = stage.clientHeight - 38 - 36 - 104;
-    const availW = stage.clientWidth - 40 - 36 * (ds.length - 1);
+    const availH = stage.clientHeight - 34 - 36 - 84;
+    const availW = stage.clientWidth - 48 - 40 * (ds.length - 1);
     const sumW = ds.reduce((a, d) => a + d.w + 2*b, 0);
     const maxH = Math.max(...ds.map(d => d.h + 2*b));
     const s = Math.max(0.2, Math.min(availH / maxH, availW / sumW, 1.5));
@@ -379,7 +396,7 @@ function layout() {
     const box = slot.querySelector('.box'), ph = slot.querySelector('.phone');
     box.style.width = W*s + 'px'; box.style.height = H*s + 'px';
     ph.style.transform = `scale(${s})`;
-    slot.querySelector('.read').style.width = Math.max(W*s, 200) + 'px';
+    slot.style.width = Math.max(W*s, 170) + 'px';
     slot.dataset.scale = s;
   });
   readouts();
@@ -392,7 +409,9 @@ function fill() {
   stage.querySelectorAll('.content').forEach(el => {
     const d = DEVICES[S.slots[+el.dataset.slot]];
     el.innerHTML = '';
-    if (!a) { el.innerHTML = `<div class="empty">Open or drop images or videos,<br>paste one, or load a link</div>`; return; }
+    if (!a) { el.innerHTML = +el.dataset.slot === 0
+        ? `<div class="empty"><b>Drop a file here</b><button class="btn" type="button" data-open>Open images or videos</button><span>or paste a screenshot</span></div>`
+        : `<div class="empty"><span>The same file,<br>on ${d.os === 'ios' ? 'an iPhone' : 'an Android'}</span></div>`; return; }
     let m;
     if (a.kind === 'image') { m = new Image(); m.src = a.src; m.alt = a.name; m.decoding = 'async'; }
     else if (a.kind === 'video') { m = document.createElement('video'); m.src = a.src; m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
@@ -414,16 +433,17 @@ function syncVideos() {
   lead.ontimeupdate = () => vs.slice(1).forEach(v => { if (Math.abs(v.currentTime - lead.currentTime) > 0.15) v.currentTime = lead.currentTime; });
 }
 
-/* how big the file lands on each screen, in that phone's own pixels, and whether it is sharp there */
+/* under each phone: what it is, and whether the file is sharp there */
 function readouts() {
   const a = assets[current];
   stage.querySelectorAll('.slot').forEach(slot => {
     const d = DEVICES[S.slots[+slot.dataset.i]];
     const cb = contentBox(d);
     const px = d.px || `${Math.round(d.w*d.dpr)}×${Math.round(d.h*d.dpr)}`;
-    let line1 = `<b>${d.w} × ${d.h}</b> · ×${+d.dpr.toFixed(3)} · ${px}px`;
-    if (S.mode === 'browser') line1 += `<br>page area ${d.w} × ${cb.h}`;
-    let line2 = d.note ? `<br>${d.note}` : '';
+    const lines = [];
+    if (d.note) lines.push(d.note);
+    if (S.zoom === 'real' && S.pxmm) lines.push(`Shown at real size, ${d.mm}mm wide`);
+    let badge = '';
     if (a && a.nw && a.kind !== 'page') {
       let shownW;   // CSS px across which the file's width is spread
       const ar = a.nw / a.nh, boxAr = d.w / cb.h;
@@ -431,16 +451,17 @@ function readouts() {
       else if (S.fit === 'fill') shownW = ar > boxAr ? cb.h * ar : d.w;
       else if (S.fit === 'fit') shownW = ar > boxAr ? d.w : cb.h * ar;
       else shownW = a.nw / d.dpr;
-      const need = Math.round(shownW * d.dpr), k = a.nw / need;
-      const crop = S.fit === 'fill' ? (ar > boxAr ? ` · ${Math.round((1 - boxAr/ar)*100)}% of width cropped` : ` · ${Math.round((1 - ar/boxAr)*100)}% of height cropped`) : '';
-      const sharp = k >= 0.97 ? `<span class="sharp ok"><i></i>sharp: file ${a.nw}px, screen uses ${need}px</span>`
-                              : `<span class="sharp soft"><i></i>soft: file ${a.nw}px, screen wants ${need}px</span>`;
-      line2 += `<br>${sharp}${crop}`;
+      const need = Math.round(shownW * d.dpr), ok = a.nw / need >= 0.97;
+      const tip = `The file is ${a.nw}px wide. Placed like this, the ${d.name} draws it across ${need} of its own pixels (screen ${px}px).`;
+      badge = ok ? `<span class="badge" title="${tip}">Sharp</span>` : `<span class="badge soft" title="${tip}">Soft: export ${need}px wide</span>`;
+      if (S.fit === 'fill') { const c = ar > boxAr ? Math.round((1 - boxAr/ar)*100) : Math.round((1 - ar/boxAr)*100);
+        if (c > 0) lines.push(`${c}% of the ${ar > boxAr ? 'width' : 'height'} is cropped`); }
     }
-    if (S.zoom === 'real' && S.pxmm) line2 += `<br>real size, ${d.mm}mm wide`;
-    slot.querySelector('.read').innerHTML = line1 + line2;
+    slot.querySelector('.read').innerHTML = lines.join('<br>') + (badge ? (lines.length ? '<br>' : '') + badge : '');
   });
 }
+
+stage.addEventListener('click', e => { if (e.target.closest('[data-open]')) $('file').click(); });
 
 /* one scroll position for all screens, as a fraction of each */
 let syncing = false;
@@ -544,14 +565,15 @@ function drawPins() {
       else if (it.device === d.name) { x = it.sx; y = it.sy + (it.scroll || 0); }   // a page: only on the phone it was left on
       else return;
       const p = document.createElement('button');
-      p.type = 'button'; p.className = 'pin' + (it.device === d.name ? ' here' : '');
+      p.type = 'button'; p.className = 'pin' + (it.device === d.name ? '' : ' away');
       p.style.left = x + 'px'; p.style.top = y + 'px';
-      p.title = it.text; p.innerHTML = `<span>${i + 1}</span>`;
+      p.style.transform = `scale(${1 / (+el.closest('.slot').dataset.scale || 1)})`;
+      p.title = it.text; p.textContent = i + 1;
       p.addEventListener('click', e => { e.stopPropagation(); openNote(e.clientX, e.clientY, it, i); });
       el.appendChild(p);
     });
   });
-  $('remCount').textContent = Object.values(remarks).reduce((n, r) => n + r.items.length, 0);
+  listRem();
 }
 
 stage.addEventListener('click', e => {
@@ -610,6 +632,9 @@ function openNote(x, y, it, i) {
 
 function setRemarking(on) {
   remarking = on; $('remBtn').setAttribute('aria-pressed', on); document.body.classList.toggle('remarking', on);
+  $('remBtn').textContent = on ? 'Click a spot…' : 'Add a remark';
+  stage.querySelector('.cue')?.remove();
+  if (on) stage.insertAdjacentHTML('afterbegin', '<div class="cue">Click the spot your remark is about. Esc to finish.</div>');
 }
 $('remBtn').onclick = () => setRemarking(!remarking);
 addEventListener('keydown', e => {
@@ -636,22 +661,24 @@ function brief() {
   return out.join('\n');
 }
 
-function openRem() {
+/* the list in the panel, for the file on screen */
+function listRem() {
   const a = assets[current];
-  $('remFor').textContent = a ? a.name : 'this design';
   const items = a ? listFor(a).items : [];
-  $('rlist').innerHTML = items.map((it, i) => `<li><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${whereText(it, a).replace(/</g,'&lt;')}</span></span><button class="btn" type="button" data-del="${i}">Delete</button></li>`).join('');
-  $('remGeneral').value = a ? listFor(a).general : '';
+  const total = Object.values(remarks).reduce((n, r) => n + r.items.length, 0);
+  $('remCount').textContent = total ? `· ${total}` : '';
+  $('rlist').innerHTML = items.map((it, i) => `<li data-i="${i}" title="Click to edit"><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${it.device.replace(/</g,'&lt;')}</span></span></li>`).join('');
+  const any = Object.values(remarks).some(r => r.items.length || r.general);
+  $('remTools').hidden = !any && !items.length;
+  if (document.activeElement !== $('remGeneral')) $('remGeneral').value = a ? listFor(a).general : '';
   $('remGeneral').disabled = !a;
-  $('remCopied').textContent = '';
-  $('remDlg').showModal();
 }
-$('remList').onclick = openRem;
-$('rlist').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; listFor(assets[current]).items.splice(+b.dataset.del, 1); saveRem(); drawPins(); openRem(); });
+$('rlist').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const i = +li.dataset.i, r = li.getBoundingClientRect();
+  openNote(r.right, r.top, listFor(assets[current]).items[i], i); });
 $('remGeneral').oninput = e => { const a = assets[current]; if (a) { listFor(a).general = e.target.value; saveRem(); } };
 $('remCopy').onclick = async () => {
-  const t = brief(); if (!t) { $('remCopied').textContent = 'Nothing to copy yet'; return; }
-  try { await navigator.clipboard.writeText(t); $('remCopied').textContent = 'Copied. Paste it into the session.'; }
+  const t = brief(); if (!t) { return; }
+  try { await navigator.clipboard.writeText(t); $('remCopied').textContent = 'Copied. Paste it to Claude.'; }
   catch { $('remCopied').textContent = 'Copy was blocked; use Download'; }
 };
 $('remSave').onclick = () => {
@@ -660,8 +687,7 @@ $('remSave').onclick = () => {
   const l = document.createElement('a'); l.href = u; l.download = `remarks-${new Date().toISOString().slice(0,10)}.md`; l.click();
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 };
-$('remClear').onclick = () => { const a = assets[current]; if (a) { delete remarks[keyOf(a)]; saveRem(); drawPins(); openRem(); } };
-$('remClose').onclick = () => $('remDlg').close();
+$('remClear').onclick = () => { const a = assets[current]; if (a && confirm(`Clear all remarks on ${a.name}?`)) { delete remarks[keyOf(a)]; saveRem(); drawPins(); } };
 
 /* toolbar */
 function seg(id, key, after) {
@@ -672,7 +698,7 @@ function seg(id, key, after) {
 }
 seg('fitSeg', 'fit'); seg('modeSeg', 'mode');
 const markZoom = seg('zoomSeg', 'zoom', v => { if (v === 'real' && !S.pxmm) { openCal(); return false; } });
-$('zoomSeg').addEventListener('dblclick', e => { if (e.target.dataset.v === 'real') openCal(); });
+$('recal').onclick = openCal;
 for (const k of ['bars', 'guides', 'compare']) { $(k).checked = S[k]; $(k).onchange = e => { S[k] = e.target.checked; save(); render(); }; }
 
 /* calibration: a bank card is 85.6mm wide */
@@ -683,7 +709,6 @@ function openCal() {
   $('calOk').onclick = () => { S.pxmm = +r.value; S.zoom = 'real'; save(); markZoom(); $('cal').close(); render(); };
   $('calCancel').onclick = () => $('cal').close();
 }
-$('zoomSeg').title = 'Double-click Real size to calibrate again';
 
 /* custom phone */
 function openCustom(i) {
