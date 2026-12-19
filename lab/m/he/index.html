@@ -408,11 +408,11 @@ html, body { background: #FFFFFF; }
   .bandfoot .lock { display: inline-flex; }
   .bandfoot .tagline { display: none; }
   /* "What is this?" is a small ? in the corner of the animation's own rectangle (moved there by the script), so it takes no row of its own */
-  .stage > .whatis { position: absolute; left: 12px; bottom: auto; top: calc(var(--hg-top, 60svh) - 46px); z-index: 2; width: 36px; height: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none; }
+  .stage > .whatis { position: absolute; left: 12px; bottom: auto; top: calc(var(--ro-top, 60svh) - 46px); z-index: 2; width: 36px; height: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none; }
   .stage > .whatis .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stage > .whatis .short { display: inline; }
   .stage > .whatis[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
-  .stage > .whatip { position: absolute; left: 12px; bottom: auto; top: calc(var(--hg-top, 60svh) - 46px); transform: translateY(calc(-100% - 8px)); z-index: 3; max-width: calc(100% - 20px); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #ffffff; border: 1px solid var(--ink); font-size: 14px; line-height: 1.35; color: var(--ink); pointer-events: auto; }
+  .stage > .whatip { position: absolute; left: 12px; bottom: auto; top: calc(var(--ro-top, 60svh) - 46px); transform: translateY(calc(-100% - 8px)); z-index: 3; max-width: calc(100% - 20px); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #ffffff; border: 1px solid var(--ink); font-size: 14px; line-height: 1.35; color: var(--ink); pointer-events: auto; }
   .stage > .whatip[hidden] { display: none; }
   .stage > .whatip .tagline { display: inline; }
   .stage > .whatip a { color: var(--ink); text-decoration: underline; font: 500 13px/1.2 var(--mono); padding: 6px 0; }
@@ -911,14 +911,14 @@ bdi { unicode-bidi: isolate; }
       const gg = mark.closest('.gauge'), top = Math.max(8, Math.round(base - ZMAX * sc - (R + XY_MM) * SQ * sc)), h1 = intro.querySelector('h1'),
         /* the intro's panel starts high enough for the first line of its heading to show on the first screen, whatever the phone */
         need = h1 ? (h1.getBoundingClientRect().top - intro.getBoundingClientRect().top) + (parseFloat(getComputedStyle(h1).lineHeight) || 48) * 1.2 + 6 : 0,
-        it = Math.round(Math.min(H * .8, H - need)), hg = it - 88;
-      band.style.setProperty('--intro-top', it + 'px'); band.style.setProperty('--ro-top', (it - 32) + 'px'); band.style.setProperty('--hg-top', hg + 'px');
+        it = Math.round(Math.min(H * .8, H - need)), hg = it - 60, rt = hg - 30;   /* the readout stands above the jitter gauge (Yarden, 19 December 2026) */
+      band.style.setProperty('--intro-top', it + 'px'); band.style.setProperty('--ro-top', rt + 'px'); band.style.setProperty('--hg-top', hg + 'px');
       /* the tilt tip stands beside the neck of the piece: centred on its narrowest layer above the lower third (Yarden, 19 December 2026) */
       let nz = ZMAX, nr = Infinity; for (const L of layers) if (L.z > ZMAX * .33 && L.rmax < nr) { nr = L.rmax; nz = L.z; }
       const tb = stage.querySelector('.tiltbar'), th = tb ? tb.offsetHeight : 0;
-      band.style.setProperty('--piece-top', Math.round(Math.max(top, Math.min(hg - 54 - th, base - nz * sc + Math.min(th / 2, .087 * ZMAX * sc) - th))) + 'px');   /* on a small phone the tip is tall beside a smaller vase: it reaches no further below the neck than it does on the Pixel, in proportion */
+      band.style.setProperty('--piece-top', Math.round(Math.max(top, Math.min(rt - 54 - th, base - nz * sc + Math.min(th / 2, .087 * ZMAX * sc) - th))) + 'px');   /* on a small phone the tip is tall beside a smaller vase: it reaches no further below the neck than it does on the Pixel, in proportion */
       band.style.setProperty('--tip-w', Math.round(Math.max(76, Math.min(104, cx - (R + XY_MM) * sc - 12 - 8))) + 'px');   /* a narrow column, clear of the piece */
-      gg.style.top = top + 'px'; gg.style.bottom = (band.getBoundingClientRect().height - (hg - 12)) + 'px';
+      gg.style.top = top + 'px'; gg.style.bottom = (band.getBoundingClientRect().height - (rt - 10)) + 'px';
       trim(); return;
     }
     const b = band.getBoundingClientRect(), p = intro.getBoundingClientRect(), gg = mark.closest('.gauge');
