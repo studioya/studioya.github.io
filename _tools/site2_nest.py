@@ -169,7 +169,7 @@ JS = r"""
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tip.hidden) { set(false); w.focus(); } });
     }
   }   /* on a phone, "What is this?" sits inside the animation's rectangle */
-  const NOZZLE = +(stage.dataset.nozzle || .8), EXW = NOZZLE * 1.1, MAXJ = .01, XY_MM = 3;
+  const NOZZLE = +((MOBILE && stage.dataset.nozzlePhone) || stage.dataset.nozzle || .8), EXW = NOZZLE * 1.1, MAXJ = .01, XY_MM = 3;
   /* the jitter scale: linear (the gauge's height is the jitter), or log over data-decades decades: with 2, the gauge's
      lower half runs 0.01% to 0.1% and its upper half 0.1% to 1%, with 0% snapped at the bottom */
   const LOGJ = stage.dataset.scale === 'log', JMIN = MAXJ / Math.pow(10, +(stage.dataset.decades || 2));
@@ -705,7 +705,8 @@ JS = r"""
     if (!reduce) idle = requestAnimationFrame(crawl);
   }
   ro.textContent = 'Loading the toolpath…';
-  const data = fetch(stage.dataset.src, {cache: 'no-cache'}).then((r) => r.text()).then(load);   /* always the current toolpath, never a stale copy */
+  const data = fetch((MOBILE && stage.dataset.srcPhone) || stage.dataset.src, {cache: 'no-cache'})   /* phones may have a piece of their own (the S vase): the desktop keeps the bowl */
+    .then((r) => r.text()).then(load);   /* always the current toolpath, never a stale copy */
   const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); Promise.all([data, document.fonts ? document.fonts.ready : null]).then(start).catch(() => { ro.textContent = 'The toolpath could not be loaded.'; }); } }, {threshold: .4});
   io.observe(stage);
   /* the look switcher: a study control, fixed at the bottom left */
@@ -1094,18 +1095,24 @@ if SCALE == 'log':   # the gauge's labels: one per decade, where the log scale p
     ticks = ''.join('<span style="top:%.2f%%">%s%%</span>' % (100 - (4 + 92 * (DECADES - k) / DECADES), ('%.4f' % 10 ** -k).rstrip('0').rstrip('.')) for k in range(1, DECADES))
     page = page.replace('<span>1%</span><span>0.5%</span><span>0%</span>', '<span>1%</span>' + ticks + '<span style="top:100%">0%</span>')
 open(os.path.join(OUT, 'index.html'), 'w').write(page)
-if TOOLPATH:
+def pack(toolpath, name):
+    """A toolpath's moves.json packed into <name> beside the page; returns its versioned address."""
     import hashlib  # a version in the address, so a new toolpath is never served from the browser's cache
     import gzip, numpy as np   # packed: int32 columns, X, Y and E as differences, gzipped (see load() in the page)
-    d = json.load(open(TOOLPATH)); F = np.concatenate([np.array(f, np.int32).reshape(-1, 4) for z, f in d])
+    d = json.load(open(toolpath)); F = np.concatenate([np.array(f, np.int32).reshape(-1, 4) for z, f in d])
     e = F[:, 3]; has = e >= 0
     cols = [np.array([len(d), len(F), int(has.sum())], np.int32), np.array([z for z, f in d], np.int32), np.array([len(f) // 4 for z, f in d], np.int32),
             np.diff(F[:, 1], prepend=0).astype(np.int32), np.diff(F[:, 2], prepend=0).astype(np.int32), np.diff(e[has], prepend=0).astype(np.int32)]
     raw = b''.join(c.tobytes() for c in cols) + ((F[:, 0] & 3) | (has * 4)).astype(np.uint8).tobytes()
     import base64   # as base64 text: the artifact host serves no binary data files
-    open(os.path.join(OUT, 'bowl.txt'), 'wb').write(base64.b64encode(gzip.compress(raw, 9, mtime=0)))
-    page = page.replace('data-src="bowl.json"', 'data-src="/bowl.txt?v=%s"' % hashlib.sha256(raw).hexdigest()[:10])
+    open(os.path.join(OUT, name), 'wb').write(base64.b64encode(gzip.compress(raw, 9, mtime=0)))
+    files[name] = os.path.join(OUT, name)
+    return '/%s?v=%s' % (name, hashlib.sha256(raw).hexdigest()[:10])
+if TOOLPATH:
+    page = page.replace('data-src="bowl.json"', 'data-src="%s"' % pack(TOOLPATH, 'bowl.txt'))
+    # phones only (Yarden, 19 December 2026): another piece, with its own nozzle, in place of the bowl
+    if os.environ.get('TOOLPATH_PHONE'):
+        page = page.replace('data-src="/bowl.txt', 'data-nozzle-phone="%s" data-src-phone="%s" data-src="/bowl.txt' % (os.environ.get('NOZZLE_PHONE', NOZZLE), pack(os.environ['TOOLPATH_PHONE'], 'vase.txt')), 1)
     open(os.path.join(OUT, 'index.html'), 'w').write(page)
-    files['bowl.txt'] = os.path.join(OUT, 'bowl.txt')
 json.dump(files, open(os.path.join(OUT, 'files.json'), 'w'))
 print(len(page), 'bytes;', len(files), 'pictures')
