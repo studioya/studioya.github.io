@@ -145,7 +145,7 @@ for path in glob.glob(os.path.join(OUT, '**', 'index.html'), recursive=True):
     for a in soup.find_all('a', href=re.compile(r'^/he/work/[^/?#]+/$')):
         slug = a['href'].split('/')[3]
         d = cards.get(slug)
-        if not d:
+        if not d or 'whatis' in (a.get('class') or []):   # the homepage's "What is this?" keeps its own words
             continue
         if d.get('archived') and a.find_parent('li') and a.find_parent('ul', class_='cards'):
             a.find_parent('li').decompose(); changed = True; continue

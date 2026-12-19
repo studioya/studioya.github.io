@@ -288,6 +288,15 @@ REDIRECTS = {'craft': '/research/', 'digital-ceramics': '/work/?strand=research'
              'work/cave-painting-to-cnc': '/work/creative-research/#cave-painting-to-cnc', 'work/ai-totems': '/work/creative-research/#ai-totems'}   # moved into Creative research, December 2026
 
 MENU_JS = r"""
+(() => {   /* on a phone the links fold into a menu behind a three-line button (Yarden, 19 December 2026); without this script they stay as they were */
+  const top = document.querySelector('header.top'), b = top && top.querySelector('.navtoggle'), n = top && top.querySelector('.nav');
+  if (!b || !n) return;
+  top.classList.add('hasmenu');
+  const set = (o) => { b.setAttribute('aria-expanded', o); n.classList.toggle('open', o); };
+  b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && b.getAttribute('aria-expanded') === 'true') { set(false); b.focus(); } });
+  document.addEventListener('click', (e) => { if (!top.contains(e.target)) set(false); });
+})();
 document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: opens on click, closes on Escape or a click elsewhere */
   const b = m.querySelector('button'), l = m.querySelector('.menu');
   const set = (o) => { b.setAttribute('aria-expanded', o); l.hidden = !o; };
@@ -314,6 +323,23 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .menu[hidden] { display: none; }
 .nav .menu a { display: block; padding: 10px 14px; white-space: nowrap; text-decoration: none; }
 .menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
+/* phones: the links behind a three-line button, opening as a list under the header */
+.navtoggle { display: none; }
+@media (max-width: 700px) {
+  .top.hasmenu { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
+  .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
+  .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
+  .navtoggle path { transition: transform .15s, opacity .15s; transform-origin: 11px 11px; }
+  .navtoggle[aria-expanded="true"] .l1 { transform: translateY(5px) rotate(45deg); } .navtoggle[aria-expanded="true"] .l2 { opacity: 0; } .navtoggle[aria-expanded="true"] .l3 { transform: translateY(-5px) rotate(-45deg); }
+  .navtoggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .top.hasmenu .nav { display: none; flex: 0 0 100%; flex-direction: column; flex-wrap: nowrap; gap: 0; margin-top: 14px; font-size: 16px; border-top: 1px solid var(--ink); }
+  .top.hasmenu .nav.open { display: flex; }
+  .top.hasmenu .nav > a { padding: 13px 2px; border-bottom: 1px solid rgba(38,36,34,.18); }
+  .top.hasmenu .nav .lang { top: 0; font-size: 18px; }
+  .top.hasmenu .cmenu { padding: 12px 0 2px; }
+  .top.hasmenu .nav .contact { padding: 9px 12px; font-size: 15px; }
+  .top.hasmenu .menu { position: static; margin-top: 8px; }
+}
 .nav .menu a:hover { background: var(--ink); color: #ffffff; text-decoration: none; }
 .lead { margin: 0; }
 .status { font: 500 13px/1.4 var(--mono); color: var(--muted); margin-top: 18px; display: flex; align-items: center; gap: 8px; }
@@ -774,7 +800,7 @@ def shell(title, body, current='', desc='', script=''):
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<title>%s</title>\n<meta name="description" content="%s">\n' + ICONS + '<meta name="robots" content="noindex">\n'
             '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="%s" rel="stylesheet">\n<style>%s\n%s</style>\n</head>\n<body>\n<div id="app">\n'
-            '<header class="wrap top"><a class="brand" href="/">%s<span>Yarden Amir</span></a><nav class="nav" aria-label="Main">%s</nav></header>\n'
+            '<header class="wrap top"><a class="brand" href="/">%s<span>Yarden Amir</span></a><button type="button" class="navtoggle" aria-expanded="false" aria-controls="mainnav" aria-label="Menu"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path class="l1" d="M3 6h16"/><path class="l2" d="M3 11h16"/><path class="l3" d="M3 16h16"/></svg></button><nav class="nav" id="mainnav" aria-label="Main">%s</nav></header>\n'
             '<main>\n%s\n</main>\n%s\n</div>\n<script>%s%s%s</script>\n</body>\n</html>\n') % (
         esc(title), esc(desc), FONTS, sb.CSS, CSS2, sb.MARK, navh, body, foot, MENU_JS, script + (VIEWER_JS if 'class="gallery"' in body else '') + (PREVIEW_JS if 'class="work-link"' in body else ''), orphans)
 

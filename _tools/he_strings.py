@@ -91,6 +91,7 @@ HE = {
     'Laser calibration': 'כיול לייזר',
     'Makes test coupons for a laser cutter: a grid of powers and speeds for a material, a kerf and fit comb, and a scan offset test, with every setting already in the file.': 'מכין דוגמיות בדיקה למכונת חיתוך בלייזר: טבלת עוצמות ומהירויות לחומר, מסרק לבדיקת רוחב החתך וההתאמה, ובדיקת היסט סריקה, כשכל ההגדרות כבר בקובץ.',
     'The code': 'הקוד',
+    'Menu': 'תפריט',
     # homepage
     'Yarden Amir — designer, instructor, and craft researcher': 'ירדן עמיר — מעצב, מדריך, וחוקר מלאכה',
     'The G-code muddler. Up and down the band, the mouse moves along the print; across, it sets the jitter.':
