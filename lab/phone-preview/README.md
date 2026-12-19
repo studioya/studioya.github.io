@@ -7,7 +7,7 @@ A single page for seeing an image, a video, or a web page as it appears on phone
 - Open or drop images and videos, paste a screenshot, or load a link.
 - One main phone (Pixel 8 Pro, 448×998) stands beside the most common Android (384×832) and iPhone (414×896) screens in Israel, per StatCounter, November 2026. Each has a menu of other models, and Custom takes any numbers. Opened on a phone, the page shows that phone's own numbers.
 - Placement says how a file sits on the screen; "In a browser" adds Chrome's and Safari's bars; Real size asks for a bank card once, then draws each phone at its true size.
-- Remarks: press "Add a remark", click a spot on any screen, and type. "Copy all for Claude" gives the list as text, each remark with its phone and its place: a position on an image, or the element (as a CSS selector) on a page.
+- Remarks: press "Add a remark", click a spot on any screen, and type or press Speak. "Copy all for Claude" gives the list as text, each remark with its phone and its place: a position on an image, or the element (as a CSS selector) on a page.
 
 ## Web pages
 
@@ -24,7 +24,7 @@ A bundle is a folder:
 
     python3 _tools/phone_preview_pack.py . /,tools/,work/ <out folder>
 
-Serve the folder with any web server, or publish it as a Claude artifact from its files.
+Serve the folder with any web server, or publish it as a Claude artifact from its files. As an artifact, declare the `dictation` capability so that the Speak button in the remark box appears; in a plain Chrome or Edge tab it uses the browser's own speech recognition.
 
 ## What it cannot show
 

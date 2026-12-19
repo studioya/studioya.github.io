@@ -115,6 +115,10 @@ input[type=number] { width:72px; }
 .pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; padding:0;
   background:var(--ink); color:#fff; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.45); z-index:3; cursor:pointer; font:700 12px/20px var(--mono); text-align:center; }
 .pin.away { background:#fff; color:var(--ink); border-color:var(--ink); }
+#noteMic { flex:1; }
+#noteMic[aria-pressed=true] { background:var(--warn); }
+#noteMic[aria-pressed=true]::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--laser); margin-right:8px; }
+#micLang { min-height:34px; }
 #remBtn[aria-pressed=true] { background:var(--warn); border-color:var(--ink); color:var(--ink); }
 .note { position:fixed; z-index:30; width:280px; background:#fff; border:1.5px solid var(--ink); padding:10px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
 .note textarea, #remGeneral { width:100%; min-height:70px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; resize:vertical; color:var(--ink); }
@@ -242,6 +246,8 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
   <div class="where" id="noteWhere"></div>
   <textarea id="noteText" aria-label="Remark" placeholder="What should change here?"></textarea>
   <div class="row"><button class="btn primary" id="noteOk" type="button">Save</button><button class="btn" id="noteCancel" type="button">Cancel</button><button class="btn" id="noteDel" type="button" hidden>Delete</button></div>
+  <div class="row" id="micRow" hidden><button class="btn" id="noteMic" type="button" aria-pressed="false">Speak</button>
+    <select id="micLang" aria-label="Language to listen for" hidden><option value="">Auto</option><option value="en-US">English</option><option value="he-IL">עברית</option></select></div>
 </div>
 
 <script>
@@ -566,7 +572,7 @@ addEventListener('message', e => {
   if (m.t === 'scroll') { pageF = m.f; tell({ t:'scroll', f:m.f }, e.source); }
   else if (m.t === 'ready') { f.contentWindow.postMessage({ pp:1, t:'rem', on:remarking }, '*'); if (pageF) f.contentWindow.postMessage({ pp:1, t:'scroll', f:pageF }, '*'); drawPins(); }
   else if (m.t === 'nav') follow(a, String(m.href));
-  else if (m.t === 'key') { if (m.key === 'Escape') { setRemarking(false); $('note').hidden = true; } else setRemarking(!remarking); }
+  else if (m.t === 'key') { if (m.key === 'Escape') { setRemarking(false); micStop(); $('note').hidden = true; } else setRemarking(!remarking); }
   else if (m.t === 'pin') { const it = listFor(a).items[m.i]; if (it) openNote(...at(m.x, m.y), it, m.i); }
   else if (m.t === 'click') { const d = DEVICES[S.slots[+el.dataset.slot]];
     openNote(...at(m.x, m.y), { device:d.name, size:`${d.w}×${d.h}`, fit:S.fit, mode:S.mode, sel:m.sel, tag:m.tag, on:m.text, fx:m.fx, fy:m.fy, scroll:m.scroll, text:'' }, -1); }
@@ -771,6 +777,32 @@ function whereText(it, a) {
   return w;
 }
 
+/* speaking a remark: inside Claude the page asks for its dictation; in a plain browser tab it uses the browser's own.
+   Where neither exists the button stays hidden and typing is all there is. */
+const mic = { on:false, base:'', dict:null, rec:null };
+const micText = () => $('noteText');
+const micSet = on => { mic.on = on; $('noteMic').setAttribute('aria-pressed', on); $('noteMic').textContent = on ? 'Listening. Click to stop' : 'Speak'; };
+const micLive = t => { micText().value = mic.base + (mic.base && t ? ' ' : '') + t; };
+const micFinal = t => { t = String(t || '').trim(); if (t) mic.base += (mic.base ? ' ' : '') + t; micText().value = mic.base; };
+function micStop() { if (!mic.on) return; try { mic.dict ? mic.dict.stop() : mic.rec && mic.rec.stop(); } catch {} micSet(false); }
+function micStart() {
+  mic.base = micText().value.trim();
+  if (mic.dict) { micSet(true); mic.dict.start().catch(e => { micSet(false); if (/not_granted/.test(String(e && (e.code || e.message) || e))) $('micRow').hidden = true; }); return; }
+  const SR = self.SpeechRecognition || self.webkitSpeechRecognition, r = mic.rec = new SR();
+  r.continuous = true; r.interimResults = true; r.lang = $('micLang').value || navigator.language || 'en-US';
+  r.onresult = e => { let live = ''; for (let i = e.resultIndex; i < e.results.length; i++) e.results[i].isFinal ? micFinal(e.results[i][0].transcript) : live += e.results[i][0].transcript; micLive(live.trim()); };
+  r.onend = () => micSet(false);
+  r.onerror = e => { micSet(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('micRow').hidden = true; };
+  try { r.start(); micSet(true); } catch { micSet(false); }
+}
+$('noteMic').onclick = () => mic.on ? micStop() : micStart();
+if (self.claude && self.claude.use) self.claude.use('dictation').then(d => { if (!d) return; mic.dict = d;
+  d.onPartial(({ text }) => { if (mic.on) micLive(String(text || '').trim()); }); d.onFinal(({ text }) => micFinal(text));
+  d.onState(({ state }) => micSet(state === 'listening')); $('micRow').hidden = false; }, () => {});
+else if (self.SpeechRecognition || self.webkitSpeechRecognition) { $('micRow').hidden = false; $('micLang').hidden = false;
+  try { $('micLang').value = localStorage.getItem('phonePreviewMicLang') || ''; } catch {}
+  $('micLang').onchange = e => { try { localStorage.setItem('phonePreviewMicLang', e.target.value); } catch {} }; }
+
 function openNote(x, y, it, i) {
   const n = $('note'), a = assets[current];
   $('noteWhere').textContent = (i >= 0 ? `#${i + 1} · ` : '') + whereText(it, a);
@@ -780,7 +812,7 @@ function openNote(x, y, it, i) {
   n.style.left = Math.min(x + 12, innerWidth - 296) + 'px';
   n.style.top = Math.min(y + 12, innerHeight - n.offsetHeight - 8) + 'px';
   $('noteText').focus();
-  const close = () => { n.hidden = true; };
+  const close = () => { micStop(); n.hidden = true; };
   $('noteOk').onclick = () => {
     const t = $('noteText').value.trim();
     if (!t) { close(); return; }
@@ -807,7 +839,7 @@ $('remBtn').onclick = () => setRemarking(!remarking);
 addEventListener('keydown', e => {
   if (e.target.matches('input, select, textarea')) return;
   if (e.key === 'r' || e.key === 'R') setRemarking(!remarking);
-  if (e.key === 'Escape') { setRemarking(false); $('note').hidden = true; }
+  if (e.key === 'Escape') { setRemarking(false); micStop(); $('note').hidden = true; }
 });
 
 function brief() {
