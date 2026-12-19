@@ -159,6 +159,7 @@ JS = r"""
   if (MOBILE) {
     const w = document.querySelector('.bandfoot .btn.whatis'), tip = document.querySelector('.bandfoot .whatip');
     if (w) stage.appendChild(w);
+    const tb = document.querySelector('.band > .tiltbar'); if (tb) stage.appendChild(tb);   /* the tilt tip stands in the empty space to the left of the piece (Yarden, 19 December 2026) */
     if (w && tip) {   /* the ? opens a small box with the piece's name and a link to its page; it does not navigate by itself (Yarden, 19 December 2026) */
       stage.appendChild(tip); w.removeAttribute('href'); w.tabIndex = 0; w.setAttribute('role', 'button');   /* no link behind it: a button only */
       w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); w.click(); } });
@@ -707,8 +708,13 @@ JS = r"""
   ro.textContent = 'Loading the toolpath…';
   const data = fetch((MOBILE && stage.dataset.srcPhone) || stage.dataset.src, {cache: 'no-cache'})   /* phones may have a piece of their own (the S vase): the desktop keeps the bowl */
     .then((r) => r.text()).then(load);   /* always the current toolpath, never a stale copy */
-  const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); Promise.all([data, document.fonts ? document.fonts.ready : null]).then(start).catch(() => { ro.textContent = 'The toolpath could not be loaded.'; }); } }, {threshold: .4});
+  const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); Promise.all([data, document.fonts ? document.fonts.ready : null]).then(start).catch(() => { ro.textContent = 'The toolpath could not be loaded.'; }); } }, {threshold: MOBILE ? 0 : .4});   /* on a phone: as soon as any of it shows (a page reopened part-way down would otherwise wait with nothing drawn) */
   io.observe(stage);
+  /* the graphics card can take the drawing away (too many pages drawing at once, a phone waking up): keep the canvas, and draw again when it comes back */
+  if (gl) {
+    c0.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+    c0.addEventListener('webglcontextrestored', () => { gp = null; glInit(); if (layers) { glUpload(); go(); } });
+  }
   /* the look switcher: a study control, fixed at the bottom left */
   if (stage.dataset.switch !== '0') {
   const sw = document.createElement('div'); sw.className = 'looks'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Look');
@@ -768,7 +774,12 @@ CSS += r"""
   .tiltbar .sensor { margin-top: 3px; font: 400 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; font-size: min(12px, 3.1vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tiltbar { flex-wrap: wrap; }
   .tiltbar .txt { flex: 1 1 220px; min-width: 0; }
-  html[dir=rtl] .tiltbar, html[dir=rtl] .tiltask { direction: rtl; }   /* the band is left-to-right for its gauges; its words follow the page */
+  html[dir=rtl] .tiltbar, html[dir=rtl] .tiltask { direction: rtl; }
+  .stage > .tiltbar { position: absolute; z-index: 2; left: 14px; top: 8px; width: 32%; max-width: 150px; margin: 0; padding: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+  .stage > .tiltbar .tilt-icon { width: 40px; height: 40px; }
+  .stage > .tiltbar .txt { flex: none; width: 100%; }
+  .stage > .tiltbar p { font-size: 13px; line-height: 1.3; }
+  .stage > .tiltbar .sensor { font-size: 11px; white-space: normal; overflow: visible; }   /* over the picture, so its rows push nothing */   /* the band is left-to-right for its gauges; its words follow the page */
   /* the iPhone note: a paper panel over the bowl, the whole of it one button */
   .tiltask { position: absolute; z-index: 2; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
     padding: 16px 18px; text-align: left; font: 400 17px/1.4 var(--serif, 'EB Garamond', serif); color: var(--ink); background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
