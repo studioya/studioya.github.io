@@ -1020,7 +1020,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      wobbles smaller than HOLD_DEG, and lets go once the tilt has moved slower than RELEASE_SPEED for RELEASE_MS.
      Speeds come from the smoothed angle, never the gyroscope, which reads every footstep */
   /* from the first recorded session (11 December): ranges widened to match how far a hand actually tips and rolls, and the rest follows the hand faster */
-  const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200 };
+  const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200, PUSH: 0, REST_MS: 6000, PUSH_DRIFT: .3 };
   try { const q = new URLSearchParams(location.search); for (const k in T) if (q.has(k.toLowerCase())) T[k] = +q.get(k.toLowerCase()); } catch (e) {}   /* ?engage_deg=6 and so on, from a tuning session */
   const TUNE = new URLSearchParams(location.search).has('tune');
   /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
@@ -1055,9 +1055,26 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   const RA = axis(), TA = axis();
   /* one tilt's clutch: returns its new value (0–1), or null while it is not steering */
   function clutch(A, ang, gspd, range, cur, t, dt) {
-    if (A.rest === null) { A.rest = ang; A.last = ang; A.pend = 0; }
+    if (A.rest === null) { A.rest = ang; A.last = ang; A.pend = 0; A.held = ang; }
     const fspd = dt > 0 ? Math.abs(ang - A.last) / dt : 0; A.last = ang;
     A.spd += (fspd - A.spd) * Math.min(1, dt * 4);   /* about a quarter second's average */
+    if (T.PUSH) {
+      /* TRIAL (?push=1; Yarden, 19 December): a tilt only pushes. Tilting away from where the phone rests moves the value,
+         by as much as the tilt goes further than it has been on this outing; bringing the phone back moves nothing, and the
+         print carries on by itself. Tilting away again pushes again, on top; the other way from rest pushes back. Where the
+         phone rests stays put through an outing, and moves to a new angle only once the phone has been held still there for REST_MS */
+      { const d = ang - A.held; if (Math.abs(d) > T.HOLD_DEG) A.held = ang - Math.sign(d) * T.HOLD_DEG; }
+      const off = A.held - A.rest, far = Math.abs(off), side = Math.sign(off);
+      if (far <= T.ENGAGE_DEG) {   /* back near rest: the outing is over; rest follows the hand slowly */
+        A.on = false; A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * T.PUSH_DRIFT); A.quiet = t; return null;   /* slowly: a tilt made on purpose must not be followed away */
+      }
+      if (!A.on) { A.on = true; A.side = side; A.peak = T.ENGAGE_DEG; A.quiet = t; A.pushed = 0; }   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
+      if (side !== A.side) { A.side = side; A.peak = far; }
+      if (far > A.peak) { const v = cur + side * (far - A.peak) / (2 * range); A.peak = far; A.quiet = t; A.pushed = t; return Math.max(0, Math.min(1, v)); }
+      if (A.spd >= T.RELEASE_SPEED) A.quiet = t;
+      else if (t - A.quiet > T.REST_MS) { A.on = false; A.rest = ang; A.held = ang; A.pend = 0; }   /* held still here a long while: this is where it rests now */
+      return null;
+    }
     if (!A.on) {
       if (Math.abs(ang - A.rest) > T.ENGAGE_DEG) {   /* held away from rest: take hold once it has stayed there */
         if (!A.pend) A.pend = t;
@@ -1094,7 +1111,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     if (locked) { out.textContent = 'נעול · ההטיה לא עושה כלום'; return; }
     if (!seen) { out.textContent = 'צפייה'; return; }   /* scrolled away: tilting does nothing */
     const a = clutch(TA, tip, rTip, T.TIP, s.at, t, dt), jf = clutch(RA, roll, rRoll, T.ROLL, stage.toF(s.jit), t, dt);   /* as on the desktop: up and down the print, across the jitter */
-    out.textContent = (RA.on || TA.on ? 'היגוי' : 'צפייה') + ' · צד \u2066' + roll.toFixed(0) + '°\u2069 · קדימה \u2066' + tip.toFixed(0) + '°\u2069' + (gyro ? ' · ג׳ירוסקופ' : '');
+    out.textContent = ((T.PUSH ? t - Math.max(RA.pushed || 0, TA.pushed || 0) < 500 : RA.on || TA.on) ? 'היגוי' : 'צפייה') + ' · צד \u2066' + roll.toFixed(0) + '°\u2069 · קדימה \u2066' + tip.toFixed(0) + '°\u2069' + (gyro ? ' · ג׳ירוסקופ' : '');
     if (a === null && jf === null) return;   /* watching: the print carries on by itself */
     /* the jitter in 200 steps, re-muddled as often as the phone keeps up: never sooner than one and a half times the
        last muddle took, so the print's own motion always gets frames */
