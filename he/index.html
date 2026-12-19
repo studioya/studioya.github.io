@@ -358,9 +358,10 @@ html, body { background: #FFFFFF; }
    in its own frame: the tilt strip, the print with the print gauge up its right edge, the jitter gauge under it, then
    the readout, the lock, and the way into the project. A finger scrolls the page; tilting the phone steers */
 @media (max-width: 700px) {
-  .band { display: flex; flex-direction: column; height: auto; min-height: 0; margin-bottom: 40px; cursor: default; overflow: hidden; }
-  .band-in { order: 5; position: static; display: block; padding-top: 40px; padding-bottom: 0; pointer-events: auto; }   /* the intro under the muddler: the machine is what the phone opens on */
-  .intro { max-width: none; width: auto !important; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  /* the phone's first screen (Yarden, 19 December 2026): the piece fills it; the gauges and the intro lie over it on frosted panels, as on the desktop */
+  .band { display: block; height: auto; min-height: 0; margin-bottom: 40px; cursor: default; overflow: hidden; }
+  .band-in { position: relative; z-index: 2; display: block; margin-top: var(--intro-top, 78svh); padding-top: 0; padding-bottom: 0; pointer-events: none; }   /* the intro begins over the foot of the piece */
+  .intro { max-width: none; width: auto !important; padding: 20px 18px 22px; pointer-events: auto; }   /* the desktop's panel: white at 70%, the piece blurred behind it */
   .tiltbar { order: 1; display: flex; gap: 12px; align-items: center; margin: 4px 16px 0; padding: 8px 0; }
   .tiltbar .tilt-icon { width: 48px; height: 48px; }
   .tiltbar p { margin: 0; font-size: 15px; line-height: 1.35; }
@@ -368,10 +369,10 @@ html, body { background: #FFFFFF; }
   .tiltbar { flex-wrap: wrap; }
   .tiltbar .txt { flex: 1 1 220px; min-width: 0; }
   html[dir=rtl] .tiltbar, html[dir=rtl] .tiltask { direction: rtl; }
-  .stage > .tiltbar { position: absolute; z-index: 2; left: 14px; top: 8px; width: 32%; max-width: 150px; margin: 0; padding: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
-  .stage > .tiltbar .tilt-icon { width: 40px; height: 40px; }
+  .stage > .tiltbar { position: absolute; z-index: 2; left: 12px; top: var(--piece-top, 8px); width: var(--tip-w, 96px); margin: 0; padding: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+  .stage > .tiltbar .tilt-icon { width: 36px; height: 36px; }
   .stage > .tiltbar .txt { flex: none; width: 100%; }
-  .stage > .tiltbar p { font-size: 13px; line-height: 1.3; }
+  .stage > .tiltbar p { font-size: 12.5px; line-height: 1.3; }
   .stage > .tiltbar .sensor { font-size: 11px; white-space: normal; overflow: visible; }   /* over the picture, so its rows push nothing */   /* the band is left-to-right for its gauges; its words follow the page */
   /* the iPhone note: a paper panel over the bowl, the whole of it one button */
   .tiltask { position: absolute; z-index: 2; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
@@ -389,20 +390,27 @@ html, body { background: #FFFFFF; }
   .tune label { display: block; margin: 8px 0; } .tune label span { display: block; } .tune input { width: 100%; accent-color: #262422; }
   .tune-msg { word-break: break-all; }
   .tiltask:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .stage { order: 2; position: relative; inset: auto; height: 60vw; }   /* set to the bowl's own height once it loads */
-  .gauge { right: 10px; }
-  .hgauge { order: 3; position: relative; left: auto; right: auto; bottom: auto; margin: 6px 16px 0; }
-  .bandfoot { order: 4; position: static; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 0; }
+  .stage { position: absolute; inset: 0 0 auto 0; height: calc(100svh - 84px); }   /* set to the screen's height under the header once it loads */
+  /* both gauges on a panel like the intro's, cut to what they hold (trim(), in the script) */
+  .gauge, .hgauge { background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: none; z-index: 1; }
+  .gauge .cap, .gauge output, .hgauge .cap, .hgauge output { background: none; padding: 0; }
+  .gauge { right: 10px; width: 70px; padding: 6px 5px; gap: 6px; }
+  .gauge .rule { margin-right: 6px; }
+  .gauge .rule span { right: 9px; }
+  .frost-edge { position: absolute; overflow: visible; pointer-events: none; z-index: 1; }
+  .frost-edge polygon { fill: none; stroke: rgba(38,36,34,.08); stroke-width: 2; }
+  .hgauge { left: 12px; right: 12px; bottom: auto; top: var(--hg-top, 60svh); height: 46px; padding: 0 10px; }
+  .bandfoot { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: auto; top: var(--ro-top, 68svh); padding: 0; justify-content: flex-start; }
   /* the two lines whose words change as the print runs keep to one row each, so nothing under them moves (Yarden, 19 December 2026) */
-  .bandfoot .ro { flex: 1 1 100%; min-width: 0; font-size: min(11px, 3vw); padding: 0; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bandfoot .ro { flex: 0 1 auto; min-width: 0; font-size: min(11px, 3vw); padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bandfoot .lock { display: inline-flex; }
   .bandfoot .tagline { display: none; }
   /* "What is this?" is a small ? in the corner of the animation's own rectangle (moved there by the script), so it takes no row of its own */
-  .stage > .whatis { position: absolute; left: 10px; bottom: 10px; z-index: 2; width: 36px; height: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none; }
+  .stage > .whatis { position: absolute; left: 12px; bottom: auto; top: calc(var(--hg-top, 60svh) - 46px); z-index: 2; width: 36px; height: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none; }
   .stage > .whatis .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stage > .whatis .short { display: inline; }
   .stage > .whatis[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
-  .stage > .whatip { position: absolute; left: 10px; bottom: 54px; z-index: 3; max-width: calc(100% - 20px); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #ffffff; border: 1px solid var(--ink); font-size: 14px; line-height: 1.35; color: var(--ink); pointer-events: auto; }
+  .stage > .whatip { position: absolute; left: 12px; bottom: auto; top: calc(var(--hg-top, 60svh) - 46px); transform: translateY(calc(-100% - 8px)); z-index: 3; max-width: calc(100% - 20px); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #ffffff; border: 1px solid var(--ink); font-size: 14px; line-height: 1.35; color: var(--ink); pointer-events: auto; }
   .stage > .whatip[hidden] { display: none; }
   .stage > .whatip .tagline { display: inline; }
   .stage > .whatip a { color: var(--ink); text-decoration: underline; font: 500 13px/1.2 var(--mono); padding: 6px 0; }
@@ -656,7 +664,8 @@ bdi { unicode-bidi: isolate; }
     } else { stage.style.bottom = ''; stage.style.top = ''; lift = 0; }
     let b = stage.getBoundingClientRect();
     if (MOBILE && layers) {   /* on the phone: the bowl across the whole width, centred, and the stage exactly as tall as it needs, with room above for the nozzle */
-      const t0 = ZMAX + 2 * (R + XY_MM) * SQ, s0 = Math.min(b.width * .98 / (2 * (R + XY_MM)), VH0 * .62 / (t0 + 16));   /* a tall piece stops at 62% of the screen's height, so the words under it stay near */
+      /* the piece fills the first screen: as tall as the screen under the header, or as wide as the screen if that comes first */
+      const t0 = ZMAX + 2 * (R + XY_MM) * SQ, room = Math.max(320, VH0 - Math.round(band.getBoundingClientRect().top + scrollY)), s0 = Math.min(b.width * .98 / (2 * (R + XY_MM)), room / (t0 + 16));
       stage.style.height = Math.round((t0 + 16) * s0) + 'px'; b = stage.getBoundingClientRect();
     }
     dpr = Math.min(devicePixelRatio || 1, MOBILE ? 1.75 : 2); W = b.width; H = b.height;   /* phones: a quarter fewer pixels; the recording showed the full bowl dropping to 40fps at 2 */
@@ -666,7 +675,7 @@ bdi { unicode-bidi: isolate; }
     /* as large as the band allows, across the whole width; the intro panel sits over it */
     const wide = 2 * (R + XY_MM), tall = ZMAX + 2 * (R + XY_MM) * SQ, narrow = W < 900 && !MOBILE;
     /* on the phone the bowl keeps clear of the print gauge along the right edge */
-    sc = MOBILE ? Math.min(W * .98 / wide, VH0 * .62 / (tall + 16)) : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
+    sc = MOBILE ? Math.min(W * .98 / wide, H / (tall + 16)) : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
     base = (MOBILE ? H - tall * sc - 2 * sc : narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
     if (big && mark1) {   /* as wide as the window, or as tall as the room from under the header to the first section */
       let low = 0; for (const L of layers) low = Math.max(low, L.rmax * SQ - L.z);   /* the lowest point drawn, below the bed line */
@@ -893,9 +902,15 @@ bdi { unicode-bidi: isolate; }
   function gauge(j) { hout.textContent = pct(j); hmark.style.left = toF(j) * 100 + '%'; }
   /* the jitter gauge starts level with the top of the intro panel, and ends level with its bottom */
   function placeGauge() {
-    if (MOBILE) {   /* on the phone: the height of the picture, a little inside it */
-      const b = band.getBoundingClientRect(), p = stage.getBoundingClientRect(), gg = mark.closest('.gauge');
-      gg.style.top = (p.top - b.top + 8) + 'px'; gg.style.bottom = (b.bottom - p.bottom + 8) + 'px'; return;
+    if (MOBILE) {   /* on the phone, down the first screen: the tilt tip and the print gauge from the top of the piece, the jitter gauge and the
+                       readout over its lower part, and the intro's panel over its foot */
+      if (!layers || !sc) return;
+      const gg = mark.closest('.gauge'), top = Math.max(8, Math.round(base - ZMAX * sc - (R + XY_MM) * SQ * sc)), it = Math.round(H * .8), hg = it - 88;
+      band.style.setProperty('--intro-top', it + 'px'); band.style.setProperty('--ro-top', (it - 32) + 'px'); band.style.setProperty('--hg-top', hg + 'px');
+      band.style.setProperty('--piece-top', top + 'px');
+      band.style.setProperty('--tip-w', Math.round(Math.max(76, Math.min(104, cx - (R + XY_MM) * sc - 12 - 8))) + 'px');   /* a narrow column, clear of the piece */
+      gg.style.top = top + 'px'; gg.style.bottom = (band.getBoundingClientRect().height - (hg - 12)) + 'px';
+      trim(); return;
     }
     const b = band.getBoundingClientRect(), p = intro.getBoundingClientRect(), gg = mark.closest('.gauge');
     gg.style.top = (p.top - b.top) + 'px'; gg.style.bottom = (b.bottom - p.bottom) + 'px';
@@ -903,7 +918,7 @@ bdi { unicode-bidi: isolate; }
   }
   /* wide screens: cut each gauge's frosted panel to a strip behind its scale and a tab behind each label, and draw the hairline round that shape */
   function trim() {
-    if (innerWidth < 900) return;
+    if (innerWidth < 900 && !MOBILE) return;
     const cut = (g, pts) => {
       const b = band.getBoundingClientRect(), r = g.getBoundingClientRect();
       g.style.clipPath = 'polygon(' + pts.map((q) => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
