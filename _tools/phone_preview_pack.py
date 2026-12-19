@@ -87,13 +87,15 @@ def pack(page):
 
 os.makedirs(os.path.join(OUT, 'page'), exist_ok=True)
 import json
+# the site's own name, for the address bars the tool draws
+HOST = open(os.path.join(SITE, 'CNAME')).read().strip() if os.path.isfile(os.path.join(SITE, 'CNAME')) else ''
 names = []
 for page in pages:
     # saved as .html.txt: a host may add its own scripts to an .html file it serves, and the tool wants the page as written
     name = (posixpath.dirname(page).replace('/', '-') or 'home') + '.html.txt'
     open(os.path.join(OUT, 'page', name), 'w', encoding='utf-8').write(pack(page))
     # at: the page's address on the site, which is how the tool matches a link to a page it holds
-    names.append({'file': 'page/' + name, 'at': '/' + (posixpath.dirname(page) + '/' if posixpath.dirname(page) else '')})
+    names.append({'file': 'page/' + name, 'at': '/' + (posixpath.dirname(page) + '/' if posixpath.dirname(page) else ''), **({'host': HOST} if HOST else {})})
 open(os.path.join(OUT, 'pages.json'), 'w').write(json.dumps(names))
 shutil.copyfile(TOOL, os.path.join(OUT, 'index.html'))
 size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)

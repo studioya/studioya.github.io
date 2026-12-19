@@ -168,6 +168,7 @@ dialog p { margin:0 0 12px; text-wrap:pretty; }
     <div class="pair"><input type="text" id="url" placeholder="or a link to a page" aria-label="Link to a page or image"><button class="btn" id="urlBtn" type="button">Load</button></div>
     <p class="hint">Or drop files anywhere, or paste.</p>
     <div class="strip" id="strip"></div>
+    <div class="pair" id="siteNav" hidden><button class="btn" id="siteBack" type="button" title="The page before">Back</button><button class="btn" id="siteHome" type="button" title="The site's first page">Home</button><span class="hint" id="siteAt" style="align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0"></span></div>
   </div>
 
   <div class="sec">
@@ -429,6 +430,8 @@ function fill() {
     el.appendChild(m);
     if (a.kind === 'video') m.play().catch(() => {});
   });
+  const where = a && a.kind === 'page' ? (a.site ? (siteHost + (a.at || '')) || a.name : a.name) : 'yardenamir.com';
+  stage.querySelectorAll('.pill').forEach(el => { el.textContent = where; });
   syncVideos();
   readouts();
   stage.querySelectorAll('.content img, .content video').forEach(m => m.addEventListener(m.tagName === 'IMG' ? 'load' : 'loadedmetadata', drawPins, { once:true }));
@@ -569,7 +572,7 @@ addEventListener('message', e => {
   if (m.t === 'fetch') { const back = o => e.source.postMessage(Object.assign({ pp:1, t:'fetched', id:m.id }, o), '*', o.buf ? [o.buf] : []);
     if (!String(m.url).startsWith(new URL('.', a.base).href)) return back({});
     fetch(m.url).then(async r => back({ status:r.status, type:r.headers.get('content-type'), buf: await r.arrayBuffer() })).catch(() => back({})); return; }
-  if (m.t === 'scroll') { pageF = m.f; tell({ t:'scroll', f:m.f }, e.source); }
+  if (m.t === 'scroll') { pageF = m.f; clearTimeout(keepWhere.t); keepWhere.t = setTimeout(keepWhere, 400); tell({ t:'scroll', f:m.f }, e.source); }
   else if (m.t === 'ready') { f.contentWindow.postMessage({ pp:1, t:'rem', on:remarking }, '*'); if (pageF) f.contentWindow.postMessage({ pp:1, t:'scroll', f:pageF }, '*'); drawPins(); }
   else if (m.t === 'nav') follow(a, String(m.href));
   else if (m.t === 'key') { if (m.key === 'Escape') { setRemarking(false); micStop(); $('note').hidden = true; } else setRemarking(!remarking); }
@@ -603,6 +606,7 @@ async function prepare(a) {
 const pathKey = p => p.replace(/[?#].*$/, '').replace(/index\.html?$/i, '').replace(/\.html?$/i, '').replace(/^\/+|\/+$/g, '');
 function toast(text) { stage.querySelector('.cue.t')?.remove(); stage.insertAdjacentHTML('afterbegin', `<div class="cue t"></div>`);
   const c = stage.querySelector('.cue.t'); c.textContent = text; setTimeout(() => c.remove(), 3200); }
+const trail = [];      // the pages visited on the way here, for Back
 function follow(a, href) {
   if (/^(mailto|tel|sms):/i.test(href)) return toast('That link opens ' + href.split(':')[0] + ', outside the page');
   if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(href)) { let h = href; try { h = new URL(href, 'https://x').hostname; } catch {} return toast('That link leaves the site, to ' + h); }
@@ -610,16 +614,34 @@ function follow(a, href) {
   const i = assets.findIndex(x => x.kind === 'page' && x.doc != null && (x.at != null ? pathKey(x.at) === key
     : (/^(home|index|page)$/.test(x.name) ? '' : x.name) === key.split('/').pop()));
   if (i < 0) return toast(`“/${key}” is not one of the pages loaded here`);
-  if (i !== current) { pageF = 0; select(i); }
+  if (i !== current) { trail.push(current); pageF = 0; select(i); }
 }
-async function addPage(name, doc, base, at) {
-  const a = { kind:'page', name, doc, base, src:base, at };
+let siteHost = '';
+async function addPage(name, doc, base, at, site) {
+  const a = { kind:'page', name, doc, base, src:base, at, site: !!site };
   try { await prepare(a); } catch {}
   assets.push(a);
   current = assets.length - 1;
   if (!assets.some(x => x !== a && x.kind === 'page')) { S.mode = 'browser'; markMode(); }
   render(); strip();
 }
+/* When the session changes a page and sends a new version, the host reloads the tool. So the tool remembers where you
+   were (which page, how far down, the way back) and returns there: through the host's own hand-over where there is one,
+   and through the tab's storage otherwise. */
+let loaded = false, back = null;
+const whereNow = () => ({ page: assets[current] && assets[current].site ? assets[current].name : '', f: pageF, trail: trail.map(i => assets[i] && assets[i].name).filter(Boolean), t: Date.now() });
+const keepWhere = () => { try { sessionStorage.setItem('ppWhere', JSON.stringify(whereNow())); } catch {} };
+function comeBack() {
+  if (!loaded || !back || !back.page) return;
+  const find = n => assets.findIndex(a => a.site && a.name === n), i = find(back.page);
+  if (i >= 0) { trail.length = 0; (back.trail || []).map(find).filter(j => j >= 0).forEach(j => trail.push(j)); pageF = +back.f || 0; select(i); }
+  back = null;
+}
+try { const w = JSON.parse(sessionStorage.getItem('ppWhere') || 'null'); if (w && Date.now() - w.t < 6 * 3600e3) back = w; } catch {}
+try { const hot = self.claude && self.claude.hot;
+  if (hot) { hot.snapshot(whereNow); hot.ready && hot.ready(d => { if (d && d.page) { back = d; comeBack(); } }); } } catch {}
+addEventListener('pagehide', keepWhere);
+
 /* pages bundled beside the tool: pages.json lists them, or there is just page/index.html.
    A host may add its own scripts to any .html file it serves, so the packer saves pages as .html.txt, which is served as written. */
 async function bundled() {
@@ -630,8 +652,10 @@ async function bundled() {
   /* an entry is a file's path, or { file, at, name }: at is the page's address on its site, which is how links find it */
   for (const e of list) { const path = typeof e === 'string' ? e : e && e.file; if (!path) continue;
     try { const r = await fetch(path); if (r.ok) got.push([path, await r.text(), e]); } catch {} }
-  for (const [path, doc, e] of got) await addPage(e.name || path.replace(/^page\//, '').replace(/\.txt$/, '').replace(/(^|\/)index\.html$|\.html$/, '') || 'page', doc, new URL(path, location.href).href, typeof e.at === 'string' ? e.at : undefined);
-  if (got.length > 1) select(assets.length - got.length);
+  for (const [path, doc, e] of got) await addPage(e.name || path.replace(/^page\//, '').replace(/\.txt$/, '').replace(/(^|\/)index\.html$|\.html$/, '') || 'page', doc, new URL(path, location.href).href, typeof e.at === 'string' ? e.at : undefined, true);
+  siteHost = (got.find(g => g[2] && g[2].host) || [,, {}])[2].host || '';
+  if (got.length) select(assets.length - got.length);
+  loaded = true; comeBack();
   save();
 }
 
@@ -663,18 +687,31 @@ function addUrl(u) {
   plain();
   function plain() { const a = { kind: isImg ? 'image' : isVid ? 'video' : 'page', src: u, name }; assets.push(a); measure(a); select(assets.length - 1); }
 }
-function select(i) { current = i; fill(); strip(); }
+function select(i) { current = i; fill(); strip(); if (loaded) keepWhere(); }
+/* the tiles: one per file, and one for a whole website, however many of its pages are loaded.
+   Inside the site you move by its own links, as on a phone. */
+const tiles = () => { const t = assets.map((a, i) => i).filter(i => !assets[i].site); const home = assets.findIndex(a => a.site);
+  if (home >= 0) t.push(assets[current] && assets[current].site ? current : home); return t; };
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 function strip() {
-  $('strip').innerHTML = assets.map((a, i) => `<button class="thumb" type="button" data-i="${i}" aria-pressed="${i===current}" title="${a.name.replace(/"/g,'&quot;')}">${
-    a.kind === 'image' ? `<img src="${a.src}" alt="">` : a.kind === 'video' ? `<video src="${a.src}" muted></video>` : `<div class="tx">${a.name.slice(0,40).replace(/</g,'&lt;')}</div>`
-  }<span class="x" data-x="${i}" aria-label="Remove">×</span></button>`).join('');
+  $('strip').innerHTML = tiles().map(i => { const a = assets[i];
+    return `<button class="thumb" type="button" data-i="${i}" aria-pressed="${i===current}" title="${esc(a.site ? 'The website' : a.name)}">${
+      a.kind === 'image' ? `<img src="${a.src}" alt="">` : a.kind === 'video' ? `<video src="${a.src}" muted></video>` : `<div class="tx">${a.site ? 'website' : esc(a.name.slice(0,40))}</div>`
+    }${a.site ? '' : `<span class="x" data-x="${i}" aria-label="Remove">×</span>`}</button>`; }).join('');
+  const inSite = !!(assets[current] && assets[current].site);
+  $('siteNav').hidden = !inSite;
+  $('siteBack').disabled = !trail.length;
+  $('siteHome').disabled = !inSite || current === assets.findIndex(a => a.site);
+  $('siteAt').textContent = inSite ? (assets[current].at || assets[current].name) : '';
 }
 $('strip').addEventListener('click', e => {
   const x = e.target.closest('[data-x]');
-  if (x) { const i = +x.dataset.x; const [a] = assets.splice(i, 1); if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src);
-    select(assets.length ? Math.min(current >= i ? current - 1 : current, assets.length - 1) : -1); if (current < 0 && assets.length) select(0); return; }
+  if (x) { const i = +x.dataset.x; const [a] = assets.splice(i, 1); if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src); trail.length = 0;
+    const t = tiles(); select(t.length ? t[Math.min(t.length - 1, Math.max(0, t.indexOf(current >= i ? current - 1 : current)))] : -1); return; }
   const t = e.target.closest('.thumb'); if (t) select(+t.dataset.i);
 });
+$('siteBack').onclick = () => { if (trail.length) { pageF = 0; select(trail.pop()); } };
+$('siteHome').onclick = () => { const h = assets.findIndex(a => a.site); if (h >= 0 && h !== current) { trail.push(current); pageF = 0; select(h); } };
 $('openBtn').onclick = () => $('file').click();
 $('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('urlBtn').onclick = () => addUrl($('url').value);
@@ -693,8 +730,9 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').hidden = true; addFiles(e.dataTransfer.files); });
 addEventListener('keydown', e => {
   if (e.target.matches('input, select, textarea') || !assets.length) return;
-  if (e.key === 'ArrowRight') select((current + 1) % assets.length);
-  if (e.key === 'ArrowLeft') select((current - 1 + assets.length) % assets.length);
+  const t = tiles(), at = t.indexOf(current);
+  if (e.key === 'ArrowRight') select(t[(at + 1) % t.length]);
+  if (e.key === 'ArrowLeft') select(t[(at - 1 + t.length) % t.length]);
 });
 
 /* remarks: a pin on the design, kept by where it falls on the file, so it shows on every phone */
