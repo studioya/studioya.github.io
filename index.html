@@ -403,6 +403,7 @@ html, body { background: #FFFFFF; }
   .bandfoot { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: auto; top: var(--ro-top, 68svh); padding: 0; justify-content: flex-start; }
   /* the two lines whose words change as the print runs keep to one row each, so nothing under them moves (Yarden, 19 December 2026) */
   .bandfoot .ro { flex: 0 1 auto; min-width: 0; font-size: min(11px, 3vw); padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bandfoot { display: none; }   /* the status line is left out on phones */
   .bandfoot .lock { display: inline-flex; }
   .bandfoot .tagline { display: none; }
   /* "What is this?" is a small ? in the corner of the animation's own rectangle (moved there by the script), so it takes no row of its own */
@@ -901,7 +902,7 @@ html, body { background: #FFFFFF; }
       const gg = mark.closest('.gauge'), top = Math.max(8, Math.round(base - ZMAX * sc - (R + XY_MM) * SQ * sc)), h1 = intro.querySelector('h1'),
         /* the intro's panel starts high enough for the first line of its heading to show on the first screen, whatever the phone */
         need = h1 ? (h1.getBoundingClientRect().top - intro.getBoundingClientRect().top) + (parseFloat(getComputedStyle(h1).lineHeight) || 48) * 1.2 + 6 : 0,
-        it = Math.round(Math.min(H * .8, H - need)), hg = it - 60, rt = hg - 30;   /* the readout stands above the jitter gauge (Yarden, 19 December 2026) */
+        it = Math.round(Math.min(H * .8, H - need)), hg = it - 60, rt = hg;   /* no status line on a phone (Yarden, 19 December 2026): the ? stands straight above the jitter gauge */
       band.style.setProperty('--intro-top', it + 'px'); band.style.setProperty('--ro-top', rt + 'px'); band.style.setProperty('--hg-top', hg + 'px');
       /* the tilt tip stands beside the neck of the piece: centred on its narrowest layer above the lower third (Yarden, 19 December 2026) */
       let nz = ZMAX, nr = Infinity; for (const L of layers) if (L.z > ZMAX * .33 && L.rmax < nr) { nr = L.rmax; nz = L.z; }
