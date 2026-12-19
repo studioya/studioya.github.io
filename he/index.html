@@ -1112,11 +1112,26 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   }
   let fb = euro(T.SMOOTH, .02, 1), fg = euro(T.SMOOTH, .02, 1);   /* smoothed harder than before: walking shakes the hand */
   let rawB = 0, rawG = 0;
+  let tipA = null, tipW = 0;   /* the tip, unwrapped, and its last reading */
   let b0 = null, sb = 0, sg = 0, got = 0, listening = false, gyro = 0, rTip = 0, rRoll = 0;
   function onTilt(e) {
     if (e.beta == null || e.gamma == null) return;
     const t = performance.now();
-    rawB = e.beta; rawG = e.gamma; sb = fb(e.beta, t); sg = fg(e.gamma, t);
+    rawB = e.beta; rawG = e.gamma;
+    /* Since 19 December 2026 (Yarden, lying down with the phone almost upright): the two tilts are read from the direction of gravity, not from the
+       sensor's own angles. Near upright those angles break down: the sideways one swings to its limits at the slightest lean, and past upright
+       both flip. "Up", as the phone sees it (x to its right, y to its top, z out of the screen), is the same in every pose:
+       the tip is how far the top has come up or over (0 flat, 90 upright, on past 90 held over the face), and the roll is how far the right
+       edge has dropped. A twist about the long axis moves the right edge less the more upright the phone is, and a lean in the plane of the
+       screen moves it more, so the roll is scaled to count whichever of the two is the natural one in that pose */
+    const B = e.beta * Math.PI / 180, G = e.gamma * Math.PI / 180, ux = -Math.cos(B) * Math.sin(G), uy = Math.sin(B), uz = Math.cos(B) * Math.cos(G), yz = Math.hypot(uy, uz);
+    if (yz > .25) {   /* on its side (landscape), the tip cannot be told: keep the last */
+      const th = Math.atan2(uy, uz) * 180 / Math.PI;
+      if (tipA === null) tipA = th; else { let d = th - tipW; d -= 360 * Math.round(d / 360); tipA += d; }   /* unwrapped: no jump where the angle comes full circle */
+      tipW = th;
+    }
+    const gain = 1 / Math.max(.7071, Math.abs(uy) / (yz || 1), Math.abs(uz) / (yz || 1));
+    sb = fb(tipA === null ? 0 : tipA, t); sg = fg(Math.asin(Math.max(-1, Math.min(1, -ux))) * 180 / Math.PI * gain, t);
     if (!got++) b0 = sb;
     nEv++;
   }
