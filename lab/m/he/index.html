@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
+<meta name="robots" content="noindex, nofollow">
+<title>ירדן עמיר — מעצב, מדריך, וחוקר מלאכה</title>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;family=IBM+Plex+Sans+Hebrew:wght@400;500;700&amp;family=David+Libre:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style>
+:root { --ground: #FFFFFF; --ink: #262422; --muted: #5F5A52; --on-ink: #FFFFFF;
+  --serif: 'EB Garamond', Garamond, 'Times New Roman', serif; --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 400 18px/1.55 var(--serif); font-variant-numeric: oldstyle-nums;
+  background-color: var(--ground); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+.wrap { width: 100%; max-width: 1296px; margin: 0 auto; padding: 0 48px; }
+a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+p, li, figcaption, h1, h2, h3 { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; font-weight: 500; margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 28px; padding-bottom: 28px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 500 24px/1 var(--serif); letter-spacing: -0.005em; white-space: nowrap; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 28px; font: 500 14px/1.2 var(--mono); }
+.nav a { text-decoration: none; padding: 6px 0; }
+.nav a:hover, .nav a[aria-current] { text-decoration: underline; }
+.nav .lang { font-family: 'IBM Plex Sans Hebrew', var(--mono); }
+
+/* type */
+.display { font-size: 56px; line-height: 1.05; }
+h1 { font-size: 40px; line-height: 1.1; }
+h2 { font-size: 28px; line-height: 1.2; }
+h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
+.lead { font-size: 22px; line-height: 1.45; }
+.small, .meta { font-size: 15px; line-height: 1.45; }
+.caption { font: 400 13px/1.5 var(--mono); color: var(--muted); }
+.roles { font: 500 14px/1.6 var(--mono); color: var(--muted); margin: 0 0 20px; }
+.roles span { white-space: nowrap; }
+.prose p { margin: 0 0 16px; max-width: 680px; }
+
+/* skin: tape label */
+.tape { display: inline-block; background: var(--ink); color: var(--on-ink); font: 700 13px/1 var(--mono); text-transform: uppercase;
+  letter-spacing: .01em; padding: 6px 9px 5px; transform: rotate(-.6deg); margin-bottom: 18px; }
+.tape.r { transform: rotate(.5deg); }
+/* skin: hand-ruled line */
+.ruled { height: 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left center/100% 4px no-repeat; border: 0; margin: 0; }
+
+/* buttons */
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 1px solid var(--ink);
+  font: 500 15px/1 var(--mono); text-decoration: none; white-space: nowrap; }
+.btn.primary { background: var(--ink); color: var(--on-ink); }
+@media (hover: hover) { .btn.primary:hover { background: repeating-linear-gradient(45deg, var(--ink) 0 2.4px, #4a4642 2.4px 4.8px); }
+  .btn:not(.primary):hover { background: rgba(38,36,34,.06); } }
+
+/* home */
+.hero { display: grid; grid-template-columns: 6fr 5fr; gap: 64px; align-items: end; padding: 48px 0 96px; }
+.hero .profile { margin: 24px 0 0; max-width: 600px; }
+.hero figure { margin: 0; position: relative; }
+.section { padding: 64px 0; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 32px; flex-wrap: wrap; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 24px; }
+.card a { display: block; text-decoration: none; }
+.card .ph { aspect-ratio: 4 / 3; overflow: hidden; background: #ece7df; }
+.card .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.card h3 { margin: 14px 0 4px; }
+@media (hover: hover) { .card a:hover h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
+.plist { list-style: none; margin: 0; padding: 0; }
+.plist li { display: grid; grid-template-columns: 4fr 6fr auto; gap: 24px; align-items: baseline; padding: 22px 0 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
+.plist li:first-child { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.plist .links { display: flex; gap: 20px; font: 500 14px/1 var(--mono); white-space: nowrap; }
+.about-teaser { display: grid; grid-template-columns: 4fr 7fr; gap: 64px; align-items: start; }
+.about-teaser figure { margin: 0; position: relative; }
+
+/* work page */
+.page-head { padding: 48px 0 48px; display: grid; grid-template-columns: 4fr 7fr; gap: 64px; }
+.page-head h1 { margin: 0; }
+.page-head .prose p:first-child { font-size: 22px; line-height: 1.45; }
+.project { padding: 40px 0 56px; }
+.project + .project { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.gallery { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+.row { display: flex; gap: 8px; width: 100%; margin: 0 auto; }
+.row figure { margin: 0; position: relative; min-width: 0; }
+.row img { width: 100%; }
+.ptext { display: grid; grid-template-columns: 4fr 7fr; gap: 64px; }
+.ptext h3 { font-style: italic; }
+.ptext h3 .yr { font-style: normal; font-weight: 400; }
+/* skin: photo credit in the picture's corner */
+.credit { position: absolute; left: 0; bottom: 0; background: rgba(255,255,255,.9); color: var(--ink); font: 400 12px/1 var(--mono); padding: 6px 8px 5px; }
+.pager { display: flex; justify-content: space-between; gap: 24px; padding: 32px 0 8px; font: 500 14px/1.4 var(--mono); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.pager a { text-decoration: none; } .pager a span { text-decoration: underline; text-underline-offset: 3px; }
+
+/* about */
+.about { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; padding: 48px 0 64px; align-items: start; }
+.about figure { margin: 0; position: sticky; top: 24px; }
+.about .prose p:first-child { font-size: 22px; line-height: 1.45; }
+
+/* footer */
+.foot { margin-top: 64px; padding: 40px 0 48px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.foot-in { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+.foot .links { display: flex; flex-wrap: wrap; gap: 8px 28px; font: 500 14px/1.4 var(--mono); }
+
+@media (max-width: 900px) {
+  .wrap { padding: 0 20px; }
+  .top { flex-direction: column; align-items: flex-start; gap: 16px; padding-top: 20px; padding-bottom: 20px; }
+  .nav { gap: 4px 20px; }
+  .display { font-size: min(40px, 10vw); }
+  h1 { font-size: 34px; }
+  .hero, .about-teaser, .page-head, .ptext, .about { grid-template-columns: 1fr; gap: 24px; }
+  .hero { padding: 16px 0 48px; }
+  .cards { grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+  .card h3 { font-size: 18px; }
+  .plist li { grid-template-columns: 1fr; gap: 6px; }
+  .row { flex-wrap: wrap; }
+  .row figure { flex-basis: calc(var(--a) * 150px) !important; }
+  .about figure { position: static; }
+  .section { padding: 40px 0; }
+  .project { padding: 28px 0 36px; }
+}
+
+
+html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
+.nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
+.foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
+.foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
+/* Contact: a secondary button that opens a short menu */
+.cmenu { position: relative; }
+.nav .contact { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--ink); padding: 6px 12px; text-decoration: none;
+  font: inherit; color: var(--ink); background: transparent; border-radius: 0; cursor: pointer; }
+.nav .contact svg { transition: transform .15s; }
+.nav .contact[aria-expanded="true"] { background: var(--ink); color: var(--on-ink, #fff); }
+.nav .contact[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nav .contact:focus-visible, .menu a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 100%; margin: 0; padding: 0; list-style: none; background: #ffffff; border: 1px solid var(--ink); }
+.menu[hidden] { display: none; }
+.nav .menu a { display: block; padding: 10px 14px; white-space: nowrap; text-decoration: none; }
+.menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
+/* phones: the links behind a three-line button, opening as a list under the header */
+.navtoggle { display: none; }
+@media (max-width: 700px) {
+  .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
+  .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
+  .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
+  .navtoggle path { transition: transform .15s, opacity .15s; transform-origin: 11px 11px; }
+  .navtoggle[aria-expanded="true"] .l1 { transform: translateY(5px) rotate(45deg); } .navtoggle[aria-expanded="true"] .l2 { opacity: 0; } .navtoggle[aria-expanded="true"] .l3 { transform: translateY(-5px) rotate(-45deg); }
+  .navtoggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* the open menu lies over the page instead of pushing it down (Yarden, 19 December 2026) */
+  .top.hasmenu .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 30; box-sizing: border-box; padding: 0 16px 14px; flex-direction: column; flex-wrap: nowrap; gap: 0; font-size: 16px; background: #ffffff; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); box-shadow: 0 14px 24px rgba(38,36,34,.16); max-height: calc(100vh - 100%); max-height: calc(100dvh - 80px); overflow-y: auto; }
+  .top.hasmenu .nav.open { display: flex; }
+  .top.hasmenu .nav > a { padding: 13px 2px; border-bottom: 1px solid rgba(38,36,34,.18); }
+  .top.hasmenu .nav .lang { top: 0; font-size: 18px; }
+  .top.hasmenu .cmenu { padding: 12px 0 2px; }
+  .top.hasmenu .nav .contact { padding: 9px 12px; font-size: 15px; }
+  .top.hasmenu .menu { position: static; margin-top: 8px; }
+}
+.nav .menu a:hover { background: var(--ink); color: #ffffff; text-decoration: none; }
+.lead { margin: 0; }
+.status { font: 500 13px/1.4 var(--mono); color: var(--muted); margin-top: 18px; display: flex; align-items: center; gap: 8px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: #E5322B; display: inline-block; }
+.doors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.doors a { display: block; text-decoration: none; }
+.doors .ph { aspect-ratio: 3 / 2; overflow: hidden; background: #ece7df; }
+.doors .ph img { width: 100%; height: 100%; object-fit: cover; }
+.doors h3 { margin: 14px 0 4px; font-size: 24px; font-weight: 500; }
+.doors p { margin: 0; color: var(--muted); font-size: 16px; }
+.cards .cap { margin: 0; }
+.cards.three { grid-template-columns: repeat(3, 1fr); }
+/* skin: hang tags, as links and filter buttons */
+.tags { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.tag { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px 0 26px; border: 1px solid var(--ink);
+  background: transparent; color: var(--ink); font: 500 13px/1 var(--mono); text-decoration: none; cursor: pointer; }
+.soon { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 8px 0 0; color: var(--muted); }
+.tag::before { content: ""; position: absolute; left: 10px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border-radius: 50%; border: 1px solid var(--ink); background: var(--ground); }
+.tag[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.tag[aria-pressed="true"]::before { border-color: var(--on-ink); background: var(--ink); }
+.filters { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 36px; }
+.filters .label { font: 500 12px/1 var(--mono); color: var(--muted); margin-right: 6px; align-self: center; min-width: 72px; }
+.filters .tags { align-items: center; }
+.filters > [role=group] { display: grid; grid-template-columns: 78px 1fr; align-items: start; }   /* the label in its own column, the tags wrapping beside it */
+.filters > [role=group] .label { align-self: start; padding-top: 12px; }
+.count { font: 500 13px/1 var(--mono); color: var(--muted); margin: 0 0 20px; }
+.card[hidden] { display: none; }
+.cta { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; padding: 32px 0; margin-top: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.cta h2 { margin: 0; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-content: start; align-items: baseline; font-size: 16px; }   /* each label sits on its value's baseline */
+.facts dt { font: 500 12px/1.9 var(--mono); color: var(--muted); }
+.facts dd { margin: 0; }
+.reads li.whole .ph img { object-fit: contain; background: #fff; }   /* a wide title page, shown whole */
+.about .prose p:first-child { font-size: inherit; line-height: inherit; }   /* About's opening paragraph set like the rest */
+.about figure.glitch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* the corrupted copy, over the photo while the page scrolls */
+.about figure.glitch canvas[hidden] { display: none; }
+.gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
+.gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.video { position: relative; width: 100%; max-width: 680px; background: #000; }   /* a Vimeo player under the text, in the text's column and no wider than its lines */
+.vrow > .video { grid-column: 2; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.viewer { position: fixed; inset: 0; z-index: 20; overflow: hidden; touch-action: none; cursor: default;   /* frosted: the page behind is blurred, under the surface (white) at 35% (Yarden's pick from a swatch, December 2026), with the paper grain */
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  background-color: rgba(255, 255, 255, .35); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.viewer[hidden] { display: none; }
+.viewer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; user-select: none; -webkit-user-drag: none;
+  /* the slightest feather: the picture's edges fade into the ground over 2px */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
+  mask-composite: intersect; }
+.viewer.zoomed img { cursor: grab; }
+.viewer button { position: fixed; z-index: 1; width: 44px; height: 44px; border: 1px solid var(--ink); background: #fff; color: var(--ink); font: 400 24px/1 var(--mono); cursor: pointer; }
+.viewer button:hover { background: repeating-linear-gradient(45deg, var(--ink) 0 2.4px, #4a4642 2.4px 4.8px); color: #fff; }
+.viewer button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.v-x { top: 16px; inset-inline-end: 16px; }
+.v-prev, .v-next { top: 50%; margin-top: -22px; }
+.v-prev { left: 16px; } .v-next { right: 16px; }
+.viewer.single .v-prev, .viewer.single .v-next { display: none; }
+.v-count { position: fixed; bottom: 16px; left: 0; right: 0; margin: 0; text-align: center; font: 400 13px/1 var(--mono); color: var(--muted); pointer-events: none; }
+.peek { position: fixed; z-index: 15; width: 220px; background: #fff; border: 1px solid var(--ink); padding: 8px; pointer-events: none; }   /* the hover card for a link to another work */
+.peek[hidden] { display: none; }
+.peek img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: #ece7df; }
+.peek-t { margin: 8px 0 2px; font: 600 16px/1.25 var(--serif); }
+.peek-l { margin: 0; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.pdf-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 400px; margin-top: 28px; }
+.pdf-thumb { display: block; color: var(--ink); }   /* a portfolio's title page, linked to the portfolio */
+.pdf-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 1287 / 911; object-fit: contain; background: #fff; border: 1px solid var(--ink); }   /* both frames the same size, each page whole inside */
+.pdf-thumb span { display: block; margin-top: 8px; font: 500 12px/1.4 var(--mono); text-decoration: underline; }
+.crumbs { font: 500 13px/1 var(--mono); color: var(--muted); margin: 0 0 18px; }
+.crumbs a { color: var(--muted); }
+.ptitle { font-size: 40px; line-height: 1.12; margin: 0 0 32px; }
+.ptitle b { font-weight: 600; } .ptitle span { font-weight: 400; color: var(--muted); font-size: 28px; }
+.reads { list-style: none; margin: 0; padding: 0; }
+.reads li { display: grid; grid-template-columns: 220px 3fr 5fr auto; gap: 24px; align-items: center; padding: 20px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
+.reads .ph { aspect-ratio: 4 / 3; overflow: hidden; background: #ece7df; } .reads .ph img { width: 100%; height: 100%; object-fit: cover; }
+.reads .links { display: flex; gap: 20px; font: 500 14px/1 var(--mono); white-space: nowrap; }
+.values { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+.values li { padding: 22px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.values h3 { margin: 0 0 6px; }
+.values p { margin: 0 0 8px; max-width: 560px; }
+.values a { font: 500 13px/1 var(--mono); }
+.path { list-style: none; margin: 0 0 40px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0 12px; }
+.path li { border-top: 1px solid var(--ink); padding-top: 8px; font: 500 13px/1.4 var(--mono); }
+.path li span { display: block; color: var(--muted); font-weight: 400; }
+.exp { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.exp li { padding-top: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.exp h3 { margin: 0 0 6px; } .exp p { margin: 0; color: var(--muted); font-size: 16px; }
+.two { display: grid; grid-template-columns: 4fr 7fr; gap: 64px; }
+@media (max-width: 900px) {
+  .doors, .exp, .values { grid-template-columns: 1fr; }
+  .cards.three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a long word in a title must not widen the page */
+  .cards .card h3, .cards .card .cap { overflow-wrap: break-word; }
+  .reads li { grid-template-columns: 1fr; gap: 10px; }
+  .two { grid-template-columns: 1fr; gap: 20px; }
+  .vrow > .video { grid-column: auto; }
+  .ptitle { font-size: 30px; } .ptitle span { font-size: 22px; }
+  .nav .contact { padding: 4px 8px; }
+  .pager { display: grid; grid-template-columns: 1fr; gap: 12px; }
+}
+
+/* VOICE  his own site: work, quiet; the machine is the only thing that moves
+   IDEA   the hero is the G-code muddler at work: a clean bowl, muddled, then printed
+   PICTURE a canvas: ghost of the sliced bowl, the muddled print over it, and a layer inspector on hover
+   COLOUR white with grain, ink #262422, muted #5F5A52, the nozzle's red #E5322B only while it prints
+   TYPE   EB Garamond + IBM Plex Mono
+   LAYOUT desktop: text left, the machine right and larger; phones get their own design later */
+:root { color-scheme: light; }
+html, body { background: #FFFFFF; }
+/* as tall as the intro needs, and no taller: the intro sits just under the header, the gauges below it */
+.band { position: relative; z-index: 0; width: 100%; overflow: hidden; margin-bottom: 32px; cursor: col-resize; }
+@media (min-width: 900px) { header.top { position: relative; z-index: 2; }   /* the stage runs up behind the header: the header stays on top, so its links take the clicks */
+  .band { overflow: visible; margin-bottom: 0; } .band + .wrap > .section:first-child { padding-top: 28px; }   /* the first section comes up under the band */
+  .band { overflow: visible; } .stage { overflow: hidden; } .band ~ * { position: relative; z-index: 1; } }   /* the bowl runs on behind the first section */
+/* the looks (a study: five appearances for the same machine). Birch: the warm ground. Charcoal: the dark theme, the
+   gauges and readout in birch, the intro panel kept light so its text and buttons read as on the page */
+.band.birch { background-color: #f1e9dc; }
+.band.birch .gauge .cap, .band.birch .gauge output, .band.birch .hgauge .cap, .band.birch .hgauge output, .band.birch .bandfoot .ro, .band.birch .tagline { background: rgba(241,233,220,.86); }
+.band.dark { background-color: #262422; }
+.band.dark .gauge, .band.dark .hgauge, .band.dark .bandfoot { --ink: #f1e9dc; --muted: #bdb4a6; color: #f1e9dc; }
+.band.dark .gauge .cap, .band.dark .gauge output, .band.dark .hgauge .cap, .band.dark .hgauge output, .band.dark .bandfoot .ro, .band.dark .tagline { background: rgba(38,36,34,.86); }
+.band.dark .btn.whatis { background: #262422; color: #f1e9dc; border-color: #f1e9dc; }
+@media (hover: hover) { .band.dark .btn.whatis:hover { background: #f1e9dc; color: #262422; } }
+.band.dark .intro { background: rgba(255,255,255,.92); }
+.looks { position: fixed; left: 16px; bottom: 16px; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: calc(100vw - 32px); padding: 10px 12px; background: #ffffff; box-shadow: 0 0 0 1px rgba(38,36,34,.18); font: 500 12px/1 var(--mono); }
+.looks .tape { margin-right: 6px; }
+.looks button { font: 500 12px/1 var(--mono); padding: 8px 10px; border: 1px solid var(--ink); background: #ffffff; color: var(--ink); cursor: pointer; border-radius: 0; }
+.looks button[aria-pressed="true"] { background: var(--ink); color: #ffffff; }
+.looks button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.stage { position: absolute; inset: 0; margin: 0; }
+.stage:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.band-in { position: relative; display: flex; align-items: flex-start; padding-top: 16px; padding-bottom: 116px; pointer-events: none; }
+/* the intro on a paper panel over the print, so it stays readable whatever the bowl is doing behind it */
+.intro { pointer-events: auto; max-width: 540px; padding: 30px 34px 28px; background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); cursor: auto; }
+.intro .roles { margin-bottom: 16px; }
+.intro .profile { margin-top: 18px; }
+.bandfoot { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: space-between; gap: 16px; padding: 0 max(48px, calc((100% - 1296px) / 2 + 48px)); font: 500 12px/1.3 var(--mono); color: var(--muted); pointer-events: none; }
+.bandfoot .ro { background: rgba(255,255,255,.86); padding: 4px 8px; font-variant-numeric: tabular-nums; }
+/* the print gauge: no control, only a reading. A vertical ink rule at the band's right edge with hand-set ticks; a
+   square marker rides it at the mouse's height, which is how far along the print is (bottom the start, top done) */
+.gauge { position: absolute; right: calc(max(48px, calc((100% - 1296px) / 2 + 48px)) - 13px);   /* its rule on the content's right edge */ top: 90px; bottom: 90px; /* top and bottom set from the intro panel */ width: 64px; display: grid; grid-template-rows: auto 1fr auto; justify-items: end; gap: 8px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
+.gauge .cap { font-weight: 700; text-transform: uppercase; letter-spacing: .01em; background: rgba(255,255,255,.86); padding: 3px 5px; }
+.gauge output { font-variant-numeric: tabular-nums; background: rgba(255,255,255,.86); padding: 3px 5px; }
+.gauge .rule { position: relative; width: 1px; height: 100%; margin-right: 12px; background: var(--ink); }
+.gauge .rule::before { content: ""; position: absolute; left: -4px; top: 0; bottom: 0; width: 4px; background: repeating-linear-gradient(180deg, var(--ink) 0 1px, transparent 1px 5%) right top / 4px 100% no-repeat; }
+.gauge .rule span { position: absolute; right: 10px; font: 400 10px/1 var(--mono); color: var(--muted); white-space: nowrap; transform: translateY(-50%); }
+.gauge .rule span:nth-of-type(1) { top: 0; } .gauge .rule span:nth-of-type(2) { top: 50%; } .gauge .rule span:nth-of-type(3) { top: 100%; }
+.gauge .mk { position: absolute; left: -6px; width: 13px; height: 13px; background: var(--ink); transform: translateY(-50%); top: 50%; }
+/* its partner along the bottom: the jitter, 0% to 1%, the mouse's position across the band */
+.hgauge { position: absolute; left: max(48px, calc((100% - 1296px) / 2 + 48px)); right: max(48px, calc((100% - 1296px) / 2 + 48px)); bottom: 66px;   /* from the content's left edge to its right edge, in line with the intro panel, the readout, and the button */ height: 28px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font: 500 11px/1 var(--mono); color: var(--ink); pointer-events: none; }
+.hgauge .cap { font-weight: 700; text-transform: uppercase; letter-spacing: .01em; background: rgba(255,255,255,.86); padding: 3px 5px; }
+.hgauge output { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.86); padding: 3px 5px; }
+.hgauge .rule { position: relative; height: 1px; background: var(--ink); }
+.hgauge .rule::before { content: ""; position: absolute; left: 0; right: 0; top: 1px; height: 4px; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 2.5%) left top / 100% 4px no-repeat; }
+.hgauge .rule span { position: absolute; top: 9px; font: 400 10px/1 var(--mono); color: var(--muted); white-space: nowrap; transform: translateX(-50%); }
+.hgauge .rule span:nth-of-type(1) { left: 0; transform: none; } .hgauge .rule span:nth-of-type(2) { left: 50%; } .hgauge .rule span:nth-of-type(3) { right: 0; transform: none; }
+.hgauge .mk { position: absolute; top: -6px; width: 13px; height: 13px; background: var(--ink); transform: translateX(-50%); left: 100%; }
+@media (min-width: 900px) {
+  /* both gauges on a panel like the intro's (white at 70%, the page blurred behind it), their outer edges on the content's edges */
+  .gauge, .hgauge { background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: 0 0 0 1px rgba(38,36,34,.08); }
+  .gauge .cap, .gauge output, .hgauge .cap, .hgauge output { background: none; padding: 0; }
+  .gauge { right: max(48px, calc((100% - 1296px) / 2 + 48px)); width: 70px; padding: 6px 5px; gap: 6px; }   /* just wide enough for its longest label, the ticks, and the marker */
+  .gauge .rule { margin-right: 6px; }
+  .gauge .rule span { right: 9px; }
+  /* each gauge's panel is cut to what it holds (trim(), in the script): a strip behind the scale and a tab behind each label, nothing frosted
+     between them; the hairline round the cut shape is drawn by an SVG laid over it */
+  .gauge, .hgauge { box-shadow: none; }
+  .frost-edge { position: absolute; overflow: visible; pointer-events: none; }
+  .frost-edge polygon { fill: none; stroke: rgba(38,36,34,.08); stroke-width: 2; }   /* centred on the edge and clipped inside by nothing: 1px shows outside, as the intro's hairline does */
+  .hgauge { height: 46px; padding: 0 10px; bottom: 58px; }
+}
+.bandfoot b { color: var(--ink); font-weight: 700; } .bandfoot b.on { color: #E5322B; }
+.what { display: flex; align-items: center; gap: 10px; }
+.tagline { font: 400 12px/1 var(--mono); color: var(--muted); background: rgba(255,255,255,.86); padding: 6px 8px; }
+/* the way into the project: the secondary button, ink outline on white, square corners */
+.whatis .short { display: none; }
+.whatip { display: none; }
+.btn.whatis { pointer-events: auto; min-height: 36px; padding: 0 14px; font: 500 13px/1 var(--mono); background: #FFFFFF; color: var(--ink); cursor: pointer; }
+@media (hover: hover) { .btn.whatis:hover { background: var(--ink); color: var(--on-ink); } }
+@media (max-width: 900px) { .band { height: auto; min-height: 640px; cursor: default; } .band-in { align-items: flex-end; padding-bottom: 60px; } .gcode { display: none; } }
+
+/* the phone's controls: hidden on the desktop */
+.tiltbar, .bandfoot .lock { display: none; }
+/* the lock: a secondary button, ink outline; pressed, it fills with ink. 44px tall, for a thumb */
+.lock { flex: none; pointer-events: auto; align-items: center; gap: 8px; min-height: 44px; min-width: 104px; justify-content: center; padding: 0 14px; font: 500 13px/1 var(--mono); color: var(--ink); background: #ffffff; border: 1px solid var(--ink); border-radius: 0; cursor: pointer; }
+.lock[aria-pressed="true"] { background: var(--ink); color: #ffffff; }
+.lock:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lock .shackle { transition: transform .15s; }
+.lock[aria-pressed="false"] .shackle { transform: translate(3px, -1px); }
+.tilt-icon { flex: none; color: var(--ink); transition: opacity .2s; }
+.tilt-icon .ph { transform-box: view-box; transform-origin: 32px 30px; }
+.locked .tilt-icon { opacity: .35; }
+/* PHONES (700px and narrower): the same page, stacked. The intro is plain text under the header; below it the machine
+   in its own frame: the tilt strip, the print with the print gauge up its right edge, the jitter gauge under it, then
+   the readout, the lock, and the way into the project. A finger scrolls the page; tilting the phone steers */
+@media (max-width: 700px) {
+  /* the phone's first screen (Yarden, 19 December 2026): the piece fills it; the gauges and the intro lie over it on frosted panels, as on the desktop */
+  .band { display: block; height: auto; min-height: 0; margin-bottom: 40px; cursor: default; overflow: hidden; }
+  .band-in { position: relative; z-index: 2; display: block; margin-top: var(--intro-top, 78svh); padding-top: 0; padding-bottom: 0; pointer-events: none; }   /* the intro begins over the foot of the piece */
+  .intro { max-width: none; width: auto !important; padding: 20px 18px 22px; pointer-events: auto; }   /* the desktop's panel: white at 70%, the piece blurred behind it */
+  .tiltbar { order: 1; display: flex; gap: 12px; align-items: center; margin: 4px 16px 0; padding: 8px 0; }
+  .tiltbar .tilt-icon { width: 48px; height: 48px; }
+  .tiltbar p { margin: 0; font-size: 15px; line-height: 1.35; }
+  .tiltbar .sensor { margin-top: 3px; font: 400 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; font-size: min(12px, 3.1vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tiltbar { flex-wrap: wrap; }
+  .tiltbar .txt { flex: 1 1 220px; min-width: 0; }
+  html[dir=rtl] .tiltbar, html[dir=rtl] .tiltask { direction: rtl; }
+  .stage > .tiltbar { position: absolute; z-index: 2; left: 12px; top: var(--piece-top, 8px); width: var(--tip-w, 96px); margin: 0; padding: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+  .stage > .tiltbar .tilt-icon { width: 36px; height: 36px; }
+  .stage > .tiltbar .txt { flex: none; width: 100%; }
+  .stage > .tiltbar p { font-size: 12.5px; line-height: 1.3; }
+  .stage > .tiltbar .sensor { font-size: 11px; white-space: normal; overflow: visible; }   /* over the picture, so its rows push nothing */   /* the band is left-to-right for its gauges; its words follow the page */
+  /* the iPhone note: a paper panel over the bowl, the whole of it one button */
+  .tiltask { position: absolute; z-index: 2; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+    padding: 16px 18px; text-align: left; font: 400 17px/1.4 var(--serif, 'EB Garamond', serif); color: var(--ink); background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    border: 1px solid var(--ink); border-radius: 0; cursor: pointer; }
+  .tiltask[hidden] { display: none; }
+  /* the tuning panel (?tune): a sheet along the bottom of the screen */
+  .tune { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 52svh; overflow: auto; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.95); border-top: 1px solid var(--ink); font: 400 12px/1.3 var(--mono); color: var(--ink); }
+  .tune.min { max-height: none; } .tune.min label, .tune.min .tune-foot { display: none; }
+  .tune-head, .tune-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tune button { font: 500 12px/1 var(--mono); min-height: 36px; padding: 0 12px; border: 1px solid var(--ink); background: #fff; color: var(--ink); border-radius: 0; }
+  .tune-ro { margin: 8px 0 6px; font: 400 11px/1.35 var(--mono); white-space: pre; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .tune-cv { display: block; width: 100%; height: 170px; }
+  .tune-head { gap: 6px; } .tune-head .tape { margin-right: auto; }
+  .tune label { display: block; margin: 8px 0; } .tune label span { display: block; } .tune input { width: 100%; accent-color: #262422; }
+  .tune-msg { word-break: break-all; }
+  .tiltask:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .stage { position: absolute; inset: 0 0 auto 0; height: calc(100svh - 84px); }   /* set to the screen's height under the header once it loads */
+  /* both gauges on a panel like the intro's, cut to what they hold (trim(), in the script) */
+  .gauge, .hgauge { background: rgba(255,255,255,.70); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); box-shadow: none; z-index: 1; }
+  .gauge .cap, .gauge output, .hgauge .cap, .hgauge output { background: none; padding: 0; }
+  .gauge { right: 10px; width: 70px; padding: 6px 5px; gap: 6px; }
+  .gauge .rule { margin-right: 6px; }
+  .gauge .rule span { right: 9px; }
+  .frost-edge { position: absolute; overflow: visible; pointer-events: none; z-index: 1; }
+  .frost-edge polygon { fill: none; stroke: rgba(38,36,34,.08); stroke-width: 2; }
+  .hgauge { left: 12px; right: 12px; bottom: auto; top: var(--hg-top, 60svh); height: 46px; padding: 0 10px; }
+  .bandfoot { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: auto; top: var(--ro-top, 68svh); padding: 0; justify-content: flex-start; }
+  /* the two lines whose words change as the print runs keep to one row each, so nothing under them moves (Yarden, 19 December 2026) */
+  .bandfoot .ro { flex: 0 1 auto; min-width: 0; font-size: min(11px, 3vw); padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bandfoot .lock { display: inline-flex; }
+  .bandfoot .tagline { display: none; }
+  /* "What is this?" is a small ? in the corner of the animation's own rectangle (moved there by the script), so it takes no row of its own */
+  .stage > .whatis { position: absolute; left: 12px; bottom: auto; top: calc(var(--hg-top, 60svh) - 46px); z-index: 2; width: 36px; height: 36px; min-height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none; }
+  .stage > .whatis .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stage > .whatis .short { display: inline; }
+  .stage > .whatis[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
+  .stage > .whatip { position: absolute; left: 12px; bottom: auto; top: calc(var(--hg-top, 60svh) - 46px); transform: translateY(calc(-100% - 8px)); z-index: 3; max-width: calc(100% - 20px); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #ffffff; border: 1px solid var(--ink); font-size: 14px; line-height: 1.35; color: var(--ink); pointer-events: auto; }
+  .stage > .whatip[hidden] { display: none; }
+  .stage > .whatip .tagline { display: inline; }
+  .stage > .whatip a { color: var(--ink); text-decoration: underline; font: 500 13px/1.2 var(--mono); padding: 6px 0; }
+  html[dir=rtl] .stage > .whatip { direction: rtl; }
+}
+</style>
+<style>/* Hebrew: David Libre for the serif, one size larger; IBM Plex Sans Hebrew for the mono labels; no letter-spacing */
+:root { --serif: 'David Libre', 'EB Garamond', serif; --mono: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }
+body { font-size: 19px; }
+* { letter-spacing: 0 !important; }
+.tape { transform: rotate(.6deg); }
+.band { direction: ltr; }   /* the hero is an instrument: its gauges read left to right */
+.band .intro, .band .intro * { direction: rtl; text-align: right; }
+bdi { unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<div id="app">
+<header class="wrap top"><a class="brand" href="/he/"><svg aria-label="הסמל של ירדן עמיר, צלחת ניסוי" height="34" role="img" style="display:block" viewbox="0 0 53.20 53.20" width="34"><defs><pattern height="0.988" id="cvp0" patterntransform="rotate(45)" patternunits="userSpaceOnUse" width="0.988"><rect fill="currentColor" height="0.532" width="0.988"></rect></pattern><pattern height="1.406" id="cvp1" patterntransform="rotate(45)" patternunits="userSpaceOnUse" width="1.406"><rect fill="currentColor" height="0.532" width="1.406"></rect></pattern><pattern height="1.976" id="cvp2" patterntransform="rotate(45)" patternunits="userSpaceOnUse" width="1.976"><rect fill="currentColor" height="0.532" width="1.976"></rect></pattern></defs><circle cx="7.60" cy="7.60" fill="url(#cvp0)" opacity="0.55" r="7.60"></circle><circle cx="7.60" cy="7.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="26.60" cy="7.60" fill="url(#cvp1)" opacity="0.55" r="7.60"></circle><circle cx="26.60" cy="7.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="45.60" cy="7.60" fill="url(#cvp2)" opacity="0.55" r="7.60"></circle><circle cx="45.60" cy="7.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="7.60" cy="26.60" fill="url(#cvp0)" opacity="0.8" r="7.60"></circle><circle cx="7.60" cy="26.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="26.60" cy="26.60" fill="url(#cvp1)" opacity="0.8" r="7.60"></circle><circle cx="26.60" cy="26.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="45.60" cy="26.60" fill="url(#cvp2)" opacity="0.8" r="7.60"></circle><circle cx="45.60" cy="26.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="7.60" cy="45.60" fill="url(#cvp0)" opacity="1" r="7.60"></circle><circle cx="7.60" cy="45.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="26.60" cy="45.60" fill="url(#cvp1)" opacity="1" r="7.60"></circle><circle cx="26.60" cy="45.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="45.60" cy="45.60" fill="url(#cvp2)" opacity="1" r="7.60"></circle><circle cx="45.60" cy="45.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle></svg><span>ירדן עמיר</span></a><button aria-controls="mainnav" aria-expanded="false" aria-label="תפריט" class="navtoggle" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="square" stroke-width="2" viewbox="0 0 22 22" width="22"><path class="l1" d="M3 6h16"></path><path class="l2" d="M3 11h16"></path><path class="l3" d="M3 16h16"></path></svg></button><nav aria-label="ראשי" class="nav" id="mainnav"><a href="/he/work/">עבודות</a><a href="/he/research/">מחקר</a><a href="/he/teaching/">הוראה</a><a href="/he/tools/">כלים דיגיטליים</a><a href="/he/about/">אודות</a><a href="/he/documents/">מסמכים</a><a href="/cv/he/">קורות חיים</a><a class="lang" href="/lab/m/" hreflang="en" lang="en" style="font-family:var(--mono)">EN</a><div class="cmenu"><button aria-controls="cmenu-list" aria-expanded="false" class="contact" type="button">יצירת קשר<svg aria-hidden="true" height="6" viewbox="0 0 10 6" width="10"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="1.5"></path></svg></button><ul class="menu" hidden="" id="cmenu-list"><li><a href="mailto:studio@yardenamir.com">אימייל</a></li><li><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a></li><li><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a></li></ul></div></nav></header>
+<main>
+<section aria-label="מבלבל G‑code. למעלה ולמטה ברצועה, העכבר נע לאורך ההדפסה; לרוחב, הוא קובע את הריצוד." class="band"><figure aria-label="ה־G‑code של הקערה, מבולבל ומודפס. הזיזו את העכבר למעלה או למטה כדי לנוע לאורך ההדפסה, ולרוחב כדי לקבוע את הריצוד, או השתמשו במקשי החצים." class="stage" data-decades="2" data-look="line" data-nozzle="0.4" data-nozzle-phone="1.4" data-scale="lin" data-src="/bowl.txt?v=be784541c5" data-src-phone="/lab/m/vase.txt?v=0d7601f9cb" data-switch="0" tabindex="0"><canvas aria-hidden="true" class="c2"></canvas><canvas aria-hidden="true" class="c0"></canvas><canvas aria-hidden="true" class="c1"></canvas><button class="tiltask" hidden="" type="button"><span class="tape">iPhone</span><span class="msg">באייפון, דף צריך אישור כדי לקרוא את ההטיה. הקישו כאן ואשרו, כדי לנווט את ההדפסה בהטיית הטלפון.</span></button></figure><div class="wrap band-in"><div class="intro"><p class="roles"><span>מעצב רב תחומי ·</span> <span>מדריך מייקינג ופבריקציה ·</span> <span>חוקר תהליכי מלאכה</span></p><h1 class="display">אני מעצב ומייצר חפצים בעבודת יד בדרך דיגיטלית.</h1><p class="lead profile">במרחב היברידי של טכנולוגיות מסורתיות, תעשייתיות, ועכשוויות, אני מתבונן בתרבות הסדנה וחוקר אותה, ומדריך אחרים בשיטות עבודה מסורתיות וחדשות כאחד.</p><div class="btns"><a class="btn primary" href="#selected">לעבודות נבחרות</a><a class="btn" href="/cv/he/">לקורות החיים</a></div><p class="status"><i aria-hidden="true"></i>פתוח להצעות עבודה · תל אביב</p></div></div><div class="tiltbar"><svg aria-hidden="true" class="tilt-icon" fill="none" height="64" stroke="currentColor" stroke-linecap="square" stroke-width="2" viewbox="0 0 64 64" width="64"><g class="ph"><rect height="32" width="18" x="23" y="14"></rect><path d="M29 18h6"></path><path d="M30 42h4"></path></g><path d="M14 50 Q32 60 50 50"></path><path d="M14 50l1-6M14 50l6 1"></path><path d="M50 50l-1-6M50 50l-6 1"></path><path d="M54 14v18"></path><path d="M50 18l4-4 4 4"></path><path d="M50 28l4 4 4-4"></path></svg><div class="txt"><p class="how">הטו את הטלפון קדימה ואחורה להדפסה, וצידה לריצוד.</p><p aria-live="polite" class="sensor">בחיפוש אחר חיישני ההטיה…</p></div></div><div aria-hidden="true" class="gauge"><span class="cap">הדפסה</span><div class="rule"><i class="mk"></i><span>סוף</span><span>אמצע</span><span>התחלה</span></div><output>100%</output></div><div aria-hidden="true" class="hgauge"><span class="cap">ריצוד</span><div class="rule"><i class="mk"></i><span>0%</span><span>0.5%</span><span>1%</span></div><output>0.50%</output></div><div class="bandfoot"><span class="ro">מוכן</span><span class="what"><span class="tagline"><b>מבלבל G‑code</b> (הדפסת תלת־ממד)</span><a class="btn whatis" href="/he/work/g-code-muddler/"><span class="long">מה זה? ←</span><span aria-hidden="true" class="short">?</span></a><span class="whatip" hidden="" id="whatip" role="tooltip"><span class="tagline"><b>מבלבל G‑code</b> (הדפסת תלת־ממד)</span> <a class="whatis" href="/he/work/g-code-muddler/">על הפרויקט ←</a></span></span></div></section><div class="wrap"><section class="section"><span class="tape">01 מה אני עושה</span><ul class="doors"><li><a href="/he/research/"><div class="ph"><img alt="מחקר" decoding="async" loading="lazy" src="/img/crop/matrix-3x3.jpg" style="object-fit:contain;background:#fff"/></div><h3>מחקר</h3><p>מלאכת המלאכה: מה הופך עבודה דיגיטלית לעבודת מלאכה, ולייזר שמזגג חימר.</p></a></li><li><a href="/he/work/"><div class="ph"><img alt="עשייה" decoding="async" height="1458" loading="lazy" src="/img/site/F1449674439073329986522645989334.jpg" style="object-position:50% 90%" width="977"/></div><h3>עשייה</h3><p>רהיטים, חפצים, חללים, וקוד, שנעשו ללקוחות, לתערוכות, ולעצמי.</p></a></li><li><a href="/he/teaching/"><div class="ph"><img alt="הוראה" decoding="async" height="1200" loading="lazy" src="/img/site/B1522832785249822702999753918422.jpg" style="object-position:50% 50%" width="1920"/></div><h3>הוראה</h3><p>סדנאות וקורסים, מהקובץ הדיגיטלי ועד המכונה.</p></a></li></ul></section><section class="section" id="selected"><div class="section-head"><div><span class="tape r">02 עבודות נבחרות</span><h2>שישה פרויקטים</h2></div><a href="/he/work/" style="font:500 14px/1 var(--mono)">כל העבודות</a></div><ul class="cards three"><li class="card" data-methods="laser ai" data-strand="research statements" data-tags="clay"><a href="/he/work/laser-glazed-tiles/"><div class="ph"><img alt="אריחי קיר מזוגגים בלייזר" decoding="async" height="1440" loading="lazy" src="/img/site/Z1449692872738662147814189893590.jpg" width="1920"/></div><h3>אריחי קיר מזוגגים בלייזר</h3><p class="caption cap">(2023; אריחי קרמיקה SM)</p></a></li>
+<li class="card" data-methods="cnc" data-strand="code statements experiments" data-tags="wood"><a href="/he/work/what-makes-you-think-this-shit-is-easy/"><div class="ph"><img alt="מה גורם לך לחשוב שהחרא הזה קל" decoding="async" height="1080" loading="lazy" src="/img/site/G1475195462128068369897253439446.jpg" width="1440"/></div><h3><em>מה גורם לך לחשוב שהשיט הזה פשוט</em></h3><p class="caption cap">(2022; לביד)</p></a></li>
+<li class="card" data-methods="3d-printing parametric" data-strand="code experiments" data-tags="plastic"><a href="/he/work/g-code-muddler/"><div class="ph"><img alt="מבלבל G‑code" decoding="async" loading="lazy" src="/img/crop/muddler-frame.jpg"/></div><h3>מבלבל G‑code</h3><p class="caption cap">(הדפסת תלת־ממד)</p></a></li>
+<li class="card" data-methods="" data-strand="code" data-tags="wood digital"><a href="/aumbry-2.0/he/"><div class="ph"><img alt="אמברי 2.0" decoding="async" loading="lazy" src="/img/crop/aumbry-card.jpg"/></div><h3>אמברי 2.0</h3><p class="caption cap">(2025; אלון תלת־שכבתי ומסילות T מאלומיניום מאולגן)</p></a></li>
+<li class="card" data-methods="cnc parametric" data-strand="spaces" data-tags="wood"><a href="/he/work/gallery-benches/"><div class="ph"><img alt="ספסלי גלריה" decoding="async" height="1080" loading="lazy" src="/img/site/B1780808468344794091778054490070.jpg" width="1080"/></div><h3>ספסלי גלריה</h3><p class="caption cap">(אורן, לכה בגוון אגוז)</p></a></li>
+<li class="card" data-methods="laser etching" data-strand="research" data-tags="clay"><a href="/he/work/porcelain-dishes/"><div class="ph"><img alt="כלי פורצלן" decoding="async" loading="lazy" src="/img/eac1676660ede4d105174b613404f54f.jpg" style="object-fit:contain;background:#fff"/></div><h3>כלי פורצלן</h3><p class="caption cap">(2023; פורצלן, פיגמנט קובלט)</p></a></li></ul></section><section class="section"><span class="tape">03 ערכי ליבה</span><ul class="tags"><li><a class="tag" href="/he/about/#machine-made">גם עבודת מכונה יכולה להיות מלאכה</a></li><li><a class="tag" href="/he/about/#labour">להראות את העמל</a></li><li><a class="tag" href="/he/about/#say">עיצוב צריך להגיד משהו</a></li><li><a class="tag" href="/he/about/#teach">מלאכה היא גישה, לא ז׳אנר</a></li></ul></section></div>
+</main>
+<footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>יש משהו להכין, או פרויקט להוביל?</h2><p class="foot-go"><a class="btn primary" href="mailto:studio@yardenamir.com">כתבו לי</a></p></div><nav aria-label="במקומות אחרים" class="links"><a href="mailto:studio@yardenamir.com">אימייל</a><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a><a href="https://job.yardenamir.com/">פלייר</a><a href="/he/documents/">מסמכים</a><a href="/cv/he/">קורות חיים</a><span class="caption">© 2026 ירדן עמיר</span></nav></div></footer>
+</div>
+<script>
+{
+  const band = document.querySelector('.band'), stage = document.querySelector('.stage'), intro = document.querySelector('.intro');
+  const c0 = stage.querySelector('.c0'), c2 = stage.querySelector('.c2'), c1 = stage.querySelector('.c1');
+  const ro = document.querySelector('.bandfoot .ro');
+  const out = document.querySelector('.gauge output'), mark = document.querySelector('.gauge .mk');
+  const hout = document.querySelector('.hgauge output'), hmark = document.querySelector('.hgauge .mk');
+  /* the axes, swapped in December 2026: the print rises up the side gauge (bottom the first move, top the last), the jitter runs along the bottom one */
+  function hgauge(a) { out.textContent = Math.round(a * 100) + '%'; mark.style.top = (100 - a * 100) + '%'; }
+  /* the print is painted by the graphics card (WebGL 2) when there is one, the same beads in the same tones, so a new
+     jitter repaints tens of thousands of them in a frame; without it, the 2D canvas as before */
+  const gl = /[?&]2d\b/.test(location.search) ? null : c0.getContext('webgl2', { antialias: true, premultipliedAlpha: true });   /* ?2d forces the 2D painter, to compare */
+  const g0 = gl ? null : c0.getContext('2d'), g2 = c2.getContext('2d'), g1 = c1.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const UP = '#1F4FA0', DOWN = '#B4593A', INK = '38,36,34';
+  /* the nozzle comes from the page (data-nozzle): 0.4 for his Cura file, 0.8 for the re-slice */
+  const MOBILE = stage.dataset.mobile === '1' || matchMedia('(max-width: 700px)').matches;   /* the test page, or a phone */
+  if (MOBILE) {
+    const w = document.querySelector('.bandfoot .btn.whatis'), tip = document.querySelector('.bandfoot .whatip');
+    if (w) stage.appendChild(w);
+    const tb = document.querySelector('.band > .tiltbar'); if (tb) stage.appendChild(tb);   /* the tilt tip stands in the empty space to the left of the piece (Yarden, 19 December 2026) */
+    if (w && tip) {   /* the ? opens a small box with the piece's name and a link to its page; it does not navigate by itself (Yarden, 19 December 2026) */
+      stage.appendChild(tip); w.removeAttribute('href'); w.tabIndex = 0; w.setAttribute('role', 'button');   /* no link behind it: a button only */
+      w.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); w.click(); } });
+       w.setAttribute('aria-expanded', 'false'); w.setAttribute('aria-controls', 'whatip');
+      const set = (o) => { tip.hidden = !o; w.setAttribute('aria-expanded', o); };
+      w.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); set(tip.hidden); });
+      document.addEventListener('click', (e) => { if (!tip.hidden && !tip.contains(e.target)) set(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tip.hidden) { set(false); w.focus(); } });
+    }
+  }   /* on a phone, "What is this?" sits inside the animation's rectangle */
+  const NOZZLE = +((MOBILE && stage.dataset.nozzlePhone) || stage.dataset.nozzle || .8), EXW = NOZZLE * 1.1, MAXJ = .01, XY_MM = 3;
+  /* the jitter scale: linear (the gauge's height is the jitter), or log over data-decades decades: with 2, the gauge's
+     lower half runs 0.01% to 0.1% and its upper half 0.1% to 1%, with 0% snapped at the bottom */
+  const LOGJ = stage.dataset.scale === 'log', JMIN = MAXJ / Math.pow(10, +(stage.dataset.decades || 2));
+  const toJ = (f) => f <= 0 ? 0 : LOGJ ? JMIN * Math.pow(MAXJ / JMIN, Math.min(1, f)) : Math.min(1, f) * MAXJ;
+  const toF = (j) => j <= 0 ? 0 : LOGJ ? Math.max(0, Math.min(1, Math.log(j / JMIN) / Math.log(MAXJ / JMIN))) : Math.min(1, j / MAXJ);   /* the toolpath's nozzle, from the page */
+  let W = 0, H = 0, dpr = 1, raf = 0, layers = null, R = 0, ZMAX = 0, segs = null, done = 0, at = 1, jit = .005;
+  /* the toolpath, packed: base64 text of a gzipped binary of int32 columns (layer count, move count, E count; each layer's z and
+     move count; X and Y as differences in hundredths of a mm from the bed centre; E as differences in thousandths, for
+     the moves that have one), then one byte per move: G (1, or 3 for skin) plus 4 when the move has an E */
+  async function load(b64) {
+    const bin = atob(b64.trim()), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const raw = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const h = new Int32Array(raw, 0, 3), [nl, nm, ne] = h;
+    const I = new Int32Array(raw, 12, 2 * nl + 2 * nm + ne), G = new Uint8Array(raw, 12 + 4 * I.length, nm);
+    let o = 2 * nl, x = 0, y = 0, e = 0, ei = 2 * nl + 2 * nm, m = 0;
+    /* a new seed on every visit: the same work as a fixed one, only different numbers */
+    let s = +new URLSearchParams(location.search).get('seed') || 1 + Math.floor(Math.random() * 2147483645); const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+    layers = [];
+    for (let l = 0; l < nl; l++) {
+      const n = I[nl + l], L = { z: I[l] / 100, n, x: new Float32Array(n), y: new Float32Array(n), e: new Float64Array(n), g: new Uint8Array(n), k: new Float32Array(n), r: new Float32Array(n) };
+      for (let i = 0; i < n; i++, m++) {
+        x += I[o + m]; y += I[o + nm + m]; L.x[i] = x / 100; L.y[i] = y / 100; L.g[i] = G[m] & 3;
+        if (G[m] & 4) { e += I[ei++]; L.e[i] = e / 1000; } else L.e[i] = NaN;
+        L.k[i] = rnd() * 2 - 1; L.r[i] = rnd() * 2 - 1; R = Math.max(R, Math.hypot(L.x[i], L.y[i]));
+      }
+      L.rmax = 0; for (let i = 0; i < n; i++) L.rmax = Math.max(L.rmax, Math.hypot(L.x[i], L.y[i]));
+      layers.push(L);
+    }
+    ZMAX = layers[layers.length - 1].z;
+  }
+  /* the muddler, as corrupt_gcode_v2.gh does it, at jitter j (0–1%):
+     JITTER PTs  shuffles the order of a layer's moves; each keeps its own line, E included
+     RANDOMIZE X, RANDOMIZE Y  add one random number to both X and Y of a move (up to the definition's 3mm at 1%)
+     and then the beads it lays: E is absolute, so a reordered move extrudes only when its E is above the last one, as
+     on the printer. Out: NS beads, six numbers each (from X, Y, to X, Y, Z, 1 for skin) */
+  /* and the whole path, every move, travels included: where each ends (QX, QY, QZ), whether it lays a bead (QE),
+     how many beads are down before it (QB), and when it ends, in seconds at the idle print's speed (QT) */
+  let muddleMs = 0;
+  let NS = 0, NP = 0, QX, QY, QZ, QB, QE, QT;
+  /* the looks. Each bead is drawn in passes: [which beads (0 walls, 1 skin, 3 all), width and offset as parts of the
+     bead's width, colour and alpha, depth step in its run, light each pixel once, tint by layer like the test plate].
+     The nozzle takes the same tones in solid; in line it is an outline with a white fill */
+  const STEEL = { shadow: '#4c4a47', body: '#77756f', top: '#9b9891', lit: 'rgba(255,255,255,.42)', thread: 'rgba(111,104,95,.55)' };
+  const shaded = (skin, shadow, body, lit, la) => [[1, .9, 0, [skin, 1], 0], [0, 1, .18, [shadow, 1], 0], [0, .86, 0, [body, 1], 1], [0, .28, -.2, [lit, la], 2, true]];
+  const LOOKS = {
+    grey: { name: 'Grey PLA', passes: shaded('#7f786e', '#6f685f', '#9a9286', '#ffffff', .45), hair: ['#262422', .07], nozzle: STEEL },
+    clay: { name: 'Clay', passes: shaded('#9c4a2f', '#7e3820', '#b4593a', '#ffe6d6', .38), hair: ['#262422', .07], nozzle: STEEL },
+    oak: { name: 'Oak on birch', band: 'birch', ground: '#f1e9dc', passes: shaded('#b08549', '#93692f', '#c79a5b', '#fff7e8', .45), hair: ['#262422', .08], nozzle: STEEL },
+    line: { name: 'Line drawing', depth: true, shadow: true,
+      passes: [[3, 1, 0, ['#262422', 1], 0, false, false, ['#97928c', 1]], [3, .62, 0, ['#ffffff', 1], 1, false, false, ['#f2f0ec', 1]]], hair: ['#262422', .05],
+      nozzle: { line: true, ink: '#262422' } },
+    charcoal: { name: 'Charcoal', band: 'dark', ground: '#262422', passes: shaded('#b9ae9d', '#14120f', '#d9cfbf', '#ffffff', .5), hair: ['#f1e9dc', .06],
+      nozzle: { shadow: '#151412', body: '#8d8a84', top: '#b5b1a9', lit: 'rgba(255,255,255,.35)', thread: 'rgba(30,28,26,.5)' } },
+    plate: { name: 'Test plate', passes: [[3, 1, 0, ['#ffffff', 1], 0], [3, .7, 0, ['#262422', 1], 1, false, true]], hair: ['#262422', .05],
+      nozzle: { body: '#262422', top: '#5f5a52', thread: 'rgba(255,255,255,.35)' } },
+  };
+  const qs = new URLSearchParams(location.search);
+  let LOOK = LOOKS[stage.dataset.look] || LOOKS.grey;
+  if (stage.dataset.switch !== '0') try { const k = qs.get('look') || localStorage.getItem('muddler-look'); if (LOOKS[k]) LOOK = LOOKS[k]; } catch (e) {}
+  const SPEED = 20;   /* mm a second: half his first layer's F2400 */
+  function muddle(j) {
+    const t0 = performance.now();
+    const a = XY_MM * j / MAXJ; let total = 0; for (const L of layers) total += L.n;
+    if (!segs || segs.length < total * 6) segs = new Float32Array(total * 6);
+    if (!QX || QX.length < total) { QX = new Float32Array(total); QY = new Float32Array(total); QZ = new Float32Array(total); QB = new Int32Array(total); QE = new Uint8Array(total); QT = new Float64Array(total); }
+    let px = NaN, py = 0, le = 0, o = 0, p = 0;
+    for (const L of layers) {
+      /* the order is kept from the last muddle and re-sorted from there: a small change of jitter moves each line only a
+         few places, so an insertion sort from the last order is nearly free, where sorting afresh is not */
+      const n = L.n;
+      if (!L.idx) { L.idx = new Uint32Array(n); L.key = new Float64Array(n); for (let i = 0; i < n; i++) L.idx[i] = i; }
+      const idx = L.idx, key = L.key, jn = j * n;
+      for (let i = 0; i < n; i++) key[i] = i + L.k[i] * jn;
+      for (let t = 1; t < n; t++) {
+        const v = idx[t], kv = key[v]; let u = t - 1;
+        while (u >= 0 && key[idx[u]] > kv) { idx[u + 1] = idx[u]; u--; }
+        idx[u + 1] = v;
+      }
+      for (let t = 0; t < n; t++) {
+        const i = idx[t], d = Math.round(L.r[i] * a * 1000) / 1000, x = L.x[i] + d, y = L.y[i] + d, e = L.e[i];
+        const ext = L.g[i] >= 1 && e > le && px === px;
+        QE[p] = ext ? 1 : 0; QB[p] = o / 6;   /* the beads laid before this move */
+        if (ext) { segs[o] = px; segs[o + 1] = py; segs[o + 2] = x; segs[o + 3] = y; segs[o + 4] = L.z; segs[o + 5] = L.g[i] === 3 ? 1 : 0; o += 6; }
+        /* the time each move ends at: printing at SPEED, travelling three times as fast (his F7200 to F2400) */
+        QT[p] = p ? QT[p - 1] + Math.hypot(x - QX[p - 1], y - QY[p - 1]) / (ext ? SPEED : SPEED * 3) : 0;
+        QX[p] = x; QY[p] = y; QZ[p] = L.z; p++;
+        if (e === e) le = e;
+        px = x; py = y;
+      }
+    }
+    NS = o / 6; NP = p;
+    muddleMs = performance.now() - t0;
+  }
+  /* the GPU painter: every bead is a capsule (a quad with a half disc at each end, or square ends while the jitter is
+     moving), drawn once per pass: skin flat, then the walls' shadow, body, and lit stripe. The 2D version paints in
+     runs of 120 beads so each run's shadow falls over the beads before it; here the depth buffer does the same, each
+     run a step nearer than the last */
+  const RUN = 120;
+  let gp = null;
+  function glInit() {
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
+      in vec4 tpl; in vec4 ab; in vec2 zs; out float vz, vd;
+      uniform vec2 view; uniform vec4 proj; uniform float wid, dy, capS, lvl, levels, mode, zmax, rr, depth;
+      void main() {
+        bool skin = zs.y > .5;
+        vz = zs.x / zmax;
+        if ((mode == 0. && skin) || (mode == 1. && !skin)) { gl_Position = vec4(2., 2., 2., 1.); return; }
+        vec2 A = vec2(proj.x + ab.x * proj.z, proj.y - zs.x * proj.z + ab.y * proj.z * proj.w);
+        vec2 B = vec2(proj.x + ab.z * proj.z, proj.y - zs.x * proj.z + ab.w * proj.z * proj.w);
+        vec2 d = B - A; float L = length(d); vec2 u = L > 1e-4 ? d / L : vec2(1., 0.), n = vec2(-u.y, u.x);
+        vd = clamp((mix(ab.y, ab.w, tpl.x) + rr) / (2. * rr), 0., 1.);   /* 0 at the back of the bowl, 1 at the front */
+        float wd = depth > .5 ? wid * mix(.76, 1.08, vd) : wid;            /* nearer beads drawn heavier */
+        vec2 q = mix(A, B, tpl.x) + (u * tpl.y + n * tpl.z) * wd * .5 * (tpl.w > .5 ? capS : 1.);
+        q.y += dy;
+        float level = floor(float(gl_InstanceID) / ${RUN}.) * 3. + lvl;
+        gl_Position = vec4(q.x / view.x * 2. - 1., 1. - q.y / view.y * 2., 1. - 2. * (level + 1.) / (levels + 2.), 1.);
+      }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; uniform vec4 col, back, ground; uniform float plate, depth; in float vz, vd; out vec4 o;
+      void main() {   /* depth: from the back colour at the far side to the colour at the front.
+                         plate: the test plate's laser power by row, bottom third full, then 80%, then 55% */
+        vec4 c = depth > .5 ? mix(back, col, smoothstep(0., 1., vd)) : col;
+        if (plate > .5) { float pw = vz < .3334 ? 1. : vz < .6667 ? .8 : .55; o = vec4(mix(ground.rgb, c.rgb, pw), 1.); }
+        else o = c;
+      }`));
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p);
+    gl.useProgram(p);
+    /* the capsule: two triangles along the bead, and a fan of eight at each end (t along, x along, y across, cap) */
+    const v = [0, 0, -1, 0, 1, 0, -1, 0, 1, 0, 1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 1, 0];
+    for (const [t, a0] of [[0, Math.PI / 2], [1, -Math.PI / 2]]) for (let k = 0; k < 8; k++) {
+      const a = a0 + k * Math.PI / 8, b = a + Math.PI / 8;
+      v.push(t, 0, 0, 1, t, Math.cos(a), Math.sin(a), 1, t, Math.cos(b), Math.sin(b), 1);
+    }
+    v.push(0, 0, 0, 0, 1, 0, 0, 0);   /* and a plain line, for the hairline toolpath */
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const tb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    const L = (n) => gl.getAttribLocation(p, n), U = {}; for (const n of ['view', 'proj', 'wid', 'dy', 'capS', 'lvl', 'levels', 'mode', 'col', 'ground', 'plate', 'zmax', 'back', 'rr', 'depth']) U[n] = gl.getUniformLocation(p, n);
+    gl.enableVertexAttribArray(L('tpl')); gl.vertexAttribPointer(L('tpl'), 4, gl.FLOAT, false, 16, 0);
+    const ib = gl.createBuffer();
+    gl.enableVertexAttribArray(L('ab')); gl.vertexAttribDivisor(L('ab'), 1);
+    gl.enableVertexAttribArray(L('zs')); gl.vertexAttribDivisor(L('zs'), 1);
+    gp = { U, ib, ab: L('ab'), zs: L('zs'), caps: 6 + 48, line: (6 + 48) };
+  }
+  function glUpload() { gl.bindBuffer(gl.ARRAY_BUFFER, gp.ib); gl.bufferData(gl.ARRAY_BUFFER, segs.subarray(0, NS * 6), gl.DYNAMIC_DRAW); glFrom(0); }
+  function glFrom(k) {   /* the instances start at bead k */
+    gl.bindBuffer(gl.ARRAY_BUFFER, gp.ib);
+    gl.vertexAttribPointer(gp.ab, 4, gl.FLOAT, false, 24, k * 24); gl.vertexAttribPointer(gp.zs, 2, gl.FLOAT, false, 24, k * 24 + 16);
+  }
+  const rgb = (h, a) => { const n = parseInt(h.slice(1), 16); a = a == null ? 1 : a; return [(n >> 16 & 255) / 255 * a, (n >> 8 & 255) / 255 * a, (n & 255) / 255 * a, a]; };
+  /* the print up to bead k, and the hairline toolpath from bead h to the end */
+  function glDraw(k, cap, h) {
+    const U = gp.U, w = Math.max(1.6, EXW * sc);
+    gl.viewport(0, 0, c0.width, c0.height); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clearStencil(0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    gl.uniform2f(U.view, W, H); gl.uniform4f(U.proj, cx, base, sc, SQ); gl.uniform1f(U.levels, Math.ceil(NS / RUN) * 3);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST);
+    gl.uniform1f(U.capS, cap === 'butt' ? 0 : 1);
+    const pass = (mode, wid, dy, col, lvl, fn, back) => {
+      gl.depthFunc(fn); gl.uniform1f(U.mode, mode); gl.uniform1f(U.wid, wid); gl.uniform1f(U.dy, dy); gl.uniform4f(U.col, ...col); gl.uniform4f(U.back, ...(back || col)); gl.uniform1f(U.lvl, lvl);
+      if (k > 0) gl.drawArraysInstanced(gl.TRIANGLES, 0, gp.caps, k);
+    };
+    /* first the toolpath still to come, a faint hairline under the print (where lines cross they build up, as the
+       2D canvas's hairlines do); the beads are then laid over it */
+    if (h < NS) {
+      gl.disable(gl.DEPTH_TEST);
+      gl.uniform1f(U.mode, 2); gl.uniform1f(U.wid, 0); gl.uniform1f(U.dy, 0);
+      gl.uniform1f(U.plate, 0); gl.uniform4f(U.col, ...rgb(LOOK.hair[0], LOOK.hair[1] * Math.min(1, .45 * dpr)));
+      glFrom(h); gl.drawArraysInstanced(gl.LINES, gp.line, 2, NS - h); glFrom(0);
+      gl.enable(gl.DEPTH_TEST);
+    }
+    /* skin quietly: one flat stroke, a shade darker; walls in full: shadow, body, lit top */
+    gl.uniform1f(U.zmax, ZMAX); gl.uniform4f(U.ground, ...rgb(LOOK.ground || '#ffffff'));
+    gl.uniform1f(U.rr, R); gl.uniform1f(U.depth, LOOK.depth ? 1 : 0);
+    for (const [mode, wf, df, col, lvl, less, plate, back] of LOOK.passes) { gl.uniform1f(U.plate, plate ? 1 : 0); pass(mode, w * wf, w * df, rgb(col[0], col[1]), lvl, less ? gl.LESS : gl.LEQUAL, back && rgb(back[0], back[1])); }
+    gl.uniform1f(U.depth, 0);
+  }
+  let cx, base, sc; const SQ = .225;  /* a shallow view, close to straight on from the front */
+  const TOPMM = 9;   /* on a phone: the room kept above the piece, in the piece's millimetres (16 until 19 December 2026; Yarden halved the gap under the header) */
+  const VH0 = innerHeight;   /* the screen's height as the page opened: the address bar sliding away must not resize the piece */
+  function size() {
+    /* on a wide screen the stage runs on below the band, behind the first section: the bowl's foot comes down to where
+       that section starts, and its shadow falls behind the first pictures */
+    const big = !MOBILE && innerWidth >= 900 && layers, next = band.nextElementSibling, mark1 = next && (next.querySelector('.tape') || next);
+    let gap = 0, lift = 0;
+    if (big && mark1) {
+      gap = Math.max(0, mark1.getBoundingClientRect().top - band.getBoundingClientRect().bottom - 28);
+      stage.style.bottom = -Math.round(gap + innerWidth * .5 * SQ + 24) + 'px';   /* the gap, and room for the shadow */
+      lift = Math.round(band.getBoundingClientRect().top + scrollY); stage.style.top = -lift + 'px';   /* and up behind the header, for the nozzle over the rim */
+    } else { stage.style.bottom = ''; stage.style.top = ''; lift = 0; }
+    let b = stage.getBoundingClientRect();
+    if (MOBILE && layers) {   /* on the phone: the bowl across the whole width, centred, and the stage exactly as tall as it needs, with room above for the nozzle */
+      /* the piece fills the first screen: as tall as the screen under the header, or as wide as the screen if that comes first */
+      const t0 = ZMAX + 2 * (R + XY_MM) * SQ, room = Math.max(320, VH0 - Math.round(band.getBoundingClientRect().top + scrollY)), s0 = Math.min(b.width * .98 / (2 * (R + XY_MM)), room / (t0 + TOPMM));
+      stage.style.height = Math.round((t0 + TOPMM) * s0) + 'px'; b = stage.getBoundingClientRect();
+    }
+    dpr = Math.min(devicePixelRatio || 1, MOBILE ? 1.75 : 2); W = b.width; H = b.height;   /* phones: a quarter fewer pixels; the recording showed the full bowl dropping to 40fps at 2 */
+    for (const c of [c0, c1, c2]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    for (const g of [g0, g1, g2]) if (g) g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hatch = null;
+    /* as large as the band allows, across the whole width; the intro panel sits over it */
+    const wide = 2 * (R + XY_MM), tall = ZMAX + 2 * (R + XY_MM) * SQ, narrow = W < 900 && !MOBILE;
+    /* on the phone the bowl keeps clear of the print gauge along the right edge */
+    sc = MOBILE ? Math.min(W * .98 / wide, H / (tall + TOPMM)) : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
+    base = (MOBILE ? H - tall * sc - 2 * sc : narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
+    if (big && mark1) {   /* as wide as the window, or as tall as the room from under the header to the first section */
+      let low = 0; for (const L of layers) low = Math.max(low, L.rmax * SQ - L.z);   /* the lowest point drawn, below the bed line */
+      /* the bowl hangs from the top: its rim just under the header, as wide as the window (or as tall as the room down to the first section) */
+      const bottom = band.getBoundingClientRect().height + gap, up = ZMAX + (R + XY_MM) * SQ, top = 20;
+      sc = Math.min(W * .99 / wide, (bottom - top) / (up + low)); base = lift + top + up * sc;
+      /* and it grows, past the window's sides if need be, until its shadow reaches 70px into the first pictures */
+      const pics = next.querySelector('.doors, ul, img');
+      if (pics) {
+        const reach = pics.getBoundingClientRect().top - band.getBoundingClientRect().top + 70, sh = .92 * R * SQ;
+        sc = Math.max(sc, (reach - top) / (up + sh)); base = lift + top + up * sc;
+      }
+    }
+    if (MOBILE) placeGauge();
+  }
+  const P = (x, y, z) => [cx + x * sc, base - z * sc + y * sc * SQ];
+  function strokeSegs(g, a, b, width, colour, dy, only) {   /* only: 'wall' or 'skin' to draw just those moves */
+    g.beginPath();
+    for (let i = a; i < b; i++) {
+      const o = i * 6; if (only && (segs[o + 5] === 1) !== (only === 'skin')) continue;
+      const p = P(segs[o], segs[o + 1], segs[o + 4]), q = P(segs[o + 2], segs[o + 3], segs[o + 4]); g.moveTo(p[0], p[1] + dy); g.lineTo(q[0], q[1] + dy);
+    }
+    g.strokeStyle = colour; g.lineWidth = width; g.stroke();
+  }
+  /* the 2D painter. One bead of plastic: shadowed underside, body, lit top */
+  /* in short runs, so each run's shadow falls over the beads laid before it and the lines stay distinct */
+  function bead(g, a, b, cap) {
+    if (b <= a) return;
+    const w = Math.max(1.6, EXW * sc); g.lineCap = cap || 'round'; g.lineJoin = 'round';
+    for (let i = a; i < b; i += RUN) {
+      const e = Math.min(b, i + RUN);
+      /* skin quietly: one flat stroke, a shade darker; walls in full: shadow, body, lit top */
+      strokeSegs(g, i, e, w * .9, '#7f786e', 0, 'skin');
+      strokeSegs(g, i, e, w, '#6f685f', w * .18, 'wall');
+      strokeSegs(g, i, e, w * .86, '#9a9286', 0, 'wall');
+      strokeSegs(g, i, e, w * .28, 'rgba(255,255,255,.45)', -w * .2, 'wall');
+    }
+  }
+  /* the jittered toolpath over everything, as a faint hairline */
+  function toolpath(k) { g2.clearRect(0, 0, W, H); g2.lineCap = 'butt'; strokeSegs(g2, k || 0, NS, .45, 'rgba(' + INK + ',.07)', 0); }
+  const pct = (j) => (j * 100).toFixed(LOGJ && j > 0 && j < .001 ? 3 : 2) + '%';
+  const xy = (m) => 'X' + (111.5 + m.x).toFixed(3) + ' Y' + (111.5 + m.y).toFixed(3);
+  /* the nozzle, drawn the way the beads are drawn: no outlines, the same three tones (a shadow offset below, the body,
+     a lit stripe on top), in the same projection and shallow view. Only the nozzle: a cone to the nozzle's tip, a hex
+     collar, and the threaded barrel above it, at 90% of life size */
+  let T = LOOK.nozzle;
+  function nozzle(q, live) {
+    /* snap the nozzle to whole device pixels: it glides by fractions of a pixel, and its fine outline and hatch would
+       otherwise land on different sub-pixel positions each frame and shimmer */
+    q = [Math.round(q[0] * dpr) / dpr, Math.round(q[1] * dpr) / dpr];
+    const g = g1, s = sc * .9, X = (x) => q[0] + x * s, Y = (z, y) => q[1] - z * s + (y || 0) * s * SQ, sh = Math.max(1, EXW * sc * .18);
+    /* a solid of revolution from a profile of [radius, z] pairs, bottom up: its silhouette, then its top face */
+    function outline(prof, dy) {   /* the silhouette's path only */
+      g.beginPath();
+      g.moveTo(X(-prof[0][0]), Y(prof[0][1]) + dy);
+      g.ellipse(X(0), Y(prof[0][1]) + dy, prof[0][0] * s, prof[0][0] * s * SQ, 0, Math.PI, 0, true);   /* front of the bottom rim */
+      for (const [r, z] of prof) g.lineTo(X(r), Y(z) + dy);
+      const [rt, zt] = prof[prof.length - 1];
+      g.ellipse(X(0), Y(zt) + dy, rt * s, rt * s * SQ, 0, 0, Math.PI, true);                        /* back of the top rim */
+      for (const [r, z] of prof.slice().reverse()) g.lineTo(X(-r), Y(z) + dy);
+      g.closePath();
+    }
+    /* in the line look the nozzle is drawn like the print and the bed: a fine ink outline, and its shade as the
+       test plate's 45-degree hatch, in two steps that get denser towards the dark side, as the bed's shadow is drawn */
+    const LW = 1;
+    function hatch(prof) {
+      const z0 = prof[0][1], z1 = prof[prof.length - 1][1], rmax = Math.max(...prof.map((p) => p[0]));
+      g.save(); outline(prof, 0); g.clip();
+      g.strokeStyle = 'rgba(38,36,34,.55)'; g.lineWidth = .7;
+      for (const [a, b, step] of [[.2, .6, 4.5], [.6, 1.05, 2.2]]) {   /* lighter band, then the dark edge */
+        const xa = X(rmax * a), xb = X(rmax * b), ya = Y(z1) - 4, yb = Y(z0) + rmax * s * SQ + 4;
+        g.save(); g.beginPath(); g.rect(xa, ya, xb - xa, yb - ya); g.clip();
+        for (let x = xa - (yb - ya); x < xb; x += step) { g.beginPath(); g.moveTo(x, yb); g.lineTo(x + (yb - ya), ya); g.stroke(); }
+        g.restore();
+      }
+      g.restore();
+    }
+    function solid(prof, dy, fill) {
+      outline(prof, dy);
+      g.fillStyle = T.line ? '#ffffff' : fill; g.fill();
+      if (T.line) { hatch(prof); outline(prof, dy); g.strokeStyle = T.ink; g.lineWidth = LW; g.lineJoin = 'round'; g.stroke(); }
+    }
+    function top(r, z, dy, fill) { g.beginPath(); g.ellipse(X(0), Y(z) + dy, r * s, r * s * SQ, 0, 0, 7); g.fillStyle = T.line ? '#ffffff' : fill; g.fill(); if (T.line) { g.strokeStyle = T.ink; g.lineWidth = LW; g.stroke(); } }
+    function lit(prof) {   /* the lit stripe: a narrow band down the upper-left of each part, as on the beads */
+      if (!T.lit) return;
+      g.beginPath();
+      for (const [r, z] of prof) g.lineTo(X(-r * .55), Y(z));
+      for (const [r, z] of prof.slice().reverse()) g.lineTo(X(-r * .3), Y(z));
+      g.closePath(); g.fillStyle = T.lit; g.fill();
+    }
+    /* the line look: the nozzle only, drawn as a line drawing from a real one. Its profile comes from an open
+       FreeCAD model of the common E3D V6-style nozzle (github.com/jvegaf/hotend): a cone to a 0.5mm flat, a 7mm hex,
+       and the threaded M6 shank above it. Heights in mm from the nozzle's tip. One light from the upper left: the left of each part bare, then a
+       light and a dense 45-degree hatch, as on the test plate and the bed's shadow */
+    function drawn() {
+      const INKC = T.ink, HEAVY = 1.1, FINE = .6;
+      const hatchIn = (path, x0, x1, ya, yb, step) => {
+        g.save(); path(); g.clip(); g.beginPath(); g.rect(x0, ya, x1 - x0, yb - ya); g.clip();
+        g.strokeStyle = INKC; g.globalAlpha = .55; g.lineWidth = .55; g.beginPath();
+        for (let x = x0 - (yb - ya); x < x1; x += step) { g.moveTo(x, yb); g.lineTo(x + (yb - ya), ya); }
+        g.stroke(); g.restore();
+      };
+      /* a turned part from z0 to z1 at radius r: white, two hatch bands, outline, and its top face */
+      const cyl = (r0, r1, z0, z1, top) => {
+        const prof = [[r0, z0], [r1, z1]], R = Math.max(r0, r1), path = () => outline(prof, 0);
+        const ya = Y(z1) - R * s * SQ - 2, yb = Y(z0) + R * s * SQ + 2;
+        path(); g.fillStyle = '#ffffff'; g.fill();
+        hatchIn(path, X(-R * .3), X(R * .35), ya, yb, 4);
+        hatchIn(path, X(R * .35), X(R * 1.01), ya, yb, 2);
+        path(); g.strokeStyle = INKC; g.lineWidth = HEAVY; g.lineJoin = 'round'; g.stroke();
+        if (top) { g.beginPath(); g.ellipse(X(0), Y(z1), r1 * s, r1 * s * SQ, 0, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = FINE; g.stroke(); }
+      };
+      /* a box from (x0, y0, z0) to (x1, y1, z1); y is towards the viewer. Its top, then its front face */
+      const P3 = (x, y, z) => [X(x), Y(z) + y * s * SQ];
+      const box = (x0, x1, y0, y1, z0, z1) => {
+        const poly = (pts) => () => { g.beginPath(); pts.forEach((p, k) => g[k ? 'lineTo' : 'moveTo'](...p)); g.closePath(); };
+        const topf = poly([P3(x0, y0, z1), P3(x1, y0, z1), P3(x1, y1, z1), P3(x0, y1, z1)]);
+        const front = poly([P3(x0, y1, z0), P3(x1, y1, z0), P3(x1, y1, z1), P3(x0, y1, z1)]);
+        topf(); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = INKC; g.lineWidth = FINE; g.stroke();
+        front(); g.fill(); hatchIn(front, X(x0), X(x1), Y(z1) + y1 * s * SQ - 2, Y(z0) + y1 * s * SQ + 2, 4);
+        front(); g.lineWidth = FINE; g.stroke();
+        g.beginPath(); [P3(x0, y1, z1), P3(x0, y1, z0), P3(x1, y1, z0), P3(x1, y1, z1), P3(x1, y0, z1), P3(x0, y0, z1), P3(x0, y1, z1)].forEach((p, k) => g[k ? 'lineTo' : 'moveTo'](...p));
+        g.lineWidth = HEAVY; g.stroke();
+      };
+      g.save(); g.lineCap = 'round';
+      /* the nozzle: a 7mm hex, three faces showing (bare, light, dense), then the cone */
+      const HR = 4.04, h0 = 2.23, h1 = 5.19, H6 = (k, z) => [X(HR * Math.cos(k * Math.PI / 3)), Y(z) + HR * Math.sin(k * Math.PI / 3) * s * SQ];
+      cyl(.25, 2.54, 0, h0, false);   /* the cone first: the hex hides its upper rim */
+      for (const [k, step] of [[2, 0], [1, 4], [0, 2]]) {
+        const f = () => { g.beginPath(); g.moveTo(...H6(k, h0)); g.lineTo(...H6(k + 1, h0)); g.lineTo(...H6(k + 1, h1)); g.lineTo(...H6(k, h1)); g.closePath(); };
+        f(); g.fillStyle = '#ffffff'; g.fill(); if (step) hatchIn(f, X(-HR), X(HR), Y(h1) - 2, Y(h0) + HR * s * SQ + 2, step);
+        f(); g.strokeStyle = INKC; g.lineWidth = FINE; g.stroke();
+      }
+      g.beginPath(); g.moveTo(...H6(3, h1)); g.lineTo(...H6(3, h0)); g.lineTo(...H6(2, h0)); g.lineTo(...H6(1, h0)); g.lineTo(...H6(0, h0)); g.lineTo(...H6(0, h1));
+      g.lineWidth = HEAVY; g.stroke();
+      g.beginPath(); for (let k = 0; k < 6; k++) g[k ? 'lineTo' : 'moveTo'](...H6(k, h1)); g.closePath();   /* the hex's top face */
+      g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = INKC; g.lineWidth = FINE; g.stroke();
+      /* the nozzle's threaded shank (M6, 5.8mm long above the hex): white, hatched, and its thread as fine crests */
+      cyl(2.9, 2.9, 5.19, 11.0, true);
+      g.save(); outline([[2.9, 5.19], [2.9, 11.0]], 0); g.clip(); g.strokeStyle = INKC; g.lineWidth = .55; g.globalAlpha = .75;
+      for (let z = 5.6; z < 10.9; z += 1) { g.beginPath(); g.ellipse(X(0), Y(z + .25), 2.9 * s, 2.9 * s * SQ, -.06, .12 * Math.PI, .88 * Math.PI); g.stroke(); }
+      g.restore();
+      if (live) { g.beginPath(); g.arc(X(0), Y(0), Math.max(2, .22 * s), 0, 7); g.fillStyle = '#E5322B'; g.fill(); }
+      g.restore();
+    }
+    const cone = [[NOZZLE / 2, 0], [2.8, 3.2]], hex = [[4.2, 3.2], [4.2, 6.2]], barrel = [[2.6, 6.2], [2.6, 15]];
+    if (T.line) { drawn(); return; }
+    g.save();
+    T = LOOK.nozzle;
+    if (T.shadow) for (const p of [cone, hex, barrel]) solid(p, sh, T.shadow);   /* shadow, offset below */
+    solid(cone, 0, T.body); lit(cone);
+    solid(hex, 0, T.body); lit(hex); top(4.2, 6.2, 0, T.top);
+    solid(barrel, 0, T.body); lit(barrel); top(2.6, 15, 0, T.top);
+    if (T.line) {   /* the collar's hex facets: two edges on the near side */
+      g.strokeStyle = T.ink; g.lineWidth = LW * .8;
+      for (const f of [-.5, .5]) { g.beginPath(); g.moveTo(X(4.2 * f), Y(3.2) + 4.2 * .87 * s * SQ); g.lineTo(X(4.2 * f), Y(6.2) + 4.2 * .87 * s * SQ); g.stroke(); }
+    }
+    /* the barrel's threads: a few rings, lit in the solid looks, fine ink hairlines in the line look */
+    g.strokeStyle = T.line ? 'rgba(38,36,34,.6)' : T.thread; g.lineWidth = T.line ? .7 : 1;
+    for (let z = 8; z < 14.5; z += 1.1) { g.beginPath(); g.ellipse(X(0), Y(z), 2.6 * s, 2.6 * s * SQ, 0, 0, Math.PI); g.stroke(); }
+    if (live) { g.beginPath(); g.arc(X(0), Y(0), Math.max(2, .22 * s), 0, 7); g.fillStyle = '#E5322B'; g.fill(); }   /* the hot tip, while printing */
+    g.restore();
+  }
+  /* draw the print up to move k. Forward only adds beads. Going back restores the nearest saved snapshot below k (one
+     every eighth of the print, kept while the jitter stays the same) and draws on from there */
+  let cps = [];
+  const CPN = 8;
+  function snapshot(i) { const c = document.createElement('canvas'); c.width = c0.width; c.height = c0.height; c.getContext('2d').drawImage(c0, 0, 0); cps[i] = c; }
+  /* the nozzle at a point along the whole path, travels included: q is a move number, and can fall part-way along
+     a move. The beads before that move are laid; if the move lays one, it is laid up to the nozzle */
+  function show(q) {
+    q = Math.max(0, Math.min(NP - 1, q));
+    const i = Math.min(NP - 1, Math.floor(q) + 1), f = q >= NP - 1 ? 1 : q - Math.floor(q), a = i - 1;
+    const nx = QX[a] + (QX[i] - QX[a]) * f, ny = QY[a] + (QY[i] - QY[a]) * f, nz = QZ[a] + (QZ[i] - QZ[a]) * f;
+    const k = QB[i] + (QE[i] && f >= 1 ? 1 : 0), part = QE[i] && f > 0 && f < 1, o = QB[i] * 6;
+    if (gl) {
+      if (part) {   /* the bead in progress, cut short at the nozzle for this one frame */
+        gl.bindBuffer(gl.ARRAY_BUFFER, gp.ib); gl.bufferSubData(gl.ARRAY_BUFFER, (o + 2) * 4, new Float32Array([nx, ny]));
+        glDraw(k + 1, 'round', k + 1);
+        gl.bufferSubData(gl.ARRAY_BUFFER, (o + 2) * 4, segs.subarray(o + 2, o + 4));
+      } else glDraw(k, 'round', k);
+    } else paint2d(k);
+    if (gl) bedShadow(k ? QZ[a] : 0);
+    g1.clearRect(0, 0, W, H);
+    if (q > 0 && q < NP - 1) {
+      nozzle(P(nx, ny, nz), QE[i] === 1);   /* the hot tip shows while it extrudes */
+      ro.innerHTML = (QE[i] ? '<b class="on">G1</b>' : '<b>G0</b>') + ' · שכבה ' + Math.round(nz / layers[0].z) + ' מתוך ' + layers.length + ' · תנועה ' + i.toLocaleString('en') + ' מתוך ' + NP.toLocaleString('en');
+    } else ro.innerHTML = q ? '<b>הודפס</b> · ' + layers.length + ' שכבות, ' + NP.toLocaleString('en') + (MOBILE ? ' תנועות' : ' תנועות, ' + NS.toLocaleString('en') + ' מהן מניחות פלסטיק') : '<b>מוכן</b> · הזיזו את העכבר לרוחב כדי להדפיס';
+  }
+  const go = () => show(at * (NP - 1));
+  /* the bowl's shadow on the bed, in the test plate's 45° hatch: light from the upper left, so it falls to the right
+     and forward of the foot, and grows with the widest layer printed so far */
+  let hatch = null;
+  function bedShadow(z) {
+    g2.clearRect(0, 0, W, H);
+    if (!LOOK.shadow || z <= 0) return;
+    let r = 0; for (const L of layers) { if (L.z > z + 1e-6) break; r = Math.max(r, L.rmax); }
+    if (!hatch) {
+      const c = document.createElement('canvas'), n = Math.round(6 * dpr); c.width = c.height = n;
+      const h = c.getContext('2d'); h.strokeStyle = 'rgba(38,36,34,.3)'; h.lineWidth = Math.max(1, .9 * dpr);
+      h.beginPath(); for (const o of [-n, 0, n]) { h.moveTo(o, n); h.lineTo(o + n, 0); } h.stroke();
+      hatch = g2.createPattern(c, 'repeat'); hatch.setTransform(new DOMMatrix().scale(1 / dpr));
+    }
+    const c0p = P(r * .1, r * .14, 0), rx = r * .78 * sc, ry = r * .78 * sc * SQ;
+    g2.save(); g2.beginPath(); g2.ellipse(c0p[0], c0p[1], rx, ry, 0, 0, 7);
+    g2.fillStyle = hatch; g2.fill();
+    g2.restore();   /* no outline: a shadow has no edge drawn round it */
+  }
+  function paint2d(k) {
+    if (done < 0) { g0.clearRect(0, 0, W, H); done = 0; }
+    toolpath(k);
+    const step = Math.ceil(NS / CPN);
+    if (k < done) {
+      let i = Math.floor(k / step); while (i > 0 && !cps[i]) i--;
+      g0.save(); g0.setTransform(1, 0, 0, 1, 0, 0); g0.clearRect(0, 0, c0.width, c0.height); if (i > 0) g0.drawImage(cps[i], 0, 0); g0.restore();
+      done = i > 0 ? i * step : 0;
+    }
+    while (done < k) {
+      const next = Math.min(k, (Math.floor(done / step) + 1) * step);
+      bead(g0, done, next); done = next;
+      if (done % step === 0 && done < NS && !cps[done / step]) snapshot(done / step);
+    }
+  }
+  function gauge(j) { hout.textContent = pct(j); hmark.style.left = toF(j) * 100 + '%'; }
+  /* the jitter gauge starts level with the top of the intro panel, and ends level with its bottom */
+  function placeGauge() {
+    if (MOBILE) {   /* on the phone, down the first screen: the tilt tip and the print gauge from the top of the piece, the jitter gauge and the
+                       readout over its lower part, and the intro's panel over its foot */
+      if (!layers || !sc) return;
+      const gg = mark.closest('.gauge'), top = Math.max(8, Math.round(base - ZMAX * sc - (R + XY_MM) * SQ * sc)), it = Math.round(H * .8), hg = it - 88;
+      band.style.setProperty('--intro-top', it + 'px'); band.style.setProperty('--ro-top', (it - 32) + 'px'); band.style.setProperty('--hg-top', hg + 'px');
+      band.style.setProperty('--piece-top', top + 'px');
+      band.style.setProperty('--tip-w', Math.round(Math.max(76, Math.min(104, cx - (R + XY_MM) * sc - 12 - 8))) + 'px');   /* a narrow column, clear of the piece */
+      gg.style.top = top + 'px'; gg.style.bottom = (band.getBoundingClientRect().height - (hg - 12)) + 'px';
+      trim(); return;
+    }
+    const b = band.getBoundingClientRect(), p = intro.getBoundingClientRect(), gg = mark.closest('.gauge');
+    gg.style.top = (p.top - b.top) + 'px'; gg.style.bottom = (b.bottom - p.bottom) + 'px';
+    trim();
+  }
+  /* wide screens: cut each gauge's frosted panel to a strip behind its scale and a tab behind each label, and draw the hairline round that shape */
+  function trim() {
+    if (innerWidth < 900 && !MOBILE) return;
+    const cut = (g, pts) => {
+      const b = band.getBoundingClientRect(), r = g.getBoundingClientRect();
+      g.style.clipPath = 'polygon(' + pts.map((q) => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
+      let e = g.edge; if (!e) { e = g.edge = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('class', 'frost-edge'); e.setAttribute('aria-hidden', 'true'); e.innerHTML = '<polygon/>'; band.insertBefore(e, g); }
+      e.style.left = (r.left - b.left) + 'px'; e.style.top = (r.top - b.top) + 'px'; e.setAttribute('width', r.width); e.setAttribute('height', r.height);
+      e.firstChild.setAttribute('points', pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '));
+    };
+    const box = (el, g) => { const a = el.getBoundingClientRect(), r = g.getBoundingClientRect(); return { l: a.left - r.left, r: a.right - r.left, t: a.top - r.top, b: a.bottom - r.top }; };
+    {   /* the print gauge: the strip down its right side, tabs to the left at the top, halfway, and the bottom */
+      const g = mark.closest('.gauge'), r = g.getBoundingClientRect(), W = r.width, H = r.height, sp = [...g.querySelectorAll('.rule span')].map((x) => box(x, g));
+      const cap = box(g.querySelector('.cap'), g), o = box(out, g), x0 = box(g.querySelector('.rule'), g).l - 12;
+      const t1 = Math.min(cap.l, sp[0].l) - 5, t3 = Math.min(o.l, sp[2].l) - 5, t2 = sp[1].l - 5;
+      cut(g, [[t1, 0], [W, 0], [W, H], [t3, H], [t3, sp[2].t - 4], [x0, sp[2].t - 4], [x0, sp[1].b + 4], [t2, sp[1].b + 4], [t2, sp[1].t - 4], [x0, sp[1].t - 4], [x0, sp[0].b + 4], [t1, sp[0].b + 4]]);
+    }
+    {   /* the jitter gauge: the strip along its scale, tabs below it at 0%, 0.5%, and 1% */
+      const g = hmark.closest('.hgauge'), r = g.getBoundingClientRect(), W = r.width, sp = [...g.querySelectorAll('.rule span')].map((x) => box(x, g));
+      const y = box(g.querySelector('.rule'), g).t, y0 = y - 10, y1 = y + 10, yb = sp[0].b + 3, pts = [[0, y0], [W, y0], [W, y1]];
+      for (const q of sp.slice().reverse()) pts.push([q.r + 4, y1], [q.r + 4, yb], [q.l - 4, yb], [q.l - 4, y1]);
+      pts.push([0, y1]); cut(g, pts);
+    }
+  }
+  /* the intro panel ends where its longest line ends, not at its maximum width: measured from the laid-out lines
+     (text and buttons), plus the panel's own right padding */
+  function fitIntro() {
+    if (MOBILE) return;
+    intro.style.width = '';
+    const r = intro.getBoundingClientRect(), pad = parseFloat(getComputedStyle(intro).paddingRight) || 0;
+    let right = r.left, w = document.createTreeWalker(intro, NodeFilter.SHOW_TEXT), n, rg = document.createRange();
+    while ((n = w.nextNode())) { if (!n.nodeValue.trim()) continue; rg.selectNodeContents(n); for (const q of rg.getClientRects()) right = Math.max(right, q.right); }
+    for (const el of intro.querySelectorAll('.btn, img, svg')) right = Math.max(right, el.getBoundingClientRect().right);
+    intro.style.width = Math.ceil(right - r.left + pad + 1) + 'px';
+  }
+  const layout = () => { fitIntro(); placeGauge(); };
+  layout(); addEventListener('resize', layout); if (document.fonts) document.fonts.ready.then(layout);
+  /* a new jitter: the G-code is muddled again and the print redrawn in full to the same point */
+  function setJitter(j) {
+    jit = j; gauge(j);
+    muddle(j); if (gl) glUpload(); else { cps = []; toolpath(); g0.clearRect(0, 0, W, H); done = 0; } go();
+  }
+  /* the mouse in the band: across, how far along the G-code the print is (measured over the bottom gauge: its left
+     end the first move, its right end the last); up and down, the jitter (bottom 0%, top 1%, measured over the gauge's height). While the jitter changes,
+     each frame re-muddles and draws the shaded print so far with the toolpath still to come; when the mouse rests or
+     only moves across, the extruder, the overlay and the G-code list come back */
+  let pend = 0, settle = 0, rough = false;
+  function follow(e) {
+    still = performance.now() + IDLE;
+    if (MOBILE && e.pointerType !== 'mouse') return;   /* on the phone a finger scrolls the page; the tilt steers */
+    if (!layers) return;   /* over the buttons too: the gauges follow the mouse everywhere in the band, and a click still goes to the button */
+    const r = mark.parentElement.getBoundingClientRect(), h = hmark.parentElement.getBoundingClientRect();
+    let f = (e.clientX - h.left) / h.width; f = f < .04 ? 0 : f > .96 ? 1 : (f - .04) / .92;   /* the jitter gauge's ends snap to exactly 0% and 1% */
+    drive((r.bottom - e.clientY) / r.height, toJ(f));
+  }
+  /* set the print's progress (0–1) and the jitter (0–MAXJ), from the mouse or anything else */
+  function drive(a, j, now) {   /* now: draw at once (a controller that runs every frame itself) */
+    still = performance.now() + IDLE;
+    if (!layers) return;
+    at = Math.max(0, Math.min(1, a)); hgauge(at); j = Math.max(0, Math.min(MAXJ, j));
+    cancelAnimationFrame(raf); cancelAnimationFrame(pend);
+    if (gl) {   /* on the graphics card a full frame is cheap: every move re-muddles if it must and draws it all,
+                   extruder included, so nothing comes and goes as the mouse wanders */
+      const nj = Math.abs(toF(j) - toF(jit)) > 1 / 2000;   /* a change worth a re-muddle, measured on the gauge */
+      if (now) { nj ? setJitter(j) : go(); return; }
+      pend = requestAnimationFrame(() => nj ? setJitter(j) : go());
+      return;
+    }
+    if (Math.abs(toF(j) - toF(jit)) > 1 / 2000) {
+      gauge(j); rough = true;
+      pend = requestAnimationFrame(() => preview(j));
+      clearTimeout(settle); settle = setTimeout(() => { rough = false; setJitter(j); }, 260);
+    } else if (!rough) pend = requestAnimationFrame(() => go());
+    else pend = requestAnimationFrame(() => preview(jit));
+  }
+  band.addEventListener('pointermove', follow);
+  stage.drive = drive; stage.toJ = toJ; stage.toF = toF; stage.state = () => ({ at, jit, MAXJ, muddleMs });
+  stage.addEventListener('keydown', (e) => { const d = e.key === 'ArrowUp' ? .01 : e.key === 'ArrowDown' ? -.01 : 0; if (d && layers) { e.preventDefault(); at = Math.max(0, Math.min(1, at + d)); hgauge(at); go(); } });
+  function preview(j) {   /* while the jitter moves: the shaded print so far, and the toolpath still to come; no extruder */
+    jit = j; muddle(j); g1.clearRect(0, 0, W, H);
+    const k = Math.round(at * NS);
+    if (gl) { glUpload(); glDraw(k, 'butt', k); return; }
+    cps = [];
+    g2.clearRect(0, 0, W, H); g2.lineCap = 'butt'; strokeSegs(g2, k, NS, .45, 'rgba(' + INK + ',.07)', 0);
+    g0.clearRect(0, 0, W, H); bead(g0, 0, k, 'butt');
+    done = -1;
+  }
+  stage.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? MAXJ / 20 : e.key === 'ArrowLeft' ? -MAXJ / 20 : 0; if (d && layers) { e.preventDefault(); setJitter(toJ(Math.max(0, Math.min(1, toF(jit) + d / MAXJ)))); } });
+  let rt, lw = innerWidth; addEventListener('resize', () => { if (innerWidth === lw || !layers) return; lw = innerWidth; clearTimeout(rt); rt = setTimeout(() => { size(); setJitter(jit); }, 200); });
+  /* on load: the finished print at 0.5%, drawn once; the mouse takes it from there */
+  function start() {
+    if (gl && !gp) glInit();
+    size(); jit = toJ(.5); gauge(jit); muddle(jit);
+    if (gl) glUpload(); else { cps = []; toolpath(); }
+    at = .6; hgauge(at); go();   /* most of the way up, so there is a bowl, and the extruder at work */
+    if (!reduce) idle = requestAnimationFrame(crawl);
+  }
+  ro.textContent = 'טוען את מסלול הכלי…';
+  const data = fetch((MOBILE && stage.dataset.srcPhone) || stage.dataset.src, {cache: 'no-cache'})   /* phones may have a piece of their own (the S vase): the desktop keeps the bowl */
+    .then((r) => r.text()).then(load);   /* always the current toolpath, never a stale copy */
+  const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); Promise.all([data, document.fonts ? document.fonts.ready : null]).then(start).catch(() => { ro.textContent = 'לא הצלחתי לטעון את מסלול הכלי.'; }); } }, {threshold: MOBILE ? 0 : .4});   /* on a phone: as soon as any of it shows (a page reopened part-way down would otherwise wait with nothing drawn) */
+  io.observe(stage);
+  /* the graphics card can take the drawing away (too many pages drawing at once, a phone waking up): keep the canvas, and draw again when it comes back */
+  if (gl) {
+    c0.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+    c0.addEventListener('webglcontextrestored', () => { gp = null; glInit(); if (layers) { glUpload(); go(); } });
+  }
+  /* the look switcher: a study control, fixed at the bottom left */
+  if (stage.dataset.switch !== '0') {
+  const sw = document.createElement('div'); sw.className = 'looks'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Look');
+  sw.innerHTML = '<span class="tape">Look</span>' + Object.entries(LOOKS).map(([k, l], i) => '<button type="button" data-k="' + k + '">' + i + ' ' + l.name + '</button>').join('');
+  document.body.appendChild(sw);
+  function setLook(k) {
+    LOOK = LOOKS[k]; band.classList.remove('birch', 'dark'); if (LOOK.band) band.classList.add(LOOK.band);
+    for (const b of sw.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.k === k);
+    try { localStorage.setItem('muddler-look', k); } catch (e) {}
+    if (gp && NP) go();
+  }
+  sw.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setLook(b.dataset.k); });
+  setLook(Object.keys(LOOKS).find((k) => LOOKS[k] === LOOK));
+  } else if (LOOK.band) band.classList.add(LOOK.band);
+  /* left alone, the print carries on by itself at half the speed of his first layer (F2400, 40mm a second): 20mm a
+     second laying plastic and 60mm a second travelling. A whole print takes most of a day. It waits a second after the mouse last
+     moved, redraws about thirty times a second, stops while the band is off screen, and starts over from the bed
+     after a few seconds' rest at the end */
+  const IDLE = 1000, STEP = 1000 / 30;
+  let still = 0, idle = 0, last = 0, rest = 0, seen = true;
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; }).observe(band);
+  function crawl(t) {
+    idle = requestAnimationFrame(crawl);
+    if (!seen || t < still || t - last < STEP) return;
+    const dt = last ? Math.min(t - last, 500) : STEP; last = t;
+    if (at >= 1) { if (!rest) rest = t + 4000; if (t < rest) return; rest = 0; at = 0; if (!gl) { done = -1; } }
+    const q = at * (NP - 1), a = Math.min(NP - 2, Math.floor(q));
+    const T = QT[a] + (q - a) * (QT[a + 1] - QT[a]) + dt / 1000;   /* the clock, a frame on */
+    let lo = a, hi = NP - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (QT[m] <= T) lo = m; else hi = m; }   /* the move that time falls in */
+    const len = QT[lo + 1] - QT[lo], nq = T >= QT[NP - 1] ? NP - 1 : lo + (len > 0 ? (T - QT[lo]) / len : 1);
+    at = Math.min(1, nq / (NP - 1)); hgauge(at); go();
+  }
+}
+
+if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-width: 700px)').matches) { /* tilt, on phones. Like the mouse on the desktop: the phone's roll is the print's position, from start (leaning
+     left) to done (leaning right), and tipping its top away from you raises the jitter, towards you lowers it, from
+     how it was held when the page opened. The whole range sits within angles the screen stays easy to read at: 20
+     degrees of roll either way, 15 of tip. Readings are smoothed; while the phone is held still the print carries
+     on slowly by itself, as on the desktop. iPhones only give the sensors after a tap, so there the first tap anywhere
+     asks */
+  const stage = document.querySelector('.stage'), out = document.querySelector('.sensor'), ph = document.querySelector('.tilt-icon .ph');
+  /* Steering with a clutch, each tilt on its own. Watching: small movements are ignored, so the print can be watched
+     while it carries on by itself. A tilt takes hold when the phone turns on purpose: faster than ENGAGE_SPEED degrees
+     a second, or more than ENGAGE_DEG from where it came to rest. While held it follows every movement, pauses
+     included; it only lets go, and sticks again, once the phone has been steady (slower than RELEASE_SPEED) for two
+     seconds. While held, it steers relative to where it took hold, so nothing jumps: ROLL
+     degrees each way cover the whole print, TIP the whole jitter. The turning speed comes from the gyroscope
+     (devicemotion's rotation rate) where the phone gives it, else from the change in the filtered angle */
+  /* December 2026, after a try while walking: the old clutch took hold on any jolt (3 degrees, or a quick turn read
+     from the gyroscope) and never let go while the hand kept moving. Now a tilt takes hold only when the phone is held
+     ENGAGE_DEG away from where it rests for ENGAGE_MS; where it rests follows the hand slowly (DRIFT, per second) while
+     nothing is steering, so a slow change of grip or the sway of walking never adds up to a tilt. Steering ignores
+     wobbles smaller than HOLD_DEG, and lets go once the tilt has moved slower than RELEASE_SPEED for RELEASE_MS.
+     Speeds come from the smoothed angle, never the gyroscope, which reads every footstep */
+  /* from the first recorded session (11 December): ranges widened to match how far a hand actually tips and rolls, and the rest follows the hand faster */
+  const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200, PUSH: 1, REST_MS: 6000, PUSH_DRIFT: .3 };
+  const TUNE = false;   /* the tuning panel (?tune) and the settings from the address (?push=0, ?engage_deg=6, ...) were switched off on 19 December 2026: the tilt is settled */
+  /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
+     held nearly still is smoothed hard (no shimmer) and a quick tilt comes through with little lag */
+  function euro(minCut, beta, dCut) {
+    let x = null, dx = 0, last = 0;
+    const al = (c, dt) => 1 / (1 + 1 / (2 * Math.PI * c * dt));
+    return (v, t) => {
+      if (x === null) { x = v; last = t; return x; }
+      const dt = Math.max(1e-3, (t - last) / 1000); last = t;
+      dx += al(dCut, dt) * ((v - x) / dt - dx);
+      x += al(minCut + beta * Math.abs(dx), dt) * (v - x);
+      return x;
+    };
+  }
+  let fb = euro(T.SMOOTH, .02, 1), fg = euro(T.SMOOTH, .02, 1);   /* smoothed harder than before: walking shakes the hand */
+  let rawB = 0, rawG = 0;
+  let b0 = null, sb = 0, sg = 0, got = 0, listening = false, gyro = 0, rTip = 0, rRoll = 0;
+  function onTilt(e) {
+    if (e.beta == null || e.gamma == null) return;
+    const t = performance.now();
+    rawB = e.beta; rawG = e.gamma; sb = fb(e.beta, t); sg = fg(e.gamma, t);
+    if (!got++) b0 = sb;
+    nEv++;
+  }
+  function onMotion(e) {   /* the gyroscope: degrees a second about the phone's x axis (tip) and y axis (roll), lightly averaged */
+    const r = e.rotationRate; if (!r || r.beta == null || r.gamma == null) return;
+    gyro++; rTip += (Math.abs(r.beta) - rTip) * .3; rRoll += (Math.abs(r.gamma) - rRoll) * .3;
+  }
+  function listen() { if (!listening) { listening = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); } }
+  const axis = () => ({ on: false, ref: 0, base: 0, quiet: 0, rest: null, last: null, spd: 0 });
+  const RA = axis(), TA = axis();
+  /* one tilt's clutch: returns its new value (0–1), or null while it is not steering */
+  function clutch(A, ang, gspd, range, cur, t, dt) {
+    if (A.rest === null) { A.rest = ang; A.last = ang; A.pend = 0; A.held = ang; }
+    const fspd = dt > 0 ? Math.abs(ang - A.last) / dt : 0; A.last = ang;
+    A.spd += (fspd - A.spd) * Math.min(1, dt * 4);   /* about a quarter second's average */
+    if (T.PUSH) {
+      /* Since 19 December 2026 (Yarden; ?push=0 brings the old clutch back): a tilt only pushes. Tilting away from where the phone rests moves the value,
+         by as much as the tilt goes further than it has been on this outing; bringing the phone back moves nothing, and the
+         print carries on by itself. Tilting away again pushes again, on top; the other way from rest pushes back. Where the
+         phone rests stays put through an outing, and moves to a new angle only once the phone has been held still there for REST_MS */
+      { const d = ang - A.held; if (Math.abs(d) > T.HOLD_DEG) A.held = ang - Math.sign(d) * T.HOLD_DEG; }
+      const off = A.held - A.rest, far = Math.abs(off), side = Math.sign(off);
+      if (far <= T.ENGAGE_DEG) {   /* back near rest: the outing is over; rest follows the hand slowly */
+        A.on = false; A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * T.PUSH_DRIFT); A.quiet = t; return null;   /* slowly: a tilt made on purpose must not be followed away */
+      }
+      if (!A.on) { A.on = true; A.side = side; A.peak = T.ENGAGE_DEG; A.quiet = t; A.pushed = 0; }   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
+      if (side !== A.side) { A.side = side; A.peak = far; }
+      if (far > A.peak) { const v = cur + side * (far - A.peak) / (2 * range); A.peak = far; A.quiet = t; A.pushed = t; return Math.max(0, Math.min(1, v)); }
+      if (A.spd >= T.RELEASE_SPEED) A.quiet = t;
+      else if (t - A.quiet > T.REST_MS) { A.on = false; A.rest = ang; A.held = ang; A.pend = 0; }   /* held still here a long while: this is where it rests now */
+      return null;
+    }
+    if (!A.on) {
+      if (Math.abs(ang - A.rest) > T.ENGAGE_DEG) {   /* held away from rest: take hold once it has stayed there */
+        if (!A.pend) A.pend = t;
+        if (t - A.pend < T.ENGAGE_MS) return null;
+        A.on = true; A.ref = ang; A.held = ang; A.base = cur; A.quiet = t; A.pend = 0;   /* steering carries on from where the print is: nothing is applied at once (the recording showed the old way jumping up to the whole scale in one frame) */
+      } else { A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * T.DRIFT); return null; }
+    } else if (A.spd < T.RELEASE_SPEED) { if (t - A.quiet > T.RELEASE_MS) { A.on = false; A.rest = ang; return null; } }
+    else A.quiet = t;
+    { const d = ang - A.held; if (Math.abs(d) > T.HOLD_DEG) A.held = ang - Math.sign(d) * T.HOLD_DEG; }   /* small wobbles leave the print where it is; past them it glides, never jumps */
+    let v = A.base + (A.held - A.ref) / (2 * range);
+    if (v < 0 || v > 1) { v = Math.max(0, Math.min(1, v)); A.base = v; A.ref = A.held; }   /* at an end: turning back moves at once */
+    return v;
+  }
+  /* the lock: tilting does nothing while it is on, and the print carries on by itself. Unlocked, both tilts start
+     out watching from wherever the phone is held, so nothing jumps */
+  const lockBtn = document.querySelector('.lock'), app = document.querySelector('.band');
+  let locked = false;
+  if (lockBtn) lockBtn.addEventListener('click', () => {   /* the button is gone since a tilt only pushes (19 December 2026); kept in case it returns */
+    locked = !locked; lockBtn.setAttribute('aria-pressed', locked); lockBtn.querySelector('span').textContent = locked ? 'נעול' : 'נעילה';
+    app.classList.toggle('locked', locked);
+    for (const A of [RA, TA]) { A.on = false; A.rest = null; }
+  });
+  let lastT = 0, mud = 0, seen = true;
+  /* the tilt steers only while most of the machine is on screen; scrolled away, both tilts let go */
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { seen = e.intersectionRatio > .4; if (!seen) for (const A of [RA, TA]) { A.on = false; A.rest = null; } }, { threshold: [0, .4, .8] }).observe(stage);
+  let nEv = 0, nFr = 0, driveMs = 0;
+  function tick(t) {
+    requestAnimationFrame(tick); nFr++;
+    if (!got || !stage.drive || !stage.state) return;
+    const dt = lastT ? (t - lastT) / 1000 : 0; lastT = t;
+    const roll = sg, tip = b0 - sb;
+    ph.style.transform = 'rotate(' + (Math.max(-T.ROLL, Math.min(T.ROLL, roll)) * 1.2).toFixed(1) + 'deg) scaleY(' + (1 - Math.max(-T.TIP, Math.min(T.TIP, tip)) / T.TIP * .12).toFixed(3) + ')';
+    const s = stage.state();
+    if (locked) { out.textContent = 'נעול · ההטיה לא עושה כלום'; return; }
+    if (!seen) { out.textContent = 'צפייה'; return; }   /* scrolled away: tilting does nothing */
+    const a = clutch(TA, tip, rTip, T.TIP, s.at, t, dt), jf = clutch(RA, roll, rRoll, T.ROLL, stage.toF(s.jit), t, dt);   /* as on the desktop: up and down the print, across the jitter */
+    out.textContent = ((T.PUSH ? t - Math.max(RA.pushed || 0, TA.pushed || 0) < 500 : RA.on || TA.on) ? 'היגוי' : 'צפייה') + ' · צד \u2066' + roll.toFixed(0) + '°\u2069 · קדימה \u2066' + tip.toFixed(0) + '°\u2069' + (gyro ? ' · ג׳ירוסקופ' : '');
+    if (a === null && jf === null) return;   /* watching: the print carries on by itself */
+    /* the jitter in 200 steps, re-muddled as often as the phone keeps up: never sooner than one and a half times the
+       last muddle took, so the print's own motion always gets frames */
+    let j = s.jit;
+    if (jf !== null) { const jq = stage.toJ(Math.round(jf * T.JSTEPS) / T.JSTEPS); if (Math.abs(stage.toF(jq) - stage.toF(s.jit)) > 1 / 2000 && t - mud > Math.max(16, s.muddleMs * 1.5)) { j = jq; mud = t; } }
+    const d0 = performance.now(); stage.drive(a === null ? s.at : a, j, true); driveMs += (performance.now() - d0 - driveMs) * .2;
+  }
+  requestAnimationFrame(tick);
+  if (typeof DeviceOrientationEvent === 'undefined') out.textContent = 'אין כאן חיישני הטיה: ההדפסה ממשיכה לבד.';
+  else if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    /* iPhone: motion access is only given in answer to a touch. Safari sends no click for a tap on plain content, so
+       ask at the end of any touch (or a click, for a mouse), and ask for orientation and motion in the same moment:
+       a second request made after waiting for the first is no longer counted as part of the touch */
+    listen();   /* in case it is already allowed */
+    /* a word for iPhone users: why the page asks, and a button that asks. A tap on the machine asks too */
+    const allow = document.querySelector('.tiltask');
+    const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   /* the note names the iPhone, so only iPhones and iPads see it */
+    setTimeout(() => { if (!got) { out.textContent = IOS ? 'ההטיה כבויה עד שתאשרו אותה.' : 'הקישו על ההדפסה כדי לנווט אותה בהטיה.'; if (allow && IOS) allow.hidden = false; } }, 400);
+    if (allow) allow.addEventListener('click', (e) => { e.stopPropagation(); allow.hidden = true; ask(); });
+    let asking = false;
+    const ask = () => {
+      if (asking || got) return; asking = true;
+      const reqs = [DeviceOrientationEvent.requestPermission()];
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') reqs.push(DeviceMotionEvent.requestPermission());
+      Promise.allSettled(reqs).then((rs) => {
+        const r = rs[0].status === 'fulfilled' ? rs[0].value : 'error';
+        if (r !== 'granted') {
+          asking = false;
+          out.textContent = r === 'denied' ? 'ההטיה נדחתה, אז ההדפסה ממשיכה לבד. כדי לאשר אותה, סגרו את הלשונית, פתחו את הדף מחדש, ואשרו.' : 'לא הצלחתי להפעיל את ההטיה (' + (rs[0].reason && rs[0].reason.name || r) + '). הקישו שוב.';
+          return;
+        }
+        tapArea.removeEventListener('touchend', ask); tapArea.removeEventListener('click', ask); listen();
+        out.textContent = 'ההטיה פועלת.'; if (allow) allow.hidden = true;
+        setTimeout(() => { if (!got) out.textContent = 'ההטיה מאושרת, אבל לא מגיעות קריאות: ההדפסה ממשיכה לבד.'; }, 2500);
+      });
+    };
+    const tapArea = document.querySelector('.band'); tapArea.addEventListener('touchend', ask); tapArea.addEventListener('click', ask);   /* only taps on the machine ask, never a link elsewhere */
+  } else {
+    listen();
+    setTimeout(() => { if (!got) out.textContent = 'אין קריאות הטיה: ההדפסה ממשיכה לבד.'; }, 2500);
+  }
+  /* the tuning panel (yardenamir.com/?tune): live readings and the settings as sliders, for a session on a real phone.
+     "Copy settings" puts the current values on the clipboard as an address, to send back */
+  if (TUNE) {
+    const SL = [['ENGAGE_DEG', 'Take hold after (°)', 2, 15, .5], ['ENGAGE_MS', 'Held for (ms)', 0, 800, 50], ['HOLD_DEG', 'Ignore wobbles under (°)', 0, 3, .1],
+                ['DRIFT', 'Rest follows the hand (/s)', 0, 2, .1], ['RELEASE_MS', 'Let go after still (ms)', 300, 3000, 100], ['RELEASE_SPEED', 'Still means under (°/s)', 1, 15, .5],
+                ['SMOOTH', 'Smoothing (lower is smoother)', .1, 2, .05], ['TIP', 'Tip for the whole print (° each way)', 5, 40, 1], ['ROLL', 'Roll for the whole jitter (° each way)', 5, 40, 1], ['JSTEPS', 'Jitter steps', 20, 400, 20]];
+    const p = document.createElement('div'); p.className = 'tune';
+    p.innerHTML = '<div class="tune-head"><span class="tape">Tuning</span><button type="button" class="tune-min">Hide</button></div><pre class="tune-ro"></pre>'
+      + SL.map(([k, l, a, z, st]) => '<label><span>' + l + ' <b data-v="' + k + '"></b></span><input type="range" data-k="' + k + '" min="' + a + '" max="' + z + '" step="' + st + '" value="' + T[k] + '"></label>').join('')
+      + '<div class="tune-foot"><button type="button" class="tune-copy">Copy settings</button><span class="tune-msg"></span></div>';
+    document.body.appendChild(p);
+    const show = () => p.querySelectorAll('[data-v]').forEach((e) => { e.textContent = T[e.dataset.v]; });
+    show();
+    p.addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; T[k] = +e.target.value; if (k === 'SMOOTH') { fb = euro(T.SMOOTH, .02, 1); fg = euro(T.SMOOTH, .02, 1); } show(); });
+    p.querySelector('.tune-min').addEventListener('click', (e) => { p.classList.toggle('min'); e.target.textContent = p.classList.contains('min') ? 'Show' : 'Hide'; });
+    p.querySelector('.tune-copy').addEventListener('click', () => {
+      const url = location.origin + '/?tune&' + Object.keys(T).map((k) => k.toLowerCase() + '=' + T[k]).join('&');
+      const msg = p.querySelector('.tune-msg');
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { msg.textContent = 'Copied'; }, () => { msg.textContent = url; });
+    });
+    /* for a screen recording: every frame, a line of numbers and a chart of the last six seconds. Top lane, the tip:
+       raw reading (grey), smoothed (ink), the print's position (red, bottom to top = start to done). Middle lane, the
+       roll and the jitter, the same way. Shading: yellow while that tilt steers, grey while it is about to. Bottom lane:
+       each frame's time (red over 34ms) and a tick for each frame a sensor reading arrived in */
+    p.classList.add('min'); p.querySelector('.tune-min').textContent = 'Show';
+    p.insertAdjacentHTML('beforeend', '');
+    const cv = document.createElement('canvas'); cv.className = 'tune-cv'; p.querySelector('.tune-ro').after(cv);
+    const ro = p.querySelector('.tune-ro'), g = cv.getContext('2d'), LOG = [], WIN = 6000, T0 = performance.now();
+    let lastF = 0, lastEv = 0, secEv = [], secFr = [];
+    const st = (A) => A.on ? 'S' : A.pend ? 'P' : 'W';
+    function rec(now) {
+      requestAnimationFrame(rec);
+      const dt = lastF ? now - lastF : 16; lastF = now;
+      const ev = nEv - lastEv; lastEv = nEv;
+      const s = stage.state ? stage.state() : { at: 0, jit: 0, MAXJ: .01, muddleMs: 0 };
+      const row = { t: now, dt, ev, rt: b0 === null ? 0 : b0 - rawB, ft: b0 === null ? 0 : b0 - sb, rr: rawG, fr: sg, ts: st(TA), rs: st(RA), at: s.at, jf: stage.toF ? stage.toF(s.jit) : 0, jit: s.jit, dr: driveMs, mu: s.muddleMs || 0, rest: [TA.rest, RA.rest] };
+      LOG.push(row); while (LOG.length && LOG[0].t < now - 20000) LOG.shift();
+      secEv.push([now, ev]); secFr.push(now); while (secFr[0] < now - 1000) secFr.shift(); while (secEv[0][0] < now - 1000) secEv.shift();
+      let worst = 0; for (let k = LOG.length - 1; k >= 0 && LOG[k].t > now - 1000; k--) worst = Math.max(worst, LOG[k].dt);
+      ro.textContent = 't ' + ((now - T0) / 1000).toFixed(2) + 's  fps ' + secFr.length + '  worst ' + Math.round(worst) + 'ms  sensor ' + secEv.reduce((a, x) => a + x[1], 0) + '/s  gyro ' + (gyro ? 'y' : 'n') + '\n'
+        + 'TIP  raw' + row.rt.toFixed(1).padStart(6) + ' smooth' + row.ft.toFixed(1).padStart(6) + ' rest ' + (TA.rest == null ? '  –' : (TA.rest).toFixed(1)) + '  ' + row.ts + ' print ' + (row.at * 100).toFixed(1) + '%\n'
+        + 'ROLL raw' + row.rr.toFixed(1).padStart(6) + ' smooth' + row.fr.toFixed(1).padStart(6) + ' rest ' + (RA.rest == null ? '  –' : (RA.rest).toFixed(1)) + '  ' + row.rs + ' jit ' + (row.jit * 100).toFixed(2) + '%\n'
+        + 'draw ' + driveMs.toFixed(1) + 'ms  muddle ' + Math.round(row.mu) + 'ms  screen ×' + (devicePixelRatio || 1) + (locked ? '  LOCKED' : '') + (seen ? '' : '  OFF-SCREEN');
+      /* the chart */
+      const W = cv.clientWidth, H = 170, d = Math.min(2, devicePixelRatio || 1);
+      if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = H * d; }
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      const X = (t) => W - (now - t) / WIN * W, lanes = [[0, 64, 'rt', 'ft', 'ts', 'at', 'TIP / PRINT'], [70, 64, 'rr', 'fr', 'rs', 'jf', 'ROLL / JITTER']];
+      for (const [y0, h, raw, sm, sk, val, label] of lanes) {
+        g.fillStyle = '#ffffff'; g.fillRect(0, y0, W, h);
+        for (const r of LOG) { if (r.t < now - WIN) continue; if (r[sk] !== 'W') { g.fillStyle = r[sk] === 'S' ? 'rgba(242,194,0,.35)' : 'rgba(38,36,34,.10)'; g.fillRect(X(r.t) - 2, y0, 4, h); } }
+        g.strokeStyle = 'rgba(38,36,34,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y0 + h / 2); g.lineTo(W, y0 + h / 2); g.stroke();
+        const Ya = (v) => y0 + h / 2 - Math.max(-1, Math.min(1, v / 20)) * h / 2, Yv = (v) => y0 + h - v * h;
+        for (const [key, col, lw, Y] of [[raw, 'rgba(38,36,34,.35)', 1, Ya], [sm, '#262422', 1.6, Ya], [val, '#E5322B', 1.6, Yv]]) {
+          g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); let on = false;
+          for (const r of LOG) { if (r.t < now - WIN) continue; const x = X(r.t), y = Y(r[key]); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; }
+          g.stroke();
+        }
+        g.fillStyle = '#262422'; g.font = '500 10px IBM Plex Mono, monospace'; g.fillText(label + '  ±20°', 4, y0 + 11);
+        g.strokeStyle = '#262422'; g.strokeRect(.5, y0 + .5, W - 1, h - 1);
+      }
+      const y2 = 140;
+      for (const r of LOG) { if (r.t < now - WIN) continue; const x = X(r.t), hh = Math.min(26, r.dt / 100 * 26); g.fillStyle = r.dt > 34 ? '#E5322B' : '#262422'; g.fillRect(x - 1, y2 + 28 - hh, 2, hh); if (r.ev) { g.fillStyle = '#5F5A52'; g.fillRect(x - .5, y2, 1, 3); } }
+      g.fillStyle = '#262422'; g.fillText('FRAME TIME (0–100ms) · SENSOR TICKS', 4, y2 + 12);
+    }
+    requestAnimationFrame(rec);
+    /* the last twenty seconds as numbers, for pasting into a message */
+    const lb = document.createElement('button'); lb.type = 'button'; lb.textContent = 'Copy log'; p.querySelector('.tune-head').appendChild(lb);
+    lb.addEventListener('click', () => {
+      const txt = 't,dt,ev,rawtip,tip,rawroll,roll,tipstate,rollstate,print,jitter,draw\n' + LOG.map((r) => [Math.round(r.t - T0), Math.round(r.dt), r.ev, r.rt.toFixed(1), r.ft.toFixed(1), r.rr.toFixed(1), r.fr.toFixed(1), r.ts, r.rs, r.at.toFixed(3), (r.jit * 100).toFixed(3), r.dr.toFixed(1)].join(',')).join('\n');
+      const msg = p.querySelector('.tune-msg'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { lb.textContent = 'Copied'; setTimeout(() => { lb.textContent = 'Copy log'; }, 1500); }, () => { msg.textContent = 'Could not copy'; });
+    });
+  }
+}
+
+
+(() => {   /* on a phone the links fold into a menu behind a three-line button (Yarden, 19 December 2026); without this script they stay as they were */
+  const top = document.querySelector('header.top'), b = top && top.querySelector('.navtoggle'), n = top && top.querySelector('.nav');
+  if (!b || !n) return;
+  top.classList.add('hasmenu');
+  const set = (o) => { b.setAttribute('aria-expanded', o); n.classList.toggle('open', o); };
+  b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && b.getAttribute('aria-expanded') === 'true') { set(false); b.focus(); } });
+  document.addEventListener('click', (e) => { if (!top.contains(e.target)) set(false); });
+})();
+document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: opens on click, closes on Escape or a click elsewhere */
+  const b = m.querySelector('button'), l = m.querySelector('.menu');
+  const set = (o) => { b.setAttribute('aria-expanded', o); l.hidden = !o; };
+  b.addEventListener('click', () => { const o = l.hidden; set(o); if (o) l.querySelector('a').focus({ preventScroll: true }); });
+  document.addEventListener('click', (e) => { if (!m.contains(e.target)) set(false); });
+  m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); b.focus(); } });
+});
+/* No orphans. Text: the last two words of every text block are joined with a no-break space
+   (a trailing "· 2023" rides with the word before it), backing up text-wrap: pretty.
+   Tags: if a tag list ends with one tag alone on its row, the nearest tag that fixes it moves to the end. */
+(() => {
+  const W = /[\p{L}\p{N}]/u;
+  const skip = 'svg,script,style,.sk-tag,.sk-tape,button,#dock,#warn';
+  function glue(el) {
+    const nodes = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n; while ((n = tw.nextNode())) if (!n.parentElement.closest(skip)) nodes.push(n);
+    const map = []; let s = '';
+    nodes.forEach((nd) => { for (let i = 0; i < nd.textContent.length; i++) { map.push([nd, i]); s += nd.textContent[i]; } });
+    const toks = []; const re = /\S+/g; let m; while ((m = re.exec(s))) toks.push([m.index, m.index + m[0].length, m[0]]);
+    let words = 0, k = -1;
+    for (let i = toks.length - 1; i >= 0; i--) if (W.test(toks[i][2]) && ++words === 2) { k = i; break; }
+    if (k < 0) return;
+    const fix = new Map();
+    for (let c = toks[k][1]; c < s.length; c++) if (s[c] === ' ') { const [nd, i] = map[c]; (fix.get(nd) || fix.set(nd, []).get(nd)).push(i); }
+    fix.forEach((idx, nd) => { const a = nd.textContent.split(''); idx.forEach((i) => { a[i] = '\u00a0'; }); nd.textContent = a.join(''); });
+  }
+  const blocks = () => [...document.querySelectorAll('#app *')].filter((e) => !e.closest(skip)
+    && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
+    && getComputedStyle(e).display !== 'inline' && !(e.parentElement && e.parentElement.closest('.nw')));
+  function tagRows(g) {
+    const kids = g.__order || (g.__order = [...g.children]);
+    kids.forEach((c) => g.appendChild(c));
+    const lastRow = () => { const t = [...g.children].map((c) => Math.round(c.getBoundingClientRect().top)), mx = Math.max(...t); return [new Set(t).size, t.filter((x) => x === mx).length]; };
+    const [rows, last] = lastRow();
+    if (rows < 2 || last > 1) return;
+    for (let i = kids.length - 2; i >= 0; i--) { g.appendChild(kids[i]); if (lastRow()[1] > 1) return; kids.forEach((c) => g.appendChild(c)); }
+    for (let i = kids.length - 2; i >= 0; i--) for (let j = i - 1; j >= 0; j--) {
+      g.appendChild(kids[j]); g.appendChild(kids[i]); if (lastRow()[1] > 1) return; kids.forEach((c) => g.appendChild(c));
+    }
+  }
+  const tags = () => new Set([...document.querySelectorAll('.sk-tag')].map((t) => t.parentElement)).forEach(tagRows);
+  blocks().forEach(glue);
+  tags();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tags);
+  let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(tags, 120); });
+})();
+</script>
+</body>
+</html>
