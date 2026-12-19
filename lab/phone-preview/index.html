@@ -517,12 +517,15 @@ const BRIDGE = `(() => {
   const draw = () => { layer.innerHTML = '';
     if (!layer.isConnected) document.body.appendChild(layer);
     pins.forEach(p => { let el = null; try { el = document.querySelector(p.sel); } catch {}
-      if (!el) return; const r = el.getBoundingClientRect(); if (!r.width && !r.height) return;
+      if (!el) return; let r = el.getBoundingClientRect(), fx = p.fx, fy = p.fy; if (!r.width && !r.height) return;
+      const n = p.tn >= 0 ? el.childNodes[p.tn] : null;      // pinned to a character: sit on that character, wherever the line breaks put it
+      if (n && n.nodeType === 3 && n.length) { const g = document.createRange(), o = Math.min(p.off || 0, n.length - 1);
+        g.setStart(n, o); g.setEnd(n, o + 1); const k = g.getClientRects()[0]; if (k) { r = k; fx = .5; fy = .5; } }
       const b = document.createElement('button');
       b.textContent = p.n; b.title = (p.done ? 'Treated: ' : '') + p.text; b.dataset.pp = p.i;
       b.style.cssText = 'position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;padding:0;cursor:pointer;font:700 13px/22px ui-monospace,monospace;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.45);'
         + (p.done ? 'background:#2F8F5B;color:#fff;border:2px solid #fff;' : p.here ? 'background:#F2C200;color:#262422;border:2px solid #262422;' : 'background:#FBE9A0;color:#262422;border:2px solid #262422;')
-        + 'left:' + (r.left + scrollX + p.fx * r.width) + 'px;top:' + (r.top + scrollY + p.fy * r.height) + 'px;transform:scale(' + (p.k || 1) + ')';
+        + 'left:' + (r.left + scrollX + fx * r.width) + 'px;top:' + (r.top + scrollY + fy * r.height) + 'px;transform:scale(' + (p.k || 1) + ')';
       layer.appendChild(b); }); };
   /* pictures and video too: each one's bytes come from the tool and become a blob address here */
   const got = {};
@@ -549,10 +552,28 @@ const BRIDGE = `(() => {
     const pin = e.target.closest && e.target.closest('[data-pp]');
     if (pin) { e.preventDefault(); e.stopPropagation(); say({ t:'pin', i:+pin.dataset.pp, x:e.clientX, y:e.clientY }); return; }
     if (rem) { e.preventDefault(); e.stopPropagation();
-      const el = e.target, r = el.getBoundingClientRect();
-      say({ t:'click', x:e.clientX, y:e.clientY, sel:path(el), tag:el.tagName.toLowerCase(),
-        text:(el.getAttribute('alt') || el.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 70),
-        fx: r.width ? (e.clientX - r.left) / r.width : .5, fy: r.height ? (e.clientY - r.top) / r.height : .5, scroll: Math.round(scrollY) });
+      /* anchor the remark as tightly as the page allows: to the very character under the click; failing that, to the
+         nearest small element when the click fell in the gaps of a big one; failing that, to the element itself */
+      const X = e.clientX, Y = e.clientY; let el = e.target, tn = -1, off = 0, words = '';
+      let c = null; try { c = document.caretRangeFromPoint ? document.caretRangeFromPoint(X, Y) : null;
+        if (!c && document.caretPositionFromPoint) { const q = document.caretPositionFromPoint(X, Y); if (q) c = { startContainer:q.offsetNode, startOffset:q.offset }; } } catch {}
+      if (c && c.startContainer && c.startContainer.nodeType === 3 && c.startContainer.data.trim() && el.contains(c.startContainer)) {
+        const n = c.startContainer, g = document.createRange(), o = Math.min(c.startOffset, n.length - 1);
+        g.setStart(n, Math.max(0, o)); g.setEnd(n, Math.max(0, o) + 1);
+        const near = [...g.getClientRects()].some(k => X > k.left - 14 && X < k.right + 14 && Y > k.top - 8 && Y < k.bottom + 8);
+        if (near) { el = n.parentElement; tn = [...el.childNodes].indexOf(n); off = Math.max(0, o);
+          words = n.data.slice(Math.max(0, off - 25), off + 35).trim().replace(/\\s+/g, ' '); } }
+      if (tn < 0 && el.children.length) { let best = null, bd = 140;
+        const kids = el.querySelectorAll('*'); for (let i = 0; i < kids.length && i < 600; i++) { const k = kids[i];
+          if (k.children.length && !/^(A|BUTTON|SVG|PICTURE|LABEL|H[1-6]|P|LI|FIGURE)$/i.test(k.tagName)) continue;
+          const q = k.getBoundingClientRect(); if (!q.width || !q.height) continue;
+          const dx = Math.max(q.left - X, 0, X - q.right), dy = Math.max(q.top - Y, 0, Y - q.bottom), d = Math.hypot(dx, dy);
+          if (d < bd) { bd = d; best = k; } }
+        if (best) el = best; }
+      const r = el.getBoundingClientRect(), cl = v => Math.min(1, Math.max(0, v));
+      say({ t:'click', x:X, y:Y, sel:path(el), tag:el.tagName.toLowerCase(), tn, off,
+        text: words || (el.getAttribute('alt') || el.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 70),
+        fx: r.width ? cl((X - r.left) / r.width) : .5, fy: r.height ? cl((Y - r.top) / r.height) : .5, scroll: Math.round(scrollY) });
       return; }
     const a = e.target.closest && e.target.closest('a[href]');
     if (a && !a.getAttribute('href').startsWith('#')) { e.preventDefault(); say({ t:'nav', href:a.getAttribute('href') }); }    /* the tool opens the linked page, if it holds it */
@@ -585,7 +606,7 @@ addEventListener('message', e => {
   else if (m.t === 'key') { if (m.key === 'Escape') { setRemarking(false); micStop(); $('note').hidden = true; } else setRemarking(!remarking); }
   else if (m.t === 'pin') { const it = listFor(a).items[m.i]; if (it) openNote(...at(m.x, m.y), it, m.i); }
   else if (m.t === 'click') { const d = DEVICES[S.slots[+el.dataset.slot]];
-    openNote(...at(m.x, m.y), { device:d.name, size:`${d.w}×${d.h}`, fit:S.fit, mode:S.mode, sel:m.sel, tag:m.tag, on:m.text, fx:m.fx, fy:m.fy, scroll:m.scroll, text:'' }, -1); }
+    openNote(...at(m.x, m.y), { device:d.name, size:`${d.w}×${d.h}`, fit:S.fit, mode:S.mode, sel:m.sel, tag:m.tag, on:m.text, tn:m.tn, off:m.off, fx:m.fx, fy:m.fy, scroll:m.scroll, text:'' }, -1); }
 });
 /* Before a page goes in, the tool takes in what the page loads from beside itself: its scripts and style sheets are
    written into the page, the pictures its styles name become data, and its pictures and video are left for the bridge. */
@@ -779,7 +800,7 @@ function drawPins() {
   const items = listFor(a).items;
   if (a.doc != null) {
     frames().forEach(f => { const sl = f.closest('.slot'), d = DEVICES[S.slots[+sl.dataset.i]];
-      f.contentWindow.postMessage({ pp:1, t:'pins', items: items.filter(it => it.sel).map(it => ({ i: items.indexOf(it), n: items.indexOf(it) + 1, sel: it.sel, fx: it.fx, fy: it.fy, text: it.text, done: !!it.done, here: it.device === d.name, k: 1 / (+sl.dataset.scale || 1) })) }, '*'); });
+      f.contentWindow.postMessage({ pp:1, t:'pins', items: items.filter(it => it.sel).map(it => ({ i: items.indexOf(it), n: items.indexOf(it) + 1, sel: it.sel, tn: it.tn == null ? -1 : it.tn, off: it.off || 0, fx: it.fx, fy: it.fy, text: it.text, done: !!it.done, here: it.device === d.name, k: 1 / (+sl.dataset.scale || 1) })) }, '*'); });
     listRem(); return;
   }
   stage.querySelectorAll('.content').forEach(el => {
