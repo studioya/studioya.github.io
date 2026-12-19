@@ -998,8 +998,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      Speeds come from the smoothed angle, never the gyroscope, which reads every footstep */
   /* from the first recorded session (11 December): ranges widened to match how far a hand actually tips and rolls, and the rest follows the hand faster */
   const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200, PUSH: 1, REST_MS: 6000, PUSH_DRIFT: .3 };
-  try { const q = new URLSearchParams(location.search); for (const k in T) if (q.has(k.toLowerCase())) T[k] = +q.get(k.toLowerCase()); } catch (e) {}   /* ?engage_deg=6 and so on, from a tuning session */
-  const TUNE = new URLSearchParams(location.search).has('tune');
+  const TUNE = false;   /* the tuning panel (?tune) and the settings from the address (?push=0, ?engage_deg=6, ...) were switched off on 19 December 2026: the tilt is settled */
   /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
      held nearly still is smoothed hard (no shimmer) and a quick tilt comes through with little lag */
   function euro(minCut, beta, dCut) {
