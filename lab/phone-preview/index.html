@@ -442,10 +442,10 @@ function fill() {
     if (a.kind === 'image') { m = new Image(); m.src = a.src; m.alt = a.name; m.decoding = 'async'; }
     else if (a.kind === 'video') { m = document.createElement('video'); m.src = a.src; m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
     else { m = document.createElement('iframe'); m.title = a.name; m.setAttribute('referrerpolicy', 'no-referrer');
-      if (a.doc != null) { m.className = 'bridged'; m.setAttribute('sandbox', 'allow-scripts'); const doc = withBridge(a, +el.dataset.slot);
+      if (a.doc != null) { m.className = 'bridged'; m.setAttribute('sandbox', 'allow-scripts'); const slotNo = +el.dataset.slot;
         /* a page measures its screen the moment it opens, and a new frame can report no size, or a wrong one, for its first moments (worse in a slow viewer).
            So a blank primer goes in first and says what size it sees; the page itself opens once that is the phone's size */
-        m._doc = doc; m.srcdoc = PRIMER; m._t = setTimeout(() => openDoc(m), 2500); }
+        m._mk = () => withBridge(a, slotNo, [m.clientWidth, m.clientHeight, m._tries || 0]); m._wait = true; m.srcdoc = PRIMER; m._t = setTimeout(() => openDoc(m), 2500); }
       else m.src = a.src; }
     if (S.fit === 'actual' && a.nw && a.kind !== 'page') m.style.width = (a.nw / d.dpr) + 'px';
     el.appendChild(m);
@@ -514,6 +514,10 @@ const BRIDGE = `(() => {
   const slot = __SLOT__, de = document.documentElement, say = m => parent.postMessage(Object.assign({ pp:1, slot }, m), '*');
   const max = () => Math.max(1, de.scrollHeight - innerHeight);
   let quiet = 0, rem = false, pins = [];
+  /* the page is about to measure its screen. If this document has opened at any size but the phone's (a new frame can, for a moment), stop it here and ask to be opened again */
+  { const [W, H, T] = __WH__; if (T < 6 && W && (Math.abs(innerWidth - W) > 2 || Math.abs(innerHeight - H) > 3)) { say({ t:'again' }); try { self.stop(); } catch {} throw new Error('phone preview: opened at ' + innerWidth + '×' + innerHeight + ', not ' + W + '×' + H + '; opening again'); }
+    /* and if the size wobbles in the first seconds, the page may have measured the wrong one: open again once it settles */
+    const t0 = performance.now(); let off = false; if (T < 6 && W) addEventListener('resize', () => { if (performance.now() - t0 > 4000) return; const bad = Math.abs(innerWidth - W) > 2 || Math.abs(innerHeight - H) > 3; if (bad) off = true; else if (off) { off = false; say({ t:'again' }); } }); }
   /* opened while still hidden (no height): ask to be opened again once there is a screen to measure */
   if (innerHeight < 40) addEventListener('resize', function again() { if (innerHeight >= 40) { removeEventListener('resize', again); say({ t:'again' }); } });
   /* the page is told the phone's pixel density, not the monitor's, so what it draws itself (a canvas) is as fine as on the phone */
@@ -601,12 +605,12 @@ const BRIDGE = `(() => {
   document.readyState === 'complete' ? say({ t:'ready' }) : document.addEventListener('DOMContentLoaded', () => say({ t:'ready' }));
 })();`;
 const PRIMER = `<script>const s=()=>parent.postMessage({pp:1,t:'size',w:innerWidth,h:innerHeight},'*');s();onresize=s;onload=s;setInterval(s,120)<\/script>`;
-const openDoc = f => { if (!f._doc) return; clearTimeout(f._t); const d = f._doc; f._doc = null; f.srcdoc = d; };
-function withBridge(a, slot) {
+const openDoc = f => { if (!f._wait || !f.isConnected) return; clearTimeout(f._t); f._wait = false; f.srcdoc = f._mk(); };
+function withBridge(a, slot, wh) {
   const dv = DEVICES[S.slots[slot]] || {};
   const base = `<base href="${a.base.replace(/"/g, '&quot;')}">`;
   const bars = '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>';      // a phone shows no scrollbar
-  const tag = `<script>${BRIDGE.replace('__SLOT__', slot).replaceAll('__DPR__', +dv.dpr || 0).replaceAll('__ROOT__', JSON.stringify(new URL('.', a.base).href))}<\/script>`;
+  const tag = `<script>${BRIDGE.replace('__SLOT__', slot).replaceAll('__DPR__', +dv.dpr || 0).replace('__WH__', JSON.stringify(wh || [0, 0, 9])).replaceAll('__ROOT__', JSON.stringify(new URL('.', a.base).href))}<\/script>`;
   const h = a.html || a.doc;
   return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + base + bars + tag) : base + bars + tag + h;
 }
@@ -618,8 +622,8 @@ addEventListener('message', e => {
   const f = frames().find(x => x.contentWindow === e.source); if (!f) return;
   const el = f.closest('.content'), a = assets[current]; if (!a) return;
   const at = (x, y) => { const r = f.getBoundingClientRect(), s = +el.closest('.slot').dataset.scale || 1; return [r.left + x * s, r.top + y * s]; };
-  if (m.t === 'size') { if (f._doc && Math.abs(m.w - f.clientWidth) <= 1 && Math.abs(m.h - f.clientHeight) <= 2) openDoc(f); return; }
-  if (m.t === 'again') { f.srcdoc = f.srcdoc; return; }
+  if (m.t === 'size') { if (f._wait && Math.abs(m.w - f.clientWidth) <= 1 && Math.abs(m.h - f.clientHeight) <= 2) openDoc(f); return; }
+  if (m.t === 'again') { f._tries = (f._tries || 0) + 1; f._wait = true; f.srcdoc = PRIMER; clearTimeout(f._t); f._t = setTimeout(() => openDoc(f), 1500); return; }   /* back to the primer, which waits for the right size */
   if (m.t === 'fetch') { const back = o => e.source.postMessage(Object.assign({ pp:1, t:'fetched', id:m.id }, o), '*', o.buf ? [o.buf] : []);
     if (!String(m.url).startsWith(new URL('.', a.base).href)) return back({});
     fetch(m.url).then(async r => back({ status:r.status, type:r.headers.get('content-type'), buf: await r.arrayBuffer() })).catch(() => back({})); return; }
