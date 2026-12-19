@@ -912,7 +912,10 @@ bdi { unicode-bidi: isolate; }
         need = h1 ? (h1.getBoundingClientRect().top - intro.getBoundingClientRect().top) + (parseFloat(getComputedStyle(h1).lineHeight) || 48) * 1.2 + 6 : 0,
         it = Math.round(Math.min(H * .8, H - need)), hg = it - 88;
       band.style.setProperty('--intro-top', it + 'px'); band.style.setProperty('--ro-top', (it - 32) + 'px'); band.style.setProperty('--hg-top', hg + 'px');
-      band.style.setProperty('--piece-top', top + 'px');
+      /* the tilt tip stands beside the neck of the piece: centred on its narrowest layer above the lower third (Yarden, 19 December 2026) */
+      let nz = ZMAX, nr = Infinity; for (const L of layers) if (L.z > ZMAX * .33 && L.rmax < nr) { nr = L.rmax; nz = L.z; }
+      const tb = stage.querySelector('.tiltbar'), th = tb ? tb.offsetHeight : 0;
+      band.style.setProperty('--piece-top', Math.round(Math.max(top, Math.min(hg - 54 - th, base - nz * sc - th / 2))) + 'px');
       band.style.setProperty('--tip-w', Math.round(Math.max(76, Math.min(104, cx - (R + XY_MM) * sc - 12 - 8))) + 'px');   /* a narrow column, clear of the piece */
       gg.style.top = top + 'px'; gg.style.bottom = (band.getBoundingClientRect().height - (hg - 12)) + 'px';
       trim(); return;
