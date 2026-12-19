@@ -274,19 +274,6 @@ body { font-size: 19px; }
 .band .intro, .band .intro * { direction: rtl; text-align: right; }
 bdi { unicode-bidi: isolate; }
 </style>
-<script>(function () {
-  var H = '7f8932727e47ff642a46a8f940f6cbd9446c936f47a5ad01c3bcde71e5572af7', k = 'he-preview', q = new URLSearchParams(location.search), key = q.get('preview'), saved = '';
-  function away() { if (matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash); }
-  try { if (key === 'off') localStorage.removeItem(k); saved = localStorage.getItem(k) || ''; } catch (e) {}
-  if (saved === H) return;
-  if (!key || key === 'off' || !(window.crypto && crypto.subtle)) return away();
-  document.documentElement.style.visibility = 'hidden';   /* no glimpse of the page while the key is checked */
-  crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)).then(function (b) {
-    var hex = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-    if (hex === H) { try { localStorage.setItem(k, H); } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); document.documentElement.style.visibility = ''; }
-    else { document.documentElement.style.visibility = ''; away(); }
-  }, function () { document.documentElement.style.visibility = ''; away(); });
-})();</script>
 <style>/* the Hebrew over the shared scripts' English (he-tools.js) */
 .he-ui { direction: rtl; text-align: right; --serif: 'David Libre', 'EB Garamond', serif; --mono: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0; }
 .he-ui .tape, .he-ui .btn, .he-ui button, .he-ui label span, .he-ui summary { letter-spacing: 0; font-family: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }

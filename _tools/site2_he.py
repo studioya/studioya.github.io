@@ -44,23 +44,6 @@ def link(u):
         return '/%s/he/' % first
     return '/he' + u
 
-# the Hebrew site on phones is still in preview: a phone (or a window up to 900px) goes to the English page, unless this
-# device once opened a Hebrew page with Yarden's private key (?preview=<key>, remembered here; ?preview=off forgets it).
-# Only the key's SHA-256 is in the page, so the key is not in the source; the pages are public files all the same.
-PHONE_PREVIEW = r"""<script>(function () {
-  var H = '7f8932727e47ff642a46a8f940f6cbd9446c936f47a5ad01c3bcde71e5572af7', k = 'he-preview', q = new URLSearchParams(location.search), key = q.get('preview'), saved = '';
-  function away() { if (matchMedia('(max-width: 900px)').matches) location.replace(location.pathname.replace(/^\/he(\/|$)/, '/') + location.hash); }
-  try { if (key === 'off') localStorage.removeItem(k); saved = localStorage.getItem(k) || ''; } catch (e) {}
-  if (saved === H) return;
-  if (!key || key === 'off' || !(window.crypto && crypto.subtle)) return away();
-  document.documentElement.style.visibility = 'hidden';   /* no glimpse of the page while the key is checked */
-  crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)).then(function (b) {
-    var hex = Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-    if (hex === H) { try { localStorage.setItem(k, H); } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); document.documentElement.style.visibility = ''; }
-    else { document.documentElement.style.visibility = ''; away(); }
-  }, function () { document.documentElement.style.visibility = ''; away(); });
-})();</script>
-"""
 FONT_CSS = """
 <style>/* Hebrew: David Libre for the serif, one size larger; IBM Plex Sans Hebrew for the mono labels; no letter-spacing */
 :root { --serif: 'David Libre', 'EB Garamond', serif; --mono: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }
@@ -108,7 +91,9 @@ def page(rel):
     # fonts: David Libre added, and Plex Sans Hebrew in all three weights (one family entry each, or Google refuses the request)
     h = h.replace('family=IBM+Plex+Sans+Hebrew:wght@500', 'family=IBM+Plex+Sans+Hebrew:wght@400;500;700')
     h = h.replace('&amp;display=swap', '&amp;family=David+Libre:wght@400;500;700&amp;display=swap', 1)
-    h = h.replace('</head>', FONT_CSS + PHONE_PREVIEW + '</head>', 1)
+    h = h.replace('</head>', FONT_CSS + '</head>', 1)
+    if 'http-equiv="refresh"' not in h:   # the Hebrew site is public on every screen since 19 December 2026: search engines may index it
+        h = re.sub(r'<meta name="robots" content="noindex">\n?', '', h)
     # the language switch: back to the English page
     en = '/' + rel + ('/' if rel else '')
     h = re.sub(r'<a class="lang" href="[^"]*"[^>]*>.*?</a>', '<a class="lang" href="%s" lang="en" hreflang="en" style="font-family:var(--mono)">EN</a>' % en.replace('//', '/'), h)

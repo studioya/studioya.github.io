@@ -300,7 +300,6 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
 CSS2 = """
 html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
-@media (max-width: 900px) { html[lang=en] .nav .lang { display: none; } }   /* the Hebrew site is live on desktop only; on phones it is still in preview */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
 /* Contact: a secondary button that opens a short menu */
