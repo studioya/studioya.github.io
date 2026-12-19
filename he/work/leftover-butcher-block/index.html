@@ -253,7 +253,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .two { display: grid; grid-template-columns: 4fr 7fr; gap: 64px; }
 @media (max-width: 900px) {
   .doors, .exp, .values { grid-template-columns: 1fr; }
-  .cards.three { grid-template-columns: 1fr 1fr; }
+  .cards.three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a long word in a title must not widen the page */
+  .cards .card h3, .cards .card .cap { overflow-wrap: break-word; }
   .reads li { grid-template-columns: 1fr; gap: 10px; }
   .two { grid-template-columns: 1fr; gap: 20px; }
   .vrow > .video { grid-column: auto; }

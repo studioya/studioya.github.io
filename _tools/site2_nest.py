@@ -349,6 +349,7 @@ JS = r"""
     gl.uniform1f(U.depth, 0);
   }
   let cx, base, sc; const SQ = .225;  /* a shallow view, close to straight on from the front */
+  const VH0 = innerHeight;   /* the screen's height as the page opened: the address bar sliding away must not resize the piece */
   function size() {
     /* on a wide screen the stage runs on below the band, behind the first section: the bowl's foot comes down to where
        that section starts, and its shadow falls behind the first pictures */
@@ -361,7 +362,7 @@ JS = r"""
     } else { stage.style.bottom = ''; stage.style.top = ''; lift = 0; }
     let b = stage.getBoundingClientRect();
     if (MOBILE && layers) {   /* on the phone: the bowl across the whole width, centred, and the stage exactly as tall as it needs, with room above for the nozzle */
-      const s0 = b.width * .98 / (2 * (R + XY_MM)), t0 = ZMAX + 2 * (R + XY_MM) * SQ;
+      const t0 = ZMAX + 2 * (R + XY_MM) * SQ, s0 = Math.min(b.width * .98 / (2 * (R + XY_MM)), VH0 * .62 / (t0 + 16));   /* a tall piece stops at 62% of the screen's height, so the words under it stay near */
       stage.style.height = Math.round((t0 + 16) * s0) + 'px'; b = stage.getBoundingClientRect();
     }
     dpr = Math.min(devicePixelRatio || 1, MOBILE ? 1.75 : 2); W = b.width; H = b.height;   /* phones: a quarter fewer pixels; the recording showed the full bowl dropping to 40fps at 2 */
@@ -371,7 +372,7 @@ JS = r"""
     /* as large as the band allows, across the whole width; the intro panel sits over it */
     const wide = 2 * (R + XY_MM), tall = ZMAX + 2 * (R + XY_MM) * SQ, narrow = W < 900 && !MOBILE;
     /* on the phone the bowl keeps clear of the print gauge along the right edge */
-    sc = MOBILE ? W * .98 / wide : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
+    sc = MOBILE ? Math.min(W * .98 / wide, VH0 * .62 / (tall + 16)) : Math.min(W * .97 / wide, H * (narrow ? .6 : .95) / tall); cx = W / 2;
     base = (MOBILE ? H - tall * sc - 2 * sc : narrow ? 40 : (H - tall * sc) / 2) + ZMAX * sc + (R + XY_MM) * SQ * sc;
     if (big && mark1) {   /* as wide as the window, or as tall as the room from under the header to the first section */
       let low = 0; for (const L of layers) low = Math.max(low, L.rmax * SQ - L.z);   /* the lowest point drawn, below the bed line */
@@ -559,7 +560,7 @@ JS = r"""
     if (q > 0 && q < NP - 1) {
       nozzle(P(nx, ny, nz), QE[i] === 1);   /* the hot tip shows while it extrudes */
       ro.innerHTML = (QE[i] ? '<b class="on">G1</b>' : '<b>G0</b>') + ' · layer ' + Math.round(nz / layers[0].z) + ' of ' + layers.length + ' · move ' + i.toLocaleString('en') + ' of ' + NP.toLocaleString('en');
-    } else ro.innerHTML = q ? '<b>Printed</b> · ' + layers.length + ' layers, ' + NP.toLocaleString('en') + ' moves, ' + NS.toLocaleString('en') + ' of them laying plastic' : '<b>Ready</b> · move the mouse across to print';
+    } else ro.innerHTML = q ? '<b>Printed</b> · ' + layers.length + ' layers, ' + NP.toLocaleString('en') + (MOBILE ? ' moves' : ' moves, ' + NS.toLocaleString('en') + ' of them laying plastic') : '<b>Ready</b> · move the mouse across to print';
   }
   const go = () => show(at * (NP - 1));
   /* the bowl's shadow on the bed, in the test plate's 45° hatch: light from the upper left, so it falls to the right
@@ -763,7 +764,7 @@ CSS += r"""
   .tiltbar { order: 1; display: flex; gap: 12px; align-items: center; margin: 4px 16px 0; padding: 8px 0; }
   .tiltbar .tilt-icon { width: 48px; height: 48px; }
   .tiltbar p { margin: 0; font-size: 15px; line-height: 1.35; }
-  .tiltbar .sensor { margin-top: 3px; font: 400 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tiltbar .sensor { margin-top: 3px; font: 400 12px/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; font-size: min(12px, 3.1vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tiltbar { flex-wrap: wrap; }
   .tiltbar .txt { flex: 1 1 220px; min-width: 0; }
   html[dir=rtl] .tiltbar, html[dir=rtl] .tiltask { direction: rtl; }   /* the band is left-to-right for its gauges; its words follow the page */
@@ -787,7 +788,8 @@ CSS += r"""
   .gauge { right: 10px; }
   .hgauge { order: 3; position: relative; left: auto; right: auto; bottom: auto; margin: 6px 16px 0; }
   .bandfoot { order: 4; position: static; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 0; }
-  .bandfoot .ro { flex: 1 1 100%; font-size: 11px; padding: 0; background: none; }
+  /* the two lines whose words change as the print runs keep to one row each, so nothing under them moves (Yarden, 19 December 2026) */
+  .bandfoot .ro { flex: 1 1 100%; min-width: 0; font-size: min(11px, 3vw); padding: 0; background: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bandfoot .lock { display: inline-flex; }
   .bandfoot .tagline { display: none; }
   /* "What is this?" is a small ? in the corner of the animation's own rectangle (moved there by the script), so it takes no row of its own */
@@ -961,7 +963,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     const d0 = performance.now(); stage.drive(a === null ? s.at : a, j, true); driveMs += (performance.now() - d0 - driveMs) * .2;
   }
   requestAnimationFrame(tick);
-  if (typeof DeviceOrientationEvent === 'undefined') out.textContent = 'No tilt sensors here: the print carries on by itself.';
+  if (typeof DeviceOrientationEvent === 'undefined') out.textContent = 'No tilt sensors: it prints by itself.';
   else if (typeof DeviceOrientationEvent.requestPermission === 'function') {
     /* iPhone: motion access is only given in answer to a touch. Safari sends no click for a tap on plain content, so
        ask at the end of any touch (or a click, for a mouse), and ask for orientation and motion in the same moment:
