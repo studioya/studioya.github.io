@@ -594,7 +594,34 @@ const BRIDGE = `(() => {
   const drop = e => { if (!d0) return; const s0 = d0; d0 = null; if (!band) return; band.remove(); band = null; dragged = Date.now(); if (e.type !== 'pointerup') return;
     area({ l:Math.min(e.clientX, s0[0]), t:Math.min(e.clientY, s0[1]), r:Math.max(e.clientX, s0[0]), b:Math.max(e.clientY, s0[1]) }, e.clientX, e.clientY); };
   addEventListener('pointerup', drop, true); addEventListener('pointercancel', drop, true);
-  addEventListener('dragstart', e => { if (rem) e.preventDefault(); }, true);
+  addEventListener('dragstart', e => e.preventDefault(), true);      /* a phone drags nothing out of a page */
+  /* outside remark mode the mouse is a finger: press and drag is a swipe. The page scrolls under it and glides on a little after the release,
+     and the page is told of a touch, for anything of its own that listens for one (a gallery, a slider) */
+  let sw = null, swiped = 0, glide = 0;
+  const scroller = (el, vert) => { for (; el && el !== document.body && el !== de; el = el.parentElement) { const cs = getComputedStyle(el), o = vert ? cs.overflowY : cs.overflowX;
+      if ((o === 'auto' || o === 'scroll') && (vert ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1)) return el; } return null; };
+  const move = (s, d) => { if (s.vert) { if (s.box) s.box.scrollTop -= d; else scrollBy({ top:-d, behavior:'instant' }); } else if (s.box) s.box.scrollLeft -= d; };
+  const touch = (type, e, s) => { try { const over = type === 'touchend' || type === 'touchcancel',
+      t = new Touch({ identifier:1, target:s.target, clientX:e.clientX, clientY:e.clientY, screenX:e.screenX, screenY:e.screenY, pageX:e.pageX, pageY:e.pageY, radiusX:11, radiusY:11, force: over ? 0 : 1 }),
+      ev = new TouchEvent(type, { bubbles:true, cancelable:true, composed:true, touches: over ? [] : [t], targetTouches: over ? [] : [t], changedTouches:[t] });
+      s.target.dispatchEvent(ev); return ev.defaultPrevented; } catch { return false; } };
+  const lift = e => { const s = sw; if (!s) return; sw = null; touch(e.type === 'pointercancel' ? 'touchcancel' : 'touchend', e, s); if (!s.on) return;
+    swiped = Date.now(); de.style.userSelect = de.style.webkitUserSelect = '';
+    if (s.held || performance.now() - s.lt > 80 || (!s.vert && !s.box)) return;
+    let v = s.vert ? s.vy : s.vx, last = performance.now();
+    const step = now => { const dt = Math.min(40, now - last); last = now; move(s, v * dt); v *= Math.pow(.996, dt); if (Math.abs(v) > .03) glide = requestAnimationFrame(step); };
+    if (Math.abs(v) > .15) glide = requestAnimationFrame(step); };
+  addEventListener('pointerdown', e => { cancelAnimationFrame(glide);
+    if (rem || e.button || e.pointerType !== 'mouse' || !e.target.closest || e.target.closest('[data-pp],input,textarea,select,[contenteditable=""],[contenteditable=true]')) return;
+    sw = { target:e.target, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, lt:performance.now(), vx:0, vy:0, on:false }; touch('touchstart', e, sw); }, true);
+  addEventListener('pointermove', e => { const s = sw; if (!s) return; if (!(e.buttons & 1)) return lift(e);
+    if (!s.on) { if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) return; s.on = true; s.vert = Math.abs(e.clientY - s.y) >= Math.abs(e.clientX - s.x); s.box = scroller(s.target, s.vert);
+      de.style.userSelect = de.style.webkitUserSelect = 'none'; try { getSelection().removeAllRanges(); } catch {} }
+    const held = touch('touchmove', e, s), dx = e.clientX - s.lx, dy = e.clientY - s.ly, now = performance.now(), dt = Math.max(1, now - s.lt);
+    if (!held) move(s, s.vert ? dy : dx);
+    s.vx = .6 * s.vx + .4 * dx / dt; s.vy = .6 * s.vy + .4 * dy / dt; s.lx = e.clientX; s.ly = e.clientY; s.lt = now; s.held = held; }, true);
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('wheel', () => cancelAnimationFrame(glide), { passive:true });
   /* pictures and video too: each one's bytes come from the tool and become a blob address here */
   const got = {};
   const blob = u => got[u] || (got[u] = self.fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b)));
@@ -617,6 +644,7 @@ const BRIDGE = `(() => {
     if (m.t === 'rem') { rem = m.on; de.style.cursor = rem ? 'crosshair' : ''; de.style.userSelect = de.style.webkitUserSelect = rem ? 'none' : ''; de.style.touchAction = rem ? 'none' : ''; }
     if (m.t === 'pins') { pins = m.items; draw(); } });
   addEventListener('click', e => {
+    if (!rem && Date.now() - swiped < 400) { e.preventDefault(); e.stopImmediatePropagation(); return; }      /* the click that ends a swipe is not a tap */
     const pin = e.target.closest && e.target.closest('[data-pp]');
     if (pin) { e.preventDefault(); e.stopPropagation(); say({ t:'pin', i:+pin.dataset.pp, x:e.clientX, y:e.clientY }); return; }
     if (rem) { e.preventDefault(); e.stopPropagation(); if (Date.now() - dragged < 500) return;      /* the click that ends a drag */
