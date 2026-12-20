@@ -533,7 +533,9 @@ const BRIDGE = `(() => {
   if (__DPR__ > (self.devicePixelRatio || 1)) try { Object.defineProperty(self, 'devicePixelRatio', { configurable:true, get: () => __DPR__ }); } catch {}
   /* the frame is sandboxed, so the page's own fetches of its own files go through the tool */
   const real = self.fetch, waiting = {}; let seq = 0;
-  self.fetch = (input, init) => { let u; try { u = new URL(typeof input === 'string' ? input : input.url, document.baseURI).href; } catch { return real(input, init); }
+  /* an address the page builds from its site's root ("/img/x.jpg", as a script may) lands outside the page's folder here: bring it back inside */
+  const ROOT = __ROOT__, inRoot = v => { const u = new URL(v, document.baseURI); if (u.href.startsWith(ROOT)) return u.href; return u.origin === new URL(ROOT).origin ? ROOT + u.pathname.replace(/^[/]+/, '') + u.search : u.href; };
+  self.fetch = (input, init) => { let u; try { u = inRoot(typeof input === 'string' ? input : input.url); } catch { return real(input, init); }
     if (!u.startsWith(__ROOT__) || (init && init.method && init.method !== 'GET')) return real(input, init);
     return new Promise((ok, no) => { const id = ++seq; waiting[id] = [ok, no]; say({ t:'fetch', id, url:u }); }); };
   const path = el => { const out = [];
@@ -596,7 +598,7 @@ const BRIDGE = `(() => {
   /* pictures and video too: each one's bytes come from the tool and become a blob address here */
   const got = {};
   const blob = u => got[u] || (got[u] = self.fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b)));
-  const mine = v => { try { const u = new URL(v, document.baseURI).href; return u.startsWith(__ROOT__) ? u : ''; } catch { return ''; } };
+  const mine = v => { try { if (/^(data|blob|about|javascript):/i.test(v)) return ''; const u = inRoot(v); return u.startsWith(ROOT) ? u : ''; } catch { return ''; } };
   const feed = el => {
     if (!el.getAttribute) return;
     for (const n of ['src', 'poster']) { const v = el.getAttribute('data-pp-' + n) || (/^(IMG|SOURCE|VIDEO)$/.test(el.tagName) && mine(el.getAttribute(n) || '') ? el.getAttribute(n) : '');

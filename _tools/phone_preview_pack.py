@@ -79,7 +79,7 @@ def pack(page):
     page_dir = posixpath.dirname(page)
     html = open(os.path.join(SITE, page), encoding='utf-8').read()
     # src, poster and srcset everywhere; href only on <link>, since an <a> leads to another page
-    html = re.sub(r'\b(src|poster|srcset|data-src(?:-[a-z]+)*)=(["\'])([^"\']+)\2', attr, html)
+    html = re.sub(r'\b(src|poster|srcset|data-[a-z-]+)=(["\'])([^"\']+)\2', attr, html)
     html = re.sub(r'<link\b[^>]*>', lambda m: re.sub(r'\b(href)=(["\'])([^"\']+)\2', attr, m.group(0)), html)
     html = re.sub(r'(<style\b[^>]*>)(.*?)(</style>)', lambda m: m.group(1) + fix_css(m.group(2), page_dir, '') + m.group(3), html, flags=re.S)
     html = re.sub(r'\bstyle=(["\'])(.*?)\1', lambda m: f'style={m.group(1)}{fix_css(m.group(2), page_dir, "")}{m.group(1)}', html, flags=re.S)
