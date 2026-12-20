@@ -310,6 +310,8 @@ CSS2 = """
 html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
+/* a project page that asks "Something like this, for you?" does not ask again in its footer (Yarden, 20 December 2026, phones and desktop): one call to action, one button */
+body:has(.cta) .foot-ask { display: none; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
 /* Contact: a secondary button that opens a short menu */
 .cmenu { position: relative; }
@@ -330,8 +332,6 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
   /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
      drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
   .page-head { padding-top: 24px; }
-  /* a project page that asks "Something like this, for you?" does not ask again in its footer (Yarden, 20 December 2026): one call to action, one button */
-  body:has(.cta) .foot-ask { display: none; }
   /* and a page's heading and the paragraph under it come down two points (Yarden, 20 December 2026); the gallery cards keep their size */
   .page-head h1 { font-size: 30px; }
   .page-head .prose p:first-child { font-size: 20px; }
