@@ -132,6 +132,8 @@ h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
 html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
 .nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
 .foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
+/* a project page that asks "Something like this, for you?" does not ask again in its footer (Yarden, 20 December 2026, phones and desktop): one call to action, one button */
+body:has(.cta) .foot-ask { display: none; }
 .foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
 /* Contact: a secondary button that opens a short menu */
 .cmenu { position: relative; }
@@ -147,7 +149,35 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
+img { color: transparent; }   /* the alt text is for readers and screen readers, not drawn in the frame while a picture loads */
+img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5px, transparent 1.5px 7px) #efebe4 !important; }   /* the empty frame: paper, lightly hatched */
+.fclear { display: none; }   /* phones only, beside the count, while a filter is chosen */
 @media (max-width: 700px) {
+  /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
+     drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
+  .page-head { padding-top: 24px; }
+  body nav.pager { display: none; }   /* a project page's previous / all / next links are left out on phones (Yarden, 20 December 2026) */
+  /* and a page's heading and the paragraph under it come down two points (Yarden, 20 December 2026); the gallery cards keep their size */
+  .page-head h1 { font-size: 30px; }
+  .page-head .prose p:first-child { font-size: 20px; }
+  .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a long word in a title must not widen the page */
+  .filters.drops { position: relative; z-index: 5; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+  .filters.drops > [role=group] { display: contents; }
+  .filters.drops > [role=group] .label { order: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0 10px; align-self: stretch; border: 1px solid var(--ink); background: #ffffff; color: var(--ink); font: 500 12px/1.2 var(--mono); cursor: pointer; text-align: start; }
+  .filters.drops .label .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filters.drops .label::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+  .filters.drops .open > .label::after { transform: rotate(-135deg); margin-top: 4px; }
+  .filters.drops .open > .label, .filters.drops .chosen > .label { background: var(--ink); color: var(--on-ink); }
+  .filters.drops .label:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* an open list lies over the gallery; it does not push it down */
+  .filters.drops ul.tags { display: none; position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 10px; background: #ffffff; border: 1px solid var(--ink); box-shadow: 0 12px 22px rgba(38,36,34,.16); }
+  .filters.drops .open > ul.tags { display: flex; }
+  .page-head + .filters.drops + .count { margin-top: 0; }
+  /* the count and the Clear link share one row of a fixed height, so the gallery stays put whether the link shows or not */
+  .filters.drops + .count { display: inline-flex; align-items: center; height: 36px; margin: 0 14px 6px 0; vertical-align: top; }
+  .fclear { display: inline-flex; align-items: center; height: 36px; margin: 0 0 6px; vertical-align: top; padding: 0; border: 0; background: none; color: var(--ink); font: 500 12px/1 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fclear[hidden] { display: none; }
+  .fclear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
   .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
   .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
@@ -1319,6 +1349,23 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
 }
 
 
+(() => {   /* a picture that has not arrived shows as an empty hatched frame, never as a broken-picture icon (Yarden, 20 December 2026: phones on
+     bad coverage). A picture that fails is asked for again a few times, further apart each time, and at once when the connection returns */
+  const blank = (im) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (+im.getAttribute('width') || 3) + ' ' + (+im.getAttribute('height') || 2) + '"/>');
+  const watch = (im) => {
+    if (im.dataset.w) return; im.dataset.w = '1';
+    const src = im.getAttribute('src'); if (!src || src.indexOf('data:') === 0) return;
+    if (im.complete && im.naturalWidth) return;
+    let tries = 0, out = false;
+    const fail = () => { out = true; im.src = blank(im); if (tries++ < 5) setTimeout(() => { if (out && im.isConnected) { out = false; im.src = src; } }, 1500 * tries * tries); };
+    im.classList.add('wait');
+    im.addEventListener('load', () => { if (!out) im.classList.remove('wait'); });
+    im.addEventListener('error', () => { if (!out) fail(); });
+    addEventListener('online', () => { if (out) { tries = 0; out = false; im.src = src; } });
+    if (im.complete && !im.naturalWidth) fail();   /* it had already failed before this script ran */
+  };
+  document.querySelectorAll('img').forEach(watch);
+})();
 (() => {   /* on a phone the links fold into a menu behind a three-line button (Yarden, 19 December 2026); without this script they stay as they were */
   const top = document.querySelector('header.top'), b = top && top.querySelector('.navtoggle'), n = top && top.querySelector('.nav');
   if (!b || !n) return;
