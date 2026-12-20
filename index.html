@@ -145,6 +145,7 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
+.fclear { display: none; }   /* phones only, beside the count, while a filter is chosen */
 @media (max-width: 700px) {
   /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
      drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
@@ -162,6 +163,10 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
   .filters.drops ul.tags { display: none; position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 10px; background: #ffffff; border: 1px solid var(--ink); box-shadow: 0 12px 22px rgba(38,36,34,.16); }
   .filters.drops .open > ul.tags { display: flex; }
   .page-head + .filters.drops + .count { margin-top: 0; }
+  .filters.drops + .count { display: inline-block; margin-right: 14px; }
+  .fclear { display: inline-block; min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 12px/1 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fclear[hidden] { display: none; }
+  .fclear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
   .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
   .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }

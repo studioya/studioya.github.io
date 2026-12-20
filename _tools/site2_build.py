@@ -325,6 +325,7 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 .menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
+.fclear { display: none; }   /* phones only, beside the count, while a filter is chosen */
 @media (max-width: 700px) {
   /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
      drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
@@ -342,6 +343,10 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
   .filters.drops ul.tags { display: none; position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 10px; background: #ffffff; border: 1px solid var(--ink); box-shadow: 0 12px 22px rgba(38,36,34,.16); }
   .filters.drops .open > ul.tags { display: flex; }
   .page-head + .filters.drops + .count { margin-top: 0; }
+  .filters.drops + .count { display: inline-block; margin-right: 14px; }
+  .fclear { display: inline-block; min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 12px/1 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fclear[hidden] { display: none; }
+  .fclear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
   .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
   .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
@@ -467,6 +472,7 @@ FILTER_JS = r"""
 (function () {
   var cards = [].slice.call(document.querySelectorAll('.cards .card')), btns = [].slice.call(document.querySelectorAll('.filters [data-k]'));
   var count = document.querySelector('.count'), q = new URLSearchParams(location.search), want = {strand: q.get('strand') || '', material: q.get('strand') ? '' : q.get('material') || '', method: q.get('strand') || q.get('material') ? '' : q.get('method') || ''};
+  var clear = document.querySelector('.fclear'), after = function () {};
   function has(list, v) { return (' ' + list + ' ').indexOf(' ' + v + ' ') >= 0; }
   function match(c, w) {
     return (!w.strand || has(c.dataset.strand, w.strand)) && (!w.material || has(c.dataset.tags, w.material)) && (!w.method || has(c.dataset.methods, w.method));
@@ -479,6 +485,7 @@ FILTER_JS = r"""
     });
     btns.forEach(function (b) { b.setAttribute('aria-pressed', String(want[b.dataset.k] === b.dataset.v)); });
     count.textContent = n + (n === 1 ? ' project' : ' projects');
+    if (clear) clear.hidden = !(want.strand || want.material || want.method);
     if (push) { var u = new URLSearchParams(); if (want.strand) u.set('strand', want.strand); if (want.material) u.set('material', want.material); if (want.method) u.set('method', want.method);
       history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '')); }
   }
@@ -490,6 +497,7 @@ FILTER_JS = r"""
     apply(true);
   }); });
   apply(false);
+  if (clear) clear.addEventListener('click', function () { want = {strand: '', material: '', method: ''}; apply(true); after(); });
   /* on a phone each row folds into a drop-down: its label is the button, showing what is chosen in it; one is open at a time, and choosing a tag closes it */
   var F = document.querySelector('.filters'), groups = F ? [].slice.call(F.querySelectorAll('[role=group]')) : [];
   if (F && matchMedia('(max-width: 700px)').matches) {
@@ -509,7 +517,7 @@ FILTER_JS = r"""
     });
     btns.forEach(function (b) { b.addEventListener('click', function () { names(); shut(); }); });
     document.addEventListener('click', function (e) { if (!F.contains(e.target)) shut(); });   /* a tap elsewhere closes it */
-    names();
+    names(); after = function () { names(); shut(); };
   }
 })();
 """
@@ -984,7 +992,7 @@ def work_index():
             '<div class="filters"><div class="tags" role="group" aria-label="Category"><span class="label">Category</span><ul class="tags">%s</ul></div>'
             '<div class="tags" role="group" aria-label="Material"><span class="label">Material</span><ul class="tags">%s</ul></div>'
             '<div class="tags" role="group" aria-label="Method"><span class="label">Method</span><ul class="tags">%s</ul></div></div>'
-            '<p class="count" aria-live="polite">%d projects</p><ul class="cards">%s</ul></div>') % (
+            '<p class="count" aria-live="polite">%d projects</p><button type="button" class="fclear" hidden>Clear filter</button><ul class="cards">%s</ul></div>') % (
         sb.glue('Furniture and objects for clients, exhibition spaces, statements, experiments in code and material, and the research behind them. Choose a category, a material, or a method to see only those.'),
         sbtn, mbtn, hbtn, len(items), '\n'.join(card(p) for p in items))
     return shell('Work — Yarden Amir', body, 'work', script=FILTER_JS)
