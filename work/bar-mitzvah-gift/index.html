@@ -456,9 +456,16 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
     pts[e.pointerId] = {x: e.clientX, y: e.clientY};
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) moved = true;
     if (s > 1.01 && moved) { x = drag.ox + e.clientX - drag.x; y = drag.oy + e.clientY - drag.y; apply(); }
+    else if (moved && list.length > 1) { big.style.transition = 'none'; big.style.transform = 'translate(' + (drag.ox + e.clientX - drag.x) + 'px,' + y + 'px) scale(1)'; }   /* not zoomed: the picture follows a sideways swipe */
   });
   function up(e) {
     if (!pts[e.pointerId]) return; var was = Object.keys(pts).length; delete pts[e.pointerId];
+    if (moved && was === 1 && s <= 1.01 && list.length > 1) {   /* a swipe, not zoomed (Yarden, 20 December 2026): far enough sideways turns to the next or the previous picture, in the reading direction; short of that it springs back */
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) > Math.max(50, box.clientWidth * .12) && Math.abs(dx) > Math.abs(dy) * 1.2) show(dx < 0 ? (he ? at - 1 : at + 1) : (he ? at + 1 : at - 1));
+      else apply();
+      return;
+    }
     if (was > 1 || moved) { if (Object.keys(pts).length) { var r = pts[Object.keys(pts)[0]]; drag = {x: r.x, y: r.y, ox: x, oy: y}; } return; }
     var b = big.getBoundingClientRect(), on = e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
     if (!on) close(false);
