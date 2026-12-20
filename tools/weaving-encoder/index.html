@@ -147,6 +147,21 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
 @media (max-width: 700px) {
+  /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
+     drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
+  .page-head { padding-top: 24px; }
+  .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a long word in a title must not widen the page */
+  .filters.drops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 20px; }
+  .filters.drops > [role=group] { display: contents; }
+  .filters.drops > [role=group] .label { order: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0 10px; align-self: stretch; border: 1px solid var(--ink); background: #ffffff; color: var(--ink); font: 500 12px/1.2 var(--mono); cursor: pointer; text-align: start; }
+  .filters.drops .label .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filters.drops .label::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+  .filters.drops .open > .label::after { transform: rotate(-135deg); margin-top: 4px; }
+  .filters.drops .open > .label, .filters.drops .chosen > .label { background: var(--ink); color: var(--on-ink); }
+  .filters.drops .label:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .filters.drops ul.tags { order: 1; display: none; grid-column: 1 / -1; padding: 4px 0 6px; }
+  .filters.drops .open > ul.tags { display: flex; }
+  .page-head + .filters.drops + .count { margin-top: 0; }
   .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
   .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
   .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
