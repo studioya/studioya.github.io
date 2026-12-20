@@ -149,6 +149,8 @@ body:has(.cta) .foot-ask { display: none; }
 .menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
+.carn { display: none; }
+@media (max-width: 700px) { .carn { display: block; } }
 img { color: transparent; }   /* the alt text is for readers and screen readers, not drawn in the frame while a picture loads */
 img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5px, transparent 1.5px 7px) #efebe4 !important; }   /* the empty frame: paper, lightly hatched */
 .fclear { display: none; }   /* phones only, beside the count, while a filter is chosen */
@@ -156,6 +158,14 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
   /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
      drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
   .page-head { padding-top: 24px; }
+  /* a project page's pictures are a carousel on phones (Yarden, 20 December 2026): one strip to swipe sideways, so the facts and the text stay close
+     under whichever picture is showing. Each picture keeps its own shape, as wide as the screen or as tall as 60% of it, whichever comes first */
+  .gallery { flex-direction: row; align-items: center; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-bottom: 10px; }
+  .gallery::-webkit-scrollbar { display: none; }
+  .gallery .row { display: contents; }
+  .gallery .row figure { flex: 0 0 auto !important; width: min(100%, calc(60svh * var(--a, 1.5))); aspect-ratio: var(--a, 1.5); scroll-snap-align: center; }
+  .gallery .row figure img { width: 100%; height: 100%; object-fit: cover; }
+  .carn { margin: 0 0 18px; font: 500 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; direction: ltr; }
   body nav.pager { display: none; }   /* a project page's previous / all / next links are left out on phones (Yarden, 20 December 2026) */
   /* and a page's heading and the paragraph under it come down two points (Yarden, 20 December 2026); the gallery cards keep their size */
   .page-head h1 { font-size: 30px; }
@@ -316,6 +326,20 @@ bdi { unicode-bidi: isolate; }
 <footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>יש משהו להכין, או פרויקט להוביל?</h2><p class="foot-go"><a class="btn primary" href="mailto:studio@yardenamir.com">כתבו לי</a></p></div><nav aria-label="במקומות אחרים" class="links"><a href="mailto:studio@yardenamir.com">אימייל</a><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a><a href="https://job.yardenamir.com/">פלייר</a><a href="/he/documents/">מסמכים</a><a href="/cv/he/">קורות חיים</a><span class="caption">© 2026 ירדן עמיר</span></nav></div></footer>
 </div>
 <script>
+(() => {   /* the phone's carousel: a count under each strip of pictures, "2 / 5", following the picture nearest the middle */
+  if (!matchMedia('(max-width: 700px)').matches) return;
+  document.querySelectorAll('.gallery').forEach((g) => {
+    const figs = [].slice.call(g.querySelectorAll('figure')); if (figs.length < 2) return;
+    const n = document.createElement('p'); n.className = 'carn'; n.setAttribute('aria-hidden', 'true'); g.after(n);
+    g.setAttribute('role', 'group'); g.setAttribute('aria-roledescription', 'carousel'); g.tabIndex = 0;
+    let wait = 0;
+    const say = () => { wait = 0; const r = g.getBoundingClientRect(), mid = r.left + r.width / 2; let best = 0, bd = Infinity;
+      figs.forEach((f, i) => { const q = f.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      n.textContent = (best + 1) + ' / ' + figs.length; };
+    g.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(say); }, { passive: true });
+    say();
+  });
+})();
 (() => {   /* a picture that has not arrived shows as an empty hatched frame, never as a broken-picture icon (Yarden, 20 December 2026: phones on
      bad coverage). A picture that fails is asked for again a few times, further apart each time, and at once when the connection returns */
   const blank = (im) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (+im.getAttribute('width') || 3) + ' ' + (+im.getAttribute('height') || 2) + '"/>');
