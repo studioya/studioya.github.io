@@ -159,6 +159,12 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
   /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
      drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
   .page-head { padding-top: 24px; }
+  /* a project page on a phone, tighter (Yarden, 20 December 2026): the facts' rows closer together, a little less under the text,
+     and far less between the closing question and the footer */
+  main dl.facts, .wrap dl.facts { row-gap: 2px; }
+  .ptitle ~ .two { padding-bottom: 24px !important; }
+  .wrap div.cta { padding: 24px 0; }
+  body footer.foot { margin-top: 24px; }
   /* a project page's pictures are a carousel on phones (Yarden, 20 December 2026): one strip to swipe sideways, so the facts and the text stay close
      under whichever picture is showing. Each picture keeps its own shape, as wide as the screen or as tall as 60% of it, whichever comes first */
   .gallery { flex-direction: row; align-items: center; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-bottom: 10px; }
