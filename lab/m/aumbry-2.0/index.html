@@ -93,7 +93,10 @@ section.pg [style*="align-items: flex-end"] { align-items: flex-start !important
 section.pg :is(p,li,div,span,figcaption,td){text-wrap:pretty}section.pg :is(h1,h2,h3){text-wrap:balance}
 
 body { max-width: 560px; margin: 0 auto !important; }
-.cvbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 16px 22px; }
+.cvbar { display: flex; flex-wrap: nowrap; gap: 8px; justify-content: flex-end; padding: 16px 22px; }   /* the two buttons stay on one line on every phone (Yarden, 20 December 2026) */
+.cvbar a { white-space: nowrap; }
+@media (max-width: 380px) { nav.cvbar { padding: 14px 16px; } nav.cvbar a { padding: 0 10px; font-size: 12px; } }
+@media (max-width: 340px) { nav.cvbar { gap: 6px; padding: 12px 12px; } nav.cvbar a { padding: 0 8px; font-size: 11px; letter-spacing: -.01em; } }
 .cvbar a { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 14px;
   border: 1px solid #262422; color: #262422; text-decoration: none; font: 500 13px/1.2 'IBM Plex Mono', 'IBM Plex Sans Hebrew', ui-monospace, Menlo, monospace; }
 .cvbar a.get { background: #262422; color: #FFFFFF; }
