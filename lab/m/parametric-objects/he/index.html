@@ -232,5 +232,12 @@ section.pg + section.pg { border-top: 1px solid rgba(38, 36, 34, 0.18); }
   window.addEventListener('popstate', function () { hide(true); });
 })();
 </script>
+<script>(function () {   /* the back link follows where the visitor came from (Yarden, 20 December 2026): from the flyer, back to the flyer; from the site, or with no trace of where from, back to the site */
+  var r = ''; try { r = document.referrer ? new URL(document.referrer) : ''; } catch (e) {}
+  if (r && r.hostname === 'job.yardenamir.com') return;
+  var he = document.documentElement.lang === 'he', here = location.pathname;
+  var to = r && r.hostname === location.hostname && r.pathname !== here ? r.pathname + r.search : (he ? '/he/documents/' : '/documents/');
+  document.querySelectorAll('.cvbar a[href^="https://job.yardenamir.com"]').forEach(function (a) { a.href = to; a.textContent = he ? 'חזרה לאתר' : 'Back to the site'; });
+})();</script>
 </body>
 </html>
