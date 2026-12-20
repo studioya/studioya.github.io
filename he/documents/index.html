@@ -148,6 +148,8 @@ body:has(.cta) .foot-ask { display: none; }
 .menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
+img { color: transparent; }   /* the alt text is for readers and screen readers, not drawn in the frame while a picture loads */
+img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5px, transparent 1.5px 7px) #efebe4 !important; }   /* the empty frame: paper, lightly hatched */
 .fclear { display: none; }   /* phones only, beside the count, while a filter is chosen */
 @media (max-width: 700px) {
   /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
@@ -310,6 +312,23 @@ bdi { unicode-bidi: isolate; }
 <footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>יש משהו להכין, או פרויקט להוביל?</h2><p class="foot-go"><a class="btn primary" href="mailto:studio@yardenamir.com">כתבו לי</a></p></div><nav class="links" aria-label="במקומות אחרים"><a href="mailto:studio@yardenamir.com">אימייל</a><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a><a href="https://job.yardenamir.com/">פלייר</a><a href="/he/documents/">מסמכים</a><a href="/cv/he/">קורות חיים</a><span class="caption">© 2026 ירדן עמיר</span></nav></div></footer>
 </div>
 <script>
+(() => {   /* a picture that has not arrived shows as an empty hatched frame, never as a broken-picture icon (Yarden, 20 December 2026: phones on
+     bad coverage). A picture that fails is asked for again a few times, further apart each time, and at once when the connection returns */
+  const blank = (im) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (+im.getAttribute('width') || 3) + ' ' + (+im.getAttribute('height') || 2) + '"/>');
+  const watch = (im) => {
+    if (im.dataset.w) return; im.dataset.w = '1';
+    const src = im.getAttribute('src'); if (!src || src.indexOf('data:') === 0) return;
+    if (im.complete && im.naturalWidth) return;
+    let tries = 0, out = false;
+    const fail = () => { out = true; im.src = blank(im); if (tries++ < 5) setTimeout(() => { if (out && im.isConnected) { out = false; im.src = src; } }, 1500 * tries * tries); };
+    im.classList.add('wait');
+    im.addEventListener('load', () => { if (!out) im.classList.remove('wait'); });
+    im.addEventListener('error', () => { if (!out) fail(); });
+    addEventListener('online', () => { if (out) { tries = 0; out = false; im.src = src; } });
+    if (im.complete && !im.naturalWidth) fail();   /* it had already failed before this script ran */
+  };
+  document.querySelectorAll('img').forEach(watch);
+})();
 (() => {   /* on a phone the links fold into a menu behind a three-line button (Yarden, 19 December 2026); without this script they stay as they were */
   const top = document.querySelector('header.top'), b = top && top.querySelector('.navtoggle'), n = top && top.querySelector('.nav');
   if (!b || !n) return;
