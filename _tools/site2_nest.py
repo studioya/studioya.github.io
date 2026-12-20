@@ -134,6 +134,7 @@ html, body { background: #FFFFFF; }
 .tagline { font: 400 12px/1 var(--mono); color: var(--muted); background: rgba(255,255,255,.86); padding: 6px 8px; }
 /* the way into the project: the secondary button, ink outline on white, square corners */
 .whatis .short { display: none; }
+html[dir=rtl] .bandfoot .tagline, html[dir=rtl] .btn.whatis, html[dir=rtl] .whatip { direction: rtl; }   /* the band runs left to right for its gauges; in Hebrew its words must still read right to left, or the question mark and the arrow land on the wrong side */
 .whatip { display: none; }
 .btn.whatis { pointer-events: auto; min-height: 36px; padding: 0 14px; font: 500 13px/1 var(--mono); background: #FFFFFF; color: var(--ink); cursor: pointer; }
 @media (hover: hover) { .btn.whatis:hover { background: var(--ink); color: var(--on-ink); } }
