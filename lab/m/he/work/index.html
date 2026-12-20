@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta name="robots" content="noindex, nofollow">
+<title>עבודות — ירדן עמיר</title>
+<meta content="" name="description"/>
+<link href="/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;family=IBM+Plex+Sans+Hebrew:wght@400;500;700&amp;family=David+Libre:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style>
+:root { --ground: #FFFFFF; --ink: #262422; --muted: #5F5A52; --on-ink: #FFFFFF;
+  --serif: 'EB Garamond', Garamond, 'Times New Roman', serif; --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 400 18px/1.55 var(--serif); font-variant-numeric: oldstyle-nums;
+  background-color: var(--ground); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+.wrap { width: 100%; max-width: 1296px; margin: 0 auto; padding: 0 48px; }
+a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+p, li, figcaption, h1, h2, h3 { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; font-weight: 500; margin: 0; }
+img { display: block; max-width: 100%; height: auto; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 28px; padding-bottom: 28px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 500 24px/1 var(--serif); letter-spacing: -0.005em; white-space: nowrap; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 28px; font: 500 14px/1.2 var(--mono); }
+.nav a { text-decoration: none; padding: 6px 0; }
+.nav a:hover, .nav a[aria-current] { text-decoration: underline; }
+.nav .lang { font-family: 'IBM Plex Sans Hebrew', var(--mono); }
+
+/* type */
+.display { font-size: 56px; line-height: 1.05; }
+h1 { font-size: 40px; line-height: 1.1; }
+h2 { font-size: 28px; line-height: 1.2; }
+h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
+.lead { font-size: 22px; line-height: 1.45; }
+.small, .meta { font-size: 15px; line-height: 1.45; }
+.caption { font: 400 13px/1.5 var(--mono); color: var(--muted); }
+.roles { font: 500 14px/1.6 var(--mono); color: var(--muted); margin: 0 0 20px; }
+.roles span { white-space: nowrap; }
+.prose p { margin: 0 0 16px; max-width: 680px; }
+
+/* skin: tape label */
+.tape { display: inline-block; background: var(--ink); color: var(--on-ink); font: 700 13px/1 var(--mono); text-transform: uppercase;
+  letter-spacing: .01em; padding: 6px 9px 5px; transform: rotate(-.6deg); margin-bottom: 18px; }
+.tape.r { transform: rotate(.5deg); }
+/* skin: hand-ruled line */
+.ruled { height: 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left center/100% 4px no-repeat; border: 0; margin: 0; }
+
+/* buttons */
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 1px solid var(--ink);
+  font: 500 15px/1 var(--mono); text-decoration: none; white-space: nowrap; }
+.btn.primary { background: var(--ink); color: var(--on-ink); }
+@media (hover: hover) { .btn.primary:hover { background: repeating-linear-gradient(45deg, var(--ink) 0 2.4px, #4a4642 2.4px 4.8px); }
+  .btn:not(.primary):hover { background: rgba(38,36,34,.06); } }
+
+/* home */
+.hero { display: grid; grid-template-columns: 6fr 5fr; gap: 64px; align-items: end; padding: 48px 0 96px; }
+.hero .profile { margin: 24px 0 0; max-width: 600px; }
+.hero figure { margin: 0; position: relative; }
+.section { padding: 64px 0; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 32px; flex-wrap: wrap; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px 24px; }
+.card a { display: block; text-decoration: none; }
+.card .ph { aspect-ratio: 4 / 3; overflow: hidden; background: #ece7df; }
+.card .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.card h3 { margin: 14px 0 4px; }
+@media (hover: hover) { .card a:hover h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } }
+.plist { list-style: none; margin: 0; padding: 0; }
+.plist li { display: grid; grid-template-columns: 4fr 6fr auto; gap: 24px; align-items: baseline; padding: 22px 0 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
+.plist li:first-child { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.plist .links { display: flex; gap: 20px; font: 500 14px/1 var(--mono); white-space: nowrap; }
+.about-teaser { display: grid; grid-template-columns: 4fr 7fr; gap: 64px; align-items: start; }
+.about-teaser figure { margin: 0; position: relative; }
+
+/* work page */
+.page-head { padding: 48px 0 48px; display: grid; grid-template-columns: 4fr 7fr; gap: 64px; }
+.page-head h1 { margin: 0; }
+.page-head .prose p:first-child { font-size: 22px; line-height: 1.45; }
+.project { padding: 40px 0 56px; }
+.project + .project { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.gallery { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+.row { display: flex; gap: 8px; width: 100%; margin: 0 auto; }
+.row figure { margin: 0; position: relative; min-width: 0; }
+.row img { width: 100%; }
+.ptext { display: grid; grid-template-columns: 4fr 7fr; gap: 64px; }
+.ptext h3 { font-style: italic; }
+.ptext h3 .yr { font-style: normal; font-weight: 400; }
+/* skin: photo credit in the picture's corner */
+.credit { position: absolute; left: 0; bottom: 0; background: rgba(255,255,255,.9); color: var(--ink); font: 400 12px/1 var(--mono); padding: 6px 8px 5px; }
+.pager { display: flex; justify-content: space-between; gap: 24px; padding: 32px 0 8px; font: 500 14px/1.4 var(--mono); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.pager a { text-decoration: none; } .pager a span { text-decoration: underline; text-underline-offset: 3px; }
+
+/* about */
+.about { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; padding: 48px 0 64px; align-items: start; }
+.about figure { margin: 0; position: sticky; top: 24px; }
+.about .prose p:first-child { font-size: 22px; line-height: 1.45; }
+
+/* footer */
+.foot { margin-top: 64px; padding: 40px 0 48px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.foot-in { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+.foot .links { display: flex; flex-wrap: wrap; gap: 8px 28px; font: 500 14px/1.4 var(--mono); }
+
+@media (max-width: 900px) {
+  .wrap { padding: 0 20px; }
+  .top { flex-direction: column; align-items: flex-start; gap: 16px; padding-top: 20px; padding-bottom: 20px; }
+  .nav { gap: 4px 20px; }
+  .display { font-size: min(40px, 10vw); }
+  h1 { font-size: 34px; }
+  .hero, .about-teaser, .page-head, .ptext, .about { grid-template-columns: 1fr; gap: 24px; }
+  .hero { padding: 16px 0 48px; }
+  .cards { grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+  .card h3 { font-size: 18px; }
+  .plist li { grid-template-columns: 1fr; gap: 6px; }
+  .row { flex-wrap: wrap; }
+  .row figure { flex-basis: calc(var(--a) * 150px) !important; }
+  .about figure { position: static; }
+  .section { padding: 40px 0; }
+  .project { padding: 28px 0 36px; }
+}
+
+
+html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every page, so the layout does not jump when it appears */
+.nav .lang { font: 500 16px/1.2 'IBM Plex Sans Hebrew', var(--mono); position: relative; top: -2px; }   /* onto the English items' baseline */
+.foot-ask h2 { margin: 0 0 18px; font-size: 28px; font-weight: 500; }
+/* a project page that asks "Something like this, for you?" does not ask again in its footer (Yarden, 20 December 2026, phones and desktop): one call to action, one button */
+body:has(.cta) .foot-ask { display: none; }
+.foot-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }   /* Hebrew one size up, in its own face */
+/* Contact: a secondary button that opens a short menu */
+.cmenu { position: relative; }
+.nav .contact { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--ink); padding: 6px 12px; text-decoration: none;
+  font: inherit; color: var(--ink); background: transparent; border-radius: 0; cursor: pointer; }
+.nav .contact svg { transition: transform .15s; }
+.nav .contact[aria-expanded="true"] { background: var(--ink); color: var(--on-ink, #fff); }
+.nav .contact[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nav .contact:focus-visible, .menu a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 100%; margin: 0; padding: 0; list-style: none; background: #ffffff; border: 1px solid var(--ink); }
+.menu[hidden] { display: none; }
+.nav .menu a { display: block; padding: 10px 14px; white-space: nowrap; text-decoration: none; }
+.menu li + li a { border-top: 1px solid rgba(38,36,34,.18); }
+/* phones: the links behind a three-line button, opening as a list under the header */
+.navtoggle { display: none; }
+.carn { display: none; }
+@media (max-width: 700px) { .carn { display: block; } }
+img { color: transparent; }   /* the alt text is for readers and screen readers, not drawn in the frame while a picture loads */
+img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5px, transparent 1.5px 7px) #efebe4 !important; }   /* the empty frame: paper, lightly hatched */
+.fclear { display: none; }   /* phones only, beside the count, while a filter is chosen */
+@media (max-width: 700px) {
+  /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
+     drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
+  .page-head { padding-top: 24px; }
+  /* a project page's pictures are a carousel on phones (Yarden, 20 December 2026): one strip to swipe sideways, so the facts and the text stay close
+     under whichever picture is showing. Each picture keeps its own shape, as wide as the screen or as tall as 60% of it, whichever comes first */
+  .gallery { flex-direction: row; align-items: center; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-bottom: 10px; }
+  .gallery::-webkit-scrollbar { display: none; }
+  .gallery .row { display: contents; }
+  /* one height for the whole strip, that of a landscape (3:2) picture across the screen; an upright picture is scaled down to it, so the facts and text always start at the same place (Yarden, 20 December 2026) */
+  .gallery { --ch: min(60svh, calc((100vw - 40px) / 1.5)); height: var(--ch); }
+  .gallery .row figure { flex: 0 0 auto !important; height: var(--ch); width: min(100%, calc(var(--ch) * var(--a, 1.5))); aspect-ratio: auto; scroll-snap-align: center; }
+  .gallery .row figure img { width: 100%; height: 100%; object-fit: cover; }
+  .carn { margin: 0 0 18px; font: 500 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; direction: ltr; }
+  body nav.pager { display: none; }   /* a project page's previous / all / next links are left out on phones (Yarden, 20 December 2026) */
+  /* and a page's heading and the paragraph under it come down two points (Yarden, 20 December 2026); the gallery cards keep their size */
+  .page-head h1 { font-size: 30px; }
+  .page-head .prose p:first-child { font-size: 20px; }
+  .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a long word in a title must not widen the page */
+  .filters.drops { position: relative; z-index: 5; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+  .filters.drops > [role=group] { display: contents; }
+  .filters.drops > [role=group] .label { order: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0 10px; align-self: stretch; border: 1px solid var(--ink); background: #ffffff; color: var(--ink); font: 500 12px/1.2 var(--mono); cursor: pointer; text-align: start; }
+  .filters.drops .label .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filters.drops .label::after { content: ""; flex: none; width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+  .filters.drops .open > .label::after { transform: rotate(-135deg); margin-top: 4px; }
+  .filters.drops .open > .label, .filters.drops .chosen > .label { background: var(--ink); color: var(--on-ink); }
+  .filters.drops .label:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* an open list lies over the gallery; it does not push it down */
+  .filters.drops ul.tags { display: none; position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 10px; background: #ffffff; border: 1px solid var(--ink); box-shadow: 0 12px 22px rgba(38,36,34,.16); }
+  .filters.drops .open > ul.tags { display: flex; }
+  .page-head + .filters.drops + .count { margin-top: 0; }
+  /* the count and the Clear link share one row of a fixed height, so the gallery stays put whether the link shows or not */
+  .filters.drops + .count { display: inline-flex; align-items: center; height: 36px; margin: 0 14px 6px 0; vertical-align: top; }
+  .fclear { display: inline-flex; align-items: center; height: 36px; margin: 0 0 6px; vertical-align: top; padding: 0; border: 0; background: none; color: var(--ink); font: 500 12px/1 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .fclear[hidden] { display: none; }
+  .fclear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
+  .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
+  .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
+  .navtoggle path { transition: transform .15s, opacity .15s; transform-origin: 11px 11px; }
+  .navtoggle[aria-expanded="true"] .l1 { transform: translateY(5px) rotate(45deg); } .navtoggle[aria-expanded="true"] .l2 { opacity: 0; } .navtoggle[aria-expanded="true"] .l3 { transform: translateY(-5px) rotate(-45deg); }
+  .navtoggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* the open menu lies over the page instead of pushing it down (Yarden, 19 December 2026) */
+  .top.hasmenu .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 30; box-sizing: border-box; padding: 0 16px 14px; flex-direction: column; flex-wrap: nowrap; gap: 0; font-size: 16px; background: #ffffff; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); box-shadow: 0 14px 24px rgba(38,36,34,.16); max-height: calc(100vh - 100%); max-height: calc(100dvh - 80px); overflow-y: auto; }
+  .top.hasmenu .nav.open { display: flex; }
+  .top.hasmenu .nav > a { padding: 13px 2px; border-bottom: 1px solid rgba(38,36,34,.18); }
+  .top.hasmenu .nav .lang { top: 0; font-size: 18px; }
+  .top.hasmenu .cmenu { padding: 12px 0 2px; }
+  .top.hasmenu .nav .contact { padding: 9px 12px; font-size: 15px; }
+  .top.hasmenu .menu { position: static; margin-top: 8px; }
+}
+.nav .menu a:hover { background: var(--ink); color: #ffffff; text-decoration: none; }
+.lead { margin: 0; }
+.status { font: 500 13px/1.4 var(--mono); color: var(--muted); margin-top: 18px; display: flex; align-items: center; gap: 8px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: #E5322B; display: inline-block; }
+.doors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.doors a { display: block; text-decoration: none; }
+.doors .ph { aspect-ratio: 3 / 2; overflow: hidden; background: #ece7df; }
+.doors .ph img { width: 100%; height: 100%; object-fit: cover; }
+.doors h3 { margin: 14px 0 4px; font-size: 24px; font-weight: 500; }
+.doors p { margin: 0; color: var(--muted); font-size: 16px; }
+.cards .cap { margin: 0; }
+.cards.three { grid-template-columns: repeat(3, 1fr); }
+/* skin: hang tags, as links and filter buttons */
+.tags { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.tag { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px 0 26px; border: 1px solid var(--ink);
+  background: transparent; color: var(--ink); font: 500 13px/1 var(--mono); text-decoration: none; cursor: pointer; }
+.soon { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 8px 0 0; color: var(--muted); }
+.tag::before { content: ""; position: absolute; left: 10px; top: 50%; width: 6px; height: 6px; margin-top: -4px; border-radius: 50%; border: 1px solid var(--ink); background: var(--ground); }
+.tag[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.tag[aria-pressed="true"]::before { border-color: var(--on-ink); background: var(--ink); }
+.filters { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 36px; }
+.filters .label { font: 500 12px/1 var(--mono); color: var(--muted); margin-right: 6px; align-self: center; min-width: 72px; }
+.filters .tags { align-items: center; }
+.filters > [role=group] { display: grid; grid-template-columns: 78px 1fr; align-items: start; }   /* the label in its own column, the tags wrapping beside it */
+.filters > [role=group] .label { align-self: start; padding-top: 12px; }
+.count { font: 500 13px/1 var(--mono); color: var(--muted); margin: 0 0 20px; }
+.card[hidden] { display: none; }
+.cta { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; padding: 32px 0; margin-top: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.cta h2 { margin: 0; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-content: start; align-items: baseline; font-size: 16px; }   /* each label sits on its value's baseline */
+.facts dt { font: 500 12px/1.9 var(--mono); color: var(--muted); }
+.facts dd { margin: 0; }
+.reads li.whole .ph img { object-fit: contain; background: #fff; }   /* a wide title page, shown whole */
+.about .prose p:first-child { font-size: inherit; line-height: inherit; }   /* About's opening paragraph set like the rest */
+.about figure.glitch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* the corrupted copy, over the photo while the page scrolls */
+.about figure.glitch canvas[hidden] { display: none; }
+.gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
+.gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.video { position: relative; width: 100%; max-width: 680px; background: #000; }   /* a Vimeo player under the text, in the text's column and no wider than its lines */
+.vrow > .video { grid-column: 2; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.viewer { position: fixed; inset: 0; z-index: 20; overflow: hidden; touch-action: none; cursor: default;   /* frosted: the page behind is blurred, under the surface (white) at 35% (Yarden's pick from a swatch, December 2026), with the paper grain */
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  background-color: rgba(255, 255, 255, .35); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.viewer[hidden] { display: none; }
+.viewer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; user-select: none; -webkit-user-drag: none;
+  /* the slightest feather: the picture's edges fade into the ground over 2px */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
+  mask-composite: intersect; }
+.viewer.zoomed img { cursor: grab; }
+.viewer button { position: fixed; z-index: 1; width: 44px; height: 44px; border: 1px solid var(--ink); background: #fff; color: var(--ink); font: 400 24px/1 var(--mono); cursor: pointer; }
+.viewer button:hover { background: repeating-linear-gradient(45deg, var(--ink) 0 2.4px, #4a4642 2.4px 4.8px); color: #fff; }
+.viewer button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.v-x { top: 16px; inset-inline-end: 16px; }
+.v-prev, .v-next { top: 50%; margin-top: -22px; }
+.v-prev { left: 16px; } .v-next { right: 16px; }
+.viewer.single .v-prev, .viewer.single .v-next { display: none; }
+.v-count { position: fixed; bottom: 16px; left: 0; right: 0; margin: 0; text-align: center; font: 400 13px/1 var(--mono); color: var(--muted); pointer-events: none; }
+.peek { position: fixed; z-index: 15; width: 220px; background: #fff; border: 1px solid var(--ink); padding: 8px; pointer-events: none; }   /* the hover card for a link to another work */
+.peek[hidden] { display: none; }
+.peek img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: #ece7df; }
+.peek-t { margin: 8px 0 2px; font: 600 16px/1.25 var(--serif); }
+.peek-l { margin: 0; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.pdf-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 400px; margin-top: 28px; }
+.pdf-thumb { display: block; color: var(--ink); }   /* a portfolio's title page, linked to the portfolio */
+.pdf-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 1287 / 911; object-fit: contain; background: #fff; border: 1px solid var(--ink); }   /* both frames the same size, each page whole inside */
+.pdf-thumb span { display: block; margin-top: 8px; font: 500 12px/1.4 var(--mono); text-decoration: underline; }
+.crumbs { font: 500 13px/1 var(--mono); color: var(--muted); margin: 0 0 18px; }
+.crumbs a { color: var(--muted); }
+.ptitle { font-size: 40px; line-height: 1.12; margin: 0 0 32px; }
+.ptitle b { font-weight: 600; } .ptitle span { font-weight: 400; color: var(--muted); font-size: 28px; }
+.reads { list-style: none; margin: 0; padding: 0; }
+.reads li { display: grid; grid-template-columns: 220px 3fr 5fr auto; gap: 24px; align-items: center; padding: 20px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
+.reads .ph { aspect-ratio: 4 / 3; overflow: hidden; background: #ece7df; } .reads .ph img { width: 100%; height: 100%; object-fit: cover; }
+.reads .links { display: flex; gap: 20px; font: 500 14px/1 var(--mono); white-space: nowrap; }
+.values { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+.values li { padding: 22px 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.values h3 { margin: 0 0 6px; }
+.values p { margin: 0 0 8px; max-width: 560px; }
+.values a { font: 500 13px/1 var(--mono); }
+.path { list-style: none; margin: 0 0 40px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0 12px; }
+.path li { border-top: 1px solid var(--ink); padding-top: 8px; font: 500 13px/1.4 var(--mono); }
+.path li span { display: block; color: var(--muted); font-weight: 400; }
+.exp { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.exp li { padding-top: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left top/100% 4px no-repeat; }
+.exp h3 { margin: 0 0 6px; } .exp p { margin: 0; color: var(--muted); font-size: 16px; }
+.two { display: grid; grid-template-columns: 4fr 7fr; gap: 64px; }
+@media (max-width: 900px) {
+  .doors, .exp, .values { grid-template-columns: 1fr; }
+  .cards.three { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a long word in a title must not widen the page */
+  .cards .card h3, .cards .card .cap { overflow-wrap: break-word; }
+  .reads li { grid-template-columns: 1fr; gap: 10px; }
+  .two { grid-template-columns: 1fr; gap: 20px; }
+  .vrow > .video { grid-column: auto; }
+  .ptitle { font-size: 30px; } .ptitle span { font-size: 22px; }
+  .nav .contact { padding: 4px 8px; }
+  .pager { display: grid; grid-template-columns: 1fr; gap: 12px; }
+}
+</style>
+<style>/* Hebrew: David Libre for the serif, one size larger; IBM Plex Sans Hebrew for the mono labels; no letter-spacing */
+:root { --serif: 'David Libre', 'EB Garamond', serif; --mono: 'IBM Plex Sans Hebrew', 'IBM Plex Mono', ui-monospace, monospace; }
+body { font-size: 19px; }
+* { letter-spacing: 0 !important; }
+.tape { transform: rotate(.6deg); }
+.band { direction: ltr; }   /* the hero is an instrument: its gauges read left to right */
+.band .intro, .band .intro * { direction: rtl; text-align: right; }
+bdi { unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<div id="app">
+<header class="wrap top"><a class="brand" href="/lab/m/he/"><svg aria-label="הסמל של ירדן עמיר, צלחת ניסוי" height="34" role="img" style="display:block" viewbox="0 0 53.20 53.20" width="34"><defs><pattern height="0.988" id="cvp0" patterntransform="rotate(45)" patternunits="userSpaceOnUse" width="0.988"><rect fill="currentColor" height="0.532" width="0.988"></rect></pattern><pattern height="1.406" id="cvp1" patterntransform="rotate(45)" patternunits="userSpaceOnUse" width="1.406"><rect fill="currentColor" height="0.532" width="1.406"></rect></pattern><pattern height="1.976" id="cvp2" patterntransform="rotate(45)" patternunits="userSpaceOnUse" width="1.976"><rect fill="currentColor" height="0.532" width="1.976"></rect></pattern></defs><circle cx="7.60" cy="7.60" fill="url(#cvp0)" opacity="0.55" r="7.60"></circle><circle cx="7.60" cy="7.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="26.60" cy="7.60" fill="url(#cvp1)" opacity="0.55" r="7.60"></circle><circle cx="26.60" cy="7.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="45.60" cy="7.60" fill="url(#cvp2)" opacity="0.55" r="7.60"></circle><circle cx="45.60" cy="7.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="7.60" cy="26.60" fill="url(#cvp0)" opacity="0.8" r="7.60"></circle><circle cx="7.60" cy="26.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="26.60" cy="26.60" fill="url(#cvp1)" opacity="0.8" r="7.60"></circle><circle cx="26.60" cy="26.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="45.60" cy="26.60" fill="url(#cvp2)" opacity="0.8" r="7.60"></circle><circle cx="45.60" cy="26.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="7.60" cy="45.60" fill="url(#cvp0)" opacity="1" r="7.60"></circle><circle cx="7.60" cy="45.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="26.60" cy="45.60" fill="url(#cvp1)" opacity="1" r="7.60"></circle><circle cx="26.60" cy="45.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle><circle cx="45.60" cy="45.60" fill="url(#cvp2)" opacity="1" r="7.60"></circle><circle cx="45.60" cy="45.60" fill="none" r="7.60" stroke="currentColor" stroke-opacity=".6" stroke-width="0.380"></circle></svg><span>ירדן עמיר</span></a><button aria-controls="mainnav" aria-expanded="false" aria-label="תפריט" class="navtoggle" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="square" stroke-width="2" viewbox="0 0 22 22" width="22"><path class="l1" d="M3 6h16"></path><path class="l2" d="M3 11h16"></path><path class="l3" d="M3 16h16"></path></svg></button><nav aria-label="ראשי" class="nav" id="mainnav"><a aria-current="page" href="/lab/m/he/work/">עבודות</a><a href="/lab/m/he/research/">מחקר</a><a href="/lab/m/he/teaching/">הוראה</a><a href="/lab/m/he/tools/">כלים דיגיטליים</a><a href="/lab/m/he/about/">אודות</a><a href="/lab/m/he/documents/">מסמכים</a><a href="/lab/m/cv/he/">קורות חיים</a><a class="lang" href="/lab/m/work/" hreflang="en" lang="en" style="font-family:var(--mono)">EN</a><div class="cmenu"><button aria-controls="cmenu-list" aria-expanded="false" class="contact" type="button">יצירת קשר<svg aria-hidden="true" height="6" viewbox="0 0 10 6" width="10"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-linecap="square" stroke-width="1.5"></path></svg></button><ul class="menu" hidden="" id="cmenu-list"><li><a href="mailto:studio@yardenamir.com">אימייל</a></li><li><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a></li><li><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a></li></ul></div></nav></header>
+<main>
+<div class="wrap"><section class="page-head" style="padding-bottom:8px"><div><span class="tape">עבודות</span><h1>כל העבודות</h1></div><div class="prose"><p>רהיטים וחפצים ללקוחות, חללי תצוגה, אמירות, ניסויים בקוד ובחומר, והמחקר שמאחוריהם. בחרו קטגוריה, חומר, או שיטה כדי לראות רק אותם.</p></div></section><div class="filters"><div aria-label="קטגוריה" class="tags" role="group"><span class="label">קטגוריה</span><ul class="tags"><li><button aria-pressed="false" class="tag" data-k="strand" data-v="research" type="button">מחקר</button></li><li><button aria-pressed="false" class="tag" data-k="strand" data-v="code" type="button">קוד</button></li><li><button aria-pressed="false" class="tag" data-k="strand" data-v="commissions" type="button">הזמנות</button></li><li><button aria-pressed="false" class="tag" data-k="strand" data-v="retail" type="button">מכירה</button></li><li><button aria-pressed="false" class="tag" data-k="strand" data-v="spaces" type="button">חללים</button></li><li><button aria-pressed="false" class="tag" data-k="strand" data-v="statements" type="button">אמירות</button></li><li><button aria-pressed="false" class="tag" data-k="strand" data-v="experiments" type="button">ניסויים</button></li></ul></div><div aria-label="חומר" class="tags" role="group"><span class="label">חומר</span><ul class="tags"><li><button aria-pressed="false" class="tag" data-k="material" data-v="wood" type="button">עץ</button></li><li><button aria-pressed="false" class="tag" data-k="material" data-v="clay" type="button">חימר</button></li><li><button aria-pressed="false" class="tag" data-k="material" data-v="metal" type="button">מתכת</button></li><li><button aria-pressed="false" class="tag" data-k="material" data-v="plastic" type="button">פלסטיק</button></li><li><button aria-pressed="false" class="tag" data-k="material" data-v="plaster" type="button">גבס</button></li><li><button aria-pressed="false" class="tag" data-k="material" data-v="textile" type="button">עור וטקסטיל</button></li><li><button aria-pressed="false" class="tag" data-k="material" data-v="digital" type="button">דיגיטלי</button></li><li><button aria-pressed="false" class="tag" data-k="material" data-v="mixed" type="button">משולב</button></li></ul></div><div aria-label="שיטה" class="tags" role="group"><span class="label">שיטה</span><ul class="tags"><li><button aria-pressed="false" class="tag" data-k="method" data-v="woodworking" type="button">נגרות</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="turning" type="button">חריטה</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="metalwork" type="button">עבודת מתכת</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="casting" type="button">יציקה</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="cnc" type="button">כרסום CNC</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="laser" type="button">לייזר</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="etching" type="button">איכול</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="plating" type="button">ציפוי</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="3d-printing" type="button">הדפסת תלת־ממד</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="parametric" type="button">עיצוב פרמטרי</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="ai" type="button">AI</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="reuse" type="button">שימוש חוזר</button></li><li><button aria-pressed="false" class="tag" data-k="method" data-v="video" type="button">וידאו</button></li></ul></div></div><p aria-live="polite" class="count">40 פרויקטים</p><button class="fclear" hidden="" type="button">ניקוי הסינון</button><ul class="cards"><li class="card" data-methods="laser ai" data-strand="research statements" data-tags="clay"><a href="/lab/m/he/work/laser-glazed-tiles/"><div class="ph"><img alt="אריחי קיר מזוגגים בלייזר" decoding="async" height="1440" loading="lazy" src="/img/site/Z1449692872738662147814189893590.jpg" width="1920"/></div><h3>אריחי קיר מזוגגים בלייזר</h3><p class="caption cap">(2023; אריחי קרמיקה SM)</p></a></li>
+<li class="card" data-methods="laser etching" data-strand="research" data-tags="clay"><a href="/lab/m/he/work/porcelain-dishes/"><div class="ph"><img alt="כלי פורצלן" decoding="async" loading="lazy" src="/img/eac1676660ede4d105174b613404f54f.jpg" style="object-fit:contain;background:#fff"/></div><h3>כלי פורצלן</h3><p class="caption cap">(2023; פורצלן, פיגמנט קובלט)</p></a></li>
+<li class="card" data-methods="laser parametric" data-strand="research code" data-tags="clay"><a href="/lab/m/he/work/terracotta-centrepiece/"><div class="ph"><img alt="עמוד טרקוטה" decoding="async" loading="lazy" src="/img/crop/terracotta-card.jpg"/></div><h3>עמוד טרקוטה</h3><p class="caption cap">(2023; עציצי טרקוטה)</p></a></li>
+<li class="card" data-methods="laser etching parametric video" data-strand="research experiments" data-tags="clay"><a href="/lab/m/he/work/the-laser-at-work/"><div class="ph"><img alt="הלייזר בעבודה" decoding="async" height="1440" loading="lazy" src="/img/site/Y1475169814697445487822164133846.jpg" width="1920"/></div><h3>הלייזר בעבודה</h3><p class="caption cap">(2023)</p></a></li>
+<li class="card" data-methods="cnc" data-strand="code statements experiments" data-tags="wood"><a href="/lab/m/he/work/what-makes-you-think-this-shit-is-easy/"><div class="ph"><img alt="מה גורם לך לחשוב שהחרא הזה קל" decoding="async" height="1080" loading="lazy" src="/img/site/G1475195462128068369897253439446.jpg" width="1440"/></div><h3><em>מה גורם לך לחשוב שהשיט הזה פשוט</em></h3><p class="caption cap">(2022; לביד)</p></a></li>
+<li class="card" data-methods="woodworking cnc laser etching 3d-printing parametric ai" data-strand="code research experiments" data-tags="mixed plastic wood"><a href="/lab/m/he/work/creative-research/"><div class="ph"><img alt="מחקר יצירתי" decoding="async" height="1998" loading="lazy" src="/img/site/S1521585206454717416157363505110.png" width="1648"/></div><h3>מחקר יצירתי</h3><p class="caption cap">(3D prints, clay tablet, 3D printing, parametric design, CNC milling from a bitmap height map)</p></a></li>
+<li class="card" data-methods="3d-printing parametric" data-strand="code experiments" data-tags="plastic"><a href="/lab/m/he/work/g-code-muddler/"><div class="ph"><img alt="מבלבל G‑code" decoding="async" loading="lazy" src="/img/crop/muddler-frame.jpg"/></div><h3>מבלבל G‑code</h3><p class="caption cap">(הדפסת תלת־ממד)</p></a></li>
+<li class="card" data-methods="woodworking" data-strand="commissions" data-tags="wood"><a href="/lab/m/he/work/oak-desk-revisited/"><div class="ph"><img alt="שולחן עבודה מאלון, בגרסה חדשה" decoding="async" height="1800" loading="lazy" src="/img/site/T2240398610668237941211563755478.jpg" width="1355"/></div><h3>שולחן עבודה מאלון</h3><p class="caption cap">(2019; אלון)</p></a></li>
+<li class="card" data-methods="woodworking cnc reuse" data-strand="commissions" data-tags="wood textile"><a href="/lab/m/he/work/meditation-seat/"><div class="ph"><img alt="מושב מדיטציה" decoding="async" height="2775" loading="lazy" src="/img/site/V1927642112770209995270624577494.jpg" width="2775"/></div><h3>מושב מדיטציה</h3><p class="caption cap">(2023; אגוז, ונגה, ועור)</p></a></li>
+<li class="card" data-methods="woodworking cnc laser" data-strand="commissions" data-tags="wood plastic"><a href="/lab/m/he/work/television-console/"><div class="ph"><img alt="מזנון טלוויזיה" decoding="async" height="393" loading="lazy" src="/img/site/U1446502070960365349135024326614.jpg" width="1059"/></div><h3>מזנון טלוויזיה</h3><p class="caption cap">(אלון, MDF צבוע, ואקריליק)</p></a></li>
+<li class="card" data-methods="woodworking cnc" data-strand="commissions spaces" data-tags="wood"><a href="/lab/m/he/work/reception-desk-for-hansen-house/"><div class="ph"><img alt="דלפק קבלה לבית הנסן" decoding="async" height="1920" loading="lazy" src="/img/site/E1449667725399271104005044897750.jpg" width="1536"/></div><h3>דלפק קבלה לבית הנסן</h3><p class="caption cap">(דובדבן, פורניר דובדבן, ואגוז)</p></a></li>
+<li class="card" data-methods="woodworking metalwork cnc" data-strand="commissions" data-tags="wood metal"><a href="/lab/m/he/work/turntable-console/"><div class="ph"><img alt="מזנון לפטיפון" decoding="async" height="1458" loading="lazy" src="/img/site/F1449674439073329986522645989334.jpg" style="object-position:50% 90%" width="977"/></div><h3>מזנון לפטיפון</h3><p class="caption cap">(אלון, פלדה)</p></a></li>
+<li class="card" data-methods="woodworking metalwork" data-strand="commissions" data-tags="wood metal"><a href="/lab/m/he/work/floating-television-console/"><div class="ph"><img alt="מזנון טלוויזיה צף" decoding="async" height="2123" loading="lazy" src="/img/site/B1471723804188690533383313229782.jpg" width="3774"/></div><h3>מזנון טלוויזיה צף</h3><p class="caption cap">(אלון, פלדה)</p></a></li>
+<li class="card" data-methods="woodworking" data-strand="commissions" data-tags="wood metal"><a href="/lab/m/he/work/walnut-coffee-table/"><div class="ph"><img alt="שולחן קפה מאגוז" decoding="async" height="3464" loading="lazy" src="/img/site/A1449679153747520577430976661462.jpg" width="3464"/></div><h3>שולחן קפה מאגוז</h3><p class="caption cap">(אגוז)</p></a></li>
+<li class="card" data-methods="woodworking metalwork" data-strand="commissions" data-tags="wood metal"><a href="/lab/m/he/work/round-dinner-table/"><div class="ph"><img alt="שולחן אוכל עגול" decoding="async" height="2790" loading="lazy" src="/img/site/U1452579175717400957337561139158.jpg" width="2790"/></div><h3>שולחן אוכל עגול</h3><p class="caption cap">(אלון, פלדה)</p></a></li>
+<li class="card" data-methods="woodworking reuse" data-strand="commissions" data-tags="wood"><a href="/lab/m/he/work/leftover-butcher-block/"><div class="ph"><img alt="קרש חיתוך משאריות" decoding="async" height="1355" loading="lazy" src="/img/site/H2377169346609539118809680381910.jpg" width="1800"/></div><h3>קרש חיתוך משאריות</h3><p class="caption cap">(לימבה, אגוז, אלון, אשא, ודובדבן; שמן פרפין ושעוות דבורים)</p></a></li>
+<li class="card" data-methods="woodworking cnc laser" data-strand="commissions" data-tags="wood textile"><a href="/lab/m/he/work/aromatherapy-case/"><div class="ph"><img alt="קופסה לשמנים אתריים" decoding="async" height="720" loading="lazy" src="/img/site/W1452617386118607798565683005398.jpg" width="1080"/></div><h3>מזוודה לשמנים אתריים</h3><p class="caption cap">(אגוז, עור)</p></a></li>
+<li class="card" data-methods="woodworking reuse" data-strand="commissions" data-tags="wood"><a href="/lab/m/he/work/beech-butcher-block/"><div class="ph"><img alt="קרש חיתוך מאשור" decoding="async" height="1575" loading="lazy" src="/img/site/E1452716695696408372054700525526.jpg" width="2100"/></div><h3>קרש חיתוך מליבנה</h3><p class="caption cap">(ליבנה)</p></a></li>
+<li class="card" data-methods="woodworking 3d-printing" data-strand="commissions" data-tags="wood plastic"><a href="/lab/m/he/work/bar-mitzvah-gift/"><div class="ph"><img alt="מתנת בר מצווה" decoding="async" height="675" loading="lazy" src="/img/site/T1452727310414116986373439162326.jpg" width="1080"/></div><h3>מתנת בר מצווה</h3><p class="caption cap">(דובדבן, PLA, ואגוז)</p></a></li>
+<li class="card" data-methods="woodworking 3d-printing" data-strand="commissions" data-tags="wood metal plastic"><a href="/lab/m/he/work/sapele-chopping-board/"><div class="ph"><img alt="קרש חיתוך מספלי" decoding="async" height="1080" loading="lazy" src="/img/site/J1452741670152913957057927776214.jpg" width="2063"/></div><h3>קרש חיתוך מספלי</h3><p class="caption cap">(ספלי, לימבה, פליז, ו־⁠PLA)</p></a></li>
+<li class="card" data-methods="woodworking 3d-printing casting" data-strand="commissions" data-tags="wood plastic plaster textile"><a href="/lab/m/he/work/stash-case/"><div class="ph"><img alt="קופסת סטאש" decoding="async" height="720" loading="lazy" src="/img/site/Y1452745932531386604681762375638.jpg" width="1080"/></div><h3>קופסת סטאש</h3><p class="caption cap">(אגוז, לבד, PLA עם אלומיניום, ואקריליק־⁠גבס)</p></a></li>
+<li class="card" data-methods="woodworking" data-strand="commissions" data-tags="wood"><a href="/lab/m/he/work/walnut-picture-frame/"><div class="ph"><img alt="מסגרת תמונה מאגוז" decoding="async" height="1575" loading="lazy" src="/img/site/P1471727770257113125010620221398.jpg" width="2100"/></div><h3>מסגרת תמונה מאגוז</h3><p class="caption cap">(אגוז)</p></a></li>
+<li class="card" data-methods="etching" data-strand="commissions" data-tags="metal"><a href="/lab/m/he/work/seat-numbers-for-the-karon-theatre/"><div class="ph"><img alt="מספרי מושבים לתיאטרון קרון" decoding="async" height="1600" loading="lazy" src="/img/site/K2203160000000000000000000000001.jpg" width="1147"/></div><h3>מספרי מושבים לתיאטרון 'הקרון'</h3><p class="caption cap">(2022; פליז)</p></a></li>
+<li class="card" data-methods="woodworking laser ai" data-strand="retail" data-tags="clay"><a href="/lab/m/he/work/haggadah-pot-holders/"><div class="ph"><img alt="תחתיות לסירים בהשראת ההגדה" decoding="async" height="1080" loading="lazy" src="/img/site/X1780762078122309389597169092566.jpg" width="1080"/></div><h3>תחתיות לסירים בהשראת ההגדה</h3><p class="caption cap">(2024; חימר, גלזורה)</p></a></li>
+<li class="card" data-methods="woodworking" data-strand="retail" data-tags="wood"><a href="/lab/m/he/work/album-holder-for-5-vinyl-records/"><div class="ph"><img alt="מעמד לתקליטים" decoding="async" height="720" loading="lazy" src="/img/site/D1452736372967439006549376174038.jpg" width="1080"/></div><h3>מעמד לתקליטים</h3><p class="caption cap">(ספלי, ליבנה, צבע)</p></a></li>
+<li class="card" data-methods="woodworking cnc laser reuse" data-strand="spaces statements" data-tags="wood metal mixed"><a href="/lab/m/he/work/jerusalem-design-week-2022/"><div class="ph"><img alt="פחת" decoding="async" height="721" loading="lazy" src="/img/site/G1444856415099051480836961404886.jpg" width="1080"/></div><h3><em>פחת</em></h3><p class="caption cap">(2022; פיגומים ופסולת ההפקה)</p></a></li>
+<li class="card" data-methods="cnc laser parametric" data-strand="spaces commissions" data-tags="wood plastic"><a href="/lab/m/he/work/hansen-10/"><div class="ph"><img alt="תצוגת לוגואים" decoding="async" height="1365" loading="lazy" src="/img/site/D1444870906363133697070553040854.jpg" width="2048"/></div><h3>תצוגת לוגואים</h3><p class="caption cap">חללים</p></a></li>
+<li class="card" data-methods="woodworking 3d-printing cnc" data-strand="spaces" data-tags="wood metal plastic"><a href="/lab/m/he/work/display-case-for-guy-goldstein/"><div class="ph"><img alt="ויטרינה" decoding="async" height="2000" loading="lazy" src="/img/site/P1471915168461208419279212316630.jpg" width="1333"/></div><h3>ויטרינה</h3><p class="caption cap">(אקריליק כהה, אלון, אלומיניום שחור, PLA, ודיקט ליבנה)</p></a></li>
+<li class="card" data-methods="woodworking" data-strand="spaces commissions" data-tags="wood"><a href="/lab/m/he/work/bench-for-valeri-bolutin/"><div class="ph"><img alt="ספסל תצוגה מעוצב" decoding="async" height="1200" loading="lazy" src="/img/site/W1446485078428467202328490870742.jpg" width="1600"/></div><h3>ספסל תצוגה מעוצב</h3><p class="caption cap">חללים</p></a></li>
+<li class="card" data-methods="cnc parametric" data-strand="spaces" data-tags="wood"><a href="/lab/m/he/work/gallery-benches/"><div class="ph"><img alt="ספסלי גלריה" decoding="async" height="1080" loading="lazy" src="/img/site/B1780808468344794091778054490070.jpg" width="1080"/></div><h3>ספסלי גלריה</h3><p class="caption cap">(אורן, לכה בגוון אגוז)</p></a></li>
+<li class="card" data-methods="woodworking video reuse" data-strand="statements" data-tags="mixed"><a href="/lab/m/he/work/two-lack-tables/"><div class="ph"><img alt="Lack of" decoding="async" height="540" loading="lazy" src="/img/site/K1513410896824178014849630930902.png" style="object-fit:contain;background:#000" width="960"/></div><h3><em>Lack of</em></h3><p class="caption cap">(2022; שני שולחנות Lack של איקאה)</p></a></li>
+<li class="card" data-methods="laser" data-strand="statements" data-tags="clay"><a href="/lab/m/he/work/jewish-or-democratic/"><div class="ph"><img alt="יהודית או דמוקרטית" decoding="async" height="1080" loading="lazy" src="/img/site/S1475184496516393985475423963094.jpg" width="1080"/></div><h3><em>יהודית או דמוקרטית</em></h3><p class="caption cap">(2023; שתי צלחות)</p></a></li>
+<li class="card" data-methods="woodworking laser" data-strand="statements" data-tags="wood metal textile"><a href="/lab/m/he/work/an-expedited-naturalization-kit-for-entry-into-t/"><div class="ph"><img alt="ערכת התאזרחות מזורזת לכניסה למדינת ישראל" decoding="async" height="486" loading="lazy" src="/img/site/Q1475200925075985566759835862998.jpg" width="1080"/></div><h3><em>ערכת התאזרחות מזורזת לכניסה למדינת ישראל</em></h3><p class="caption cap">(2022; עץ, נירוסטה, ולבד)</p></a></li>
+<li class="card" data-methods="woodworking" data-strand="statements" data-tags="wood mixed"><a href="/lab/m/he/work/throwing-stones/"><div class="ph"><img alt="יידוי אבנים" decoding="async" height="660" loading="lazy" src="/img/site/Q2612130000000000000000000000001.jpg" width="495"/></div><h3><em>יידוי אבנים</em></h3><p class="caption cap">(2022; עץ, מצות, ולחמניות)</p></a></li>
+<li class="card" data-methods="" data-strand="statements" data-tags="mixed"><a href="/lab/m/he/work/arms-race/"><div class="ph"><img alt="מרוץ חימוש" decoding="async" height="1281" loading="lazy" src="/img/site/C1475207582967090370379752867798.jpg" width="1920"/></div><h3><em>מרוץ חימוש</em></h3><p class="caption cap">(2022; ענפים, חוסמי עורקים, קליעים שנורו, סרט בידוד, ודגל)</p></a></li>
+<li class="card" data-methods="woodworking laser" data-strand="experiments" data-tags="wood textile"><a href="/lab/m/he/work/produce-crate-trays/"><div class="ph"><img alt="מגשים מארגזי ירקות" decoding="async" height="3897" loading="lazy" src="/img/site/Q1484703428152862351159052928982.jpg" width="5846"/></div><h3>מגשים מארגזי ירקות</h3><p class="caption cap">(עץ, טקסטיל, ומגנטים)</p></a></li>
+<li class="card" data-methods="turning" data-strand="experiments commissions retail" data-tags="wood plastic plaster mixed"><a href="/lab/m/he/work/assorted-bowls/"><div class="ph"><img alt="קערות שונות" decoding="async" height="2073" loading="lazy" src="/img/site/K1471737709787095153412350609366.jpg" width="2528"/></div><h3>קערות שונות</h3><p class="caption cap">(עץ, למינציה, קוריאן, שעווה, גבס, ופיגמנט)</p></a></li>
+<li class="card" data-methods="reuse metalwork" data-strand="experiments" data-tags="metal wood"><a href="/lab/m/he/work/brass-seat-chair/"><div class="ph"><img alt="כיסא עם מושב פליז" decoding="async" height="1804" loading="lazy" src="/img/site/I1495483985281986043518469998550.jpg" width="2431"/></div><h3>כיסא עם מושב פליז</h3><p class="caption cap">(פליז, כיסא מגרוטאות)</p></a></li>
+<li class="card" data-methods="3d-printing parametric" data-strand="experiments code" data-tags="clay plastic"><a href="/lab/m/he/work/coral-candelabra/"><div class="ph"><img alt="חנוכיית אלמוג" decoding="async" height="1600" loading="lazy" src="/img/site/CLAYCAND01.jpg" width="1205"/></div><h3>חנוכיית אלמוג</h3><p class="caption cap">(PLA וחימר; הדפסת תלת־ממד, ו־G‑code שהופק ב־Python)</p></a></li>
+<li class="card" data-methods="plating reuse" data-strand="experiments" data-tags="metal"><a href="/lab/m/he/work/jubilee-clip-rings/"><div class="ph"><img alt="טבעות ממחבקים" decoding="async" height="1600" loading="lazy" src="/img/site/G2502120000000000000000000000001.jpg" width="1205"/></div><h3>טבעות מחבקים</h3><p class="caption cap">(2025; חבקים, זהב)</p></a></li></ul></div>
+</main>
+<footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>יש משהו להכין, או פרויקט להוביל?</h2><p class="foot-go"><a class="btn primary" href="mailto:studio@yardenamir.com">כתבו לי</a></p></div><nav aria-label="במקומות אחרים" class="links"><a href="mailto:studio@yardenamir.com">אימייל</a><a href="https://www.instagram.com/yardenamirstudio/" rel="noopener">אינסטגרם</a><a href="https://wa.me/972524251299" rel="noopener">וואטסאפ</a><a href="https://job.yardenamir.com/">פלייר</a><a href="/lab/m/he/documents/">מסמכים</a><a href="/lab/m/cv/he/">קורות חיים</a><span class="caption">© 2026 ירדן עמיר</span></nav></div></footer>
+</div>
+<script>
+(() => {   /* the phone's carousel: a count under each strip of pictures, "2 / 5", following the picture nearest the middle */
+  if (!matchMedia('(max-width: 700px)').matches) return;
+  document.querySelectorAll('.gallery').forEach((g) => {
+    const figs = [].slice.call(g.querySelectorAll('figure')); if (figs.length < 2) return;
+    const n = document.createElement('p'); n.className = 'carn'; n.setAttribute('aria-hidden', 'true'); g.after(n);
+    g.setAttribute('role', 'group'); g.setAttribute('aria-roledescription', 'carousel'); g.tabIndex = 0;
+    let wait = 0;
+    const say = () => { wait = 0; const r = g.getBoundingClientRect(), mid = r.left + r.width / 2; let best = 0, bd = Infinity;
+      figs.forEach((f, i) => { const q = f.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      n.textContent = (best + 1) + ' / ' + figs.length; };
+    g.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(say); }, { passive: true });
+    /* a swipe that is not a real finger (the phone preview turns a mouse drag into touch events and scrolls the strip itself, a little at a time)
+       would be pulled back to the same picture after every step by the snapping: so the snap lets go while such a swipe lasts, and once the strip
+       has come to rest it settles on the nearest picture. Real fingers scroll natively and are left alone */
+    let settle = 0;
+    const nearest = () => { const r = g.getBoundingClientRect(), mid = r.left + r.width / 2; let best = figs[0], bd = Infinity;
+      figs.forEach((f) => { const q = f.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - mid); if (d < bd) { bd = d; best = f; } }); return best; };
+    const land = () => { const f = nearest(), r = g.getBoundingClientRect(), q = f.getBoundingClientRect();
+      g.scrollBy({ left: (q.left + q.width / 2) - (r.left + r.width / 2), behavior: 'smooth' });
+      setTimeout(() => { g.style.scrollSnapType = ''; }, 450); };
+    g.addEventListener('touchstart', (e) => { if (e.isTrusted) return; clearTimeout(settle); g.style.scrollSnapType = 'none'; }, { passive: true });
+    g.addEventListener('touchend', (e) => { if (e.isTrusted) return;
+      const wait2 = () => { clearTimeout(settle); settle = setTimeout(() => { g.removeEventListener('scroll', wait2); land(); }, 160); };
+      g.addEventListener('scroll', wait2, { passive: true }); wait2(); }, { passive: true });
+    say();
+  });
+})();
+(() => {   /* a picture that has not arrived shows as an empty hatched frame, never as a broken-picture icon (Yarden, 20 December 2026: phones on
+     bad coverage). A picture that fails is asked for again a few times, further apart each time, and at once when the connection returns */
+  const blank = (im) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (+im.getAttribute('width') || 3) + ' ' + (+im.getAttribute('height') || 2) + '"/>');
+  const watch = (im) => {
+    if (im.dataset.w) return; im.dataset.w = '1';
+    const src = im.getAttribute('src'); if (!src || src.indexOf('data:') === 0) return;
+    if (im.complete && im.naturalWidth) return;
+    let tries = 0, out = false;
+    const fail = () => { out = true; im.src = blank(im); if (tries++ < 5) setTimeout(() => { if (out && im.isConnected) { out = false; im.src = src; } }, 1500 * tries * tries); };
+    im.classList.add('wait');
+    im.addEventListener('load', () => { if (!out) im.classList.remove('wait'); });
+    im.addEventListener('error', () => { if (!out) fail(); });
+    addEventListener('online', () => { if (out) { tries = 0; out = false; im.src = src; } });
+    if (im.complete && !im.naturalWidth) fail();   /* it had already failed before this script ran */
+  };
+  document.querySelectorAll('img').forEach(watch);
+})();
+(() => {   /* on a phone the links fold into a menu behind a three-line button (Yarden, 19 December 2026); without this script they stay as they were */
+  const top = document.querySelector('header.top'), b = top && top.querySelector('.navtoggle'), n = top && top.querySelector('.nav');
+  if (!b || !n) return;
+  top.classList.add('hasmenu');
+  const set = (o) => { b.setAttribute('aria-expanded', o); n.classList.toggle('open', o); };
+  b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && b.getAttribute('aria-expanded') === 'true') { set(false); b.focus(); } });
+  document.addEventListener('click', (e) => { if (!top.contains(e.target)) set(false); });
+})();
+document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: opens on click, closes on Escape or a click elsewhere */
+  const b = m.querySelector('button'), l = m.querySelector('.menu');
+  const set = (o) => { b.setAttribute('aria-expanded', o); l.hidden = !o; };
+  b.addEventListener('click', () => { const o = l.hidden; set(o); if (o) l.querySelector('a').focus({ preventScroll: true }); });
+  document.addEventListener('click', (e) => { if (!m.contains(e.target)) set(false); });
+  m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); b.focus(); } });
+});
+
+(function () {   /* a fresh order on every visit: the cards are shuffled before the page first paints */
+  var list = document.querySelector('ul.cards'), li = [].slice.call(list.children);
+  for (var i = li.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = li[i]; li[i] = li[j]; li[j] = t; }
+  li.forEach(function (x) { list.appendChild(x); });
+})();
+(function () {
+  var cards = [].slice.call(document.querySelectorAll('.cards .card')), btns = [].slice.call(document.querySelectorAll('.filters [data-k]'));
+  var count = document.querySelector('.count'), q = new URLSearchParams(location.search), want = {strand: q.get('strand') || '', material: q.get('strand') ? '' : q.get('material') || '', method: q.get('strand') || q.get('material') ? '' : q.get('method') || ''};
+  var clear = document.querySelector('.fclear'), after = function () {};
+  function has(list, v) { return (' ' + list + ' ').indexOf(' ' + v + ' ') >= 0; }
+  function match(c, w) {
+    return (!w.strand || has(c.dataset.strand, w.strand)) && (!w.material || has(c.dataset.tags, w.material)) && (!w.method || has(c.dataset.methods, w.method));
+  }
+  function apply(push) {
+    var n = 0;
+    cards.forEach(function (c) {
+      var ok = match(c, want);
+      c.hidden = !ok; if (ok) n++;
+    });
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', String(want[b.dataset.k] === b.dataset.v)); });
+    count.textContent = n === 1 ? 'פרויקט אחד' : n + ' פרויקטים';
+    if (clear) clear.hidden = !(want.strand || want.material || want.method);
+    if (push) { var u = new URLSearchParams(); if (want.strand) u.set('strand', want.strand); if (want.material) u.set('material', want.material); if (want.method) u.set('method', want.method);
+      history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : '')); }
+  }
+  /* one tag at a time, across all three rows: choosing one clears the others; choosing it again shows everything */
+  btns.forEach(function (b) { b.addEventListener('click', function () {
+    var on = want[b.dataset.k] === b.dataset.v;
+    want = {strand: '', material: '', method: ''};
+    if (!on) want[b.dataset.k] = b.dataset.v;
+    apply(true);
+  }); });
+  apply(false);
+  if (clear) clear.addEventListener('click', function () { want = {strand: '', material: '', method: ''}; apply(true); after(); });
+  /* on a phone each row folds into a drop-down: its label is the button, showing what is chosen in it; one is open at a time, and choosing a tag closes it */
+  var F = document.querySelector('.filters'), groups = F ? [].slice.call(F.querySelectorAll('[role=group]')) : [];
+  if (F && matchMedia('(max-width: 700px)').matches) {
+    F.classList.add('drops');
+    var shut = function () { groups.forEach(function (g) { g.classList.remove('open'); g.querySelector('.label').setAttribute('aria-expanded', 'false'); }); };
+    var names = function () { groups.forEach(function (g) {
+      var l = g.querySelector('.label'), on = g.querySelector('[aria-pressed="true"]');
+      if (!l.dataset.name) { l.dataset.name = l.textContent; l.innerHTML = '<span class="what"></span>'; }
+      l.firstChild.textContent = on ? on.textContent : l.dataset.name; g.classList.toggle('chosen', !!on);
+    }); };
+    groups.forEach(function (g, i) {
+      var l = g.querySelector('.label'), ul = g.querySelector('ul'); ul.id = 'fdrop' + i;
+      l.setAttribute('role', 'button'); l.tabIndex = 0; l.setAttribute('aria-expanded', 'false'); l.setAttribute('aria-controls', ul.id);
+      var flip = function () { var was = g.classList.contains('open'); shut(); if (!was) { g.classList.add('open'); l.setAttribute('aria-expanded', 'true'); } };
+      l.addEventListener('click', flip);
+      l.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } else if (e.key === 'Escape') shut(); });
+    });
+    btns.forEach(function (b) { b.addEventListener('click', function () { names(); shut(); }); });
+    document.addEventListener('click', function (e) { if (!F.contains(e.target)) shut(); });   /* a tap elsewhere closes it */
+    names(); after = function () { names(); shut(); };
+  }
+})();
+/* No orphans. Text: the last two words of every text block are joined with a no-break space
+   (a trailing "· 2023" rides with the word before it), backing up text-wrap: pretty.
+   Tags: if a tag list ends with one tag alone on its row, the nearest tag that fixes it moves to the end. */
+(() => {
+  const W = /[\p{L}\p{N}]/u;
+  const skip = 'svg,script,style,.sk-tag,.sk-tape,button,#dock,#warn';
+  function glue(el) {
+    const nodes = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n; while ((n = tw.nextNode())) if (!n.parentElement.closest(skip)) nodes.push(n);
+    const map = []; let s = '';
+    nodes.forEach((nd) => { for (let i = 0; i < nd.textContent.length; i++) { map.push([nd, i]); s += nd.textContent[i]; } });
+    const toks = []; const re = /\S+/g; let m; while ((m = re.exec(s))) toks.push([m.index, m.index + m[0].length, m[0]]);
+    let words = 0, k = -1;
+    for (let i = toks.length - 1; i >= 0; i--) if (W.test(toks[i][2]) && ++words === 2) { k = i; break; }
+    if (k < 0) return;
+    const fix = new Map();
+    for (let c = toks[k][1]; c < s.length; c++) if (s[c] === ' ') { const [nd, i] = map[c]; (fix.get(nd) || fix.set(nd, []).get(nd)).push(i); }
+    fix.forEach((idx, nd) => { const a = nd.textContent.split(''); idx.forEach((i) => { a[i] = '\u00a0'; }); nd.textContent = a.join(''); });
+  }
+  const blocks = () => [...document.querySelectorAll('#app *')].filter((e) => !e.closest(skip)
+    && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())
+    && getComputedStyle(e).display !== 'inline' && !(e.parentElement && e.parentElement.closest('.nw')));
+  function tagRows(g) {
+    const kids = g.__order || (g.__order = [...g.children]);
+    kids.forEach((c) => g.appendChild(c));
+    const lastRow = () => { const t = [...g.children].map((c) => Math.round(c.getBoundingClientRect().top)), mx = Math.max(...t); return [new Set(t).size, t.filter((x) => x === mx).length]; };
+    const [rows, last] = lastRow();
+    if (rows < 2 || last > 1) return;
+    for (let i = kids.length - 2; i >= 0; i--) { g.appendChild(kids[i]); if (lastRow()[1] > 1) return; kids.forEach((c) => g.appendChild(c)); }
+    for (let i = kids.length - 2; i >= 0; i--) for (let j = i - 1; j >= 0; j--) {
+      g.appendChild(kids[j]); g.appendChild(kids[i]); if (lastRow()[1] > 1) return; kids.forEach((c) => g.appendChild(c));
+    }
+  }
+  const tags = () => new Set([...document.querySelectorAll('.sk-tag')].map((t) => t.parentElement)).forEach(tagRows);
+  blocks().forEach(glue);
+  tags();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tags);
+  let tm; addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(tags, 120); });
+})();
+</script>
+</body>
+</html>
