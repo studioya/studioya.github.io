@@ -41,3 +41,7 @@ The bars, the camera cut-outs, and the safe areas are close drawings, not each m
 ## Send to Claude
 
 Where the tool runs as a Claude artifact that declares the `comments` capability, the Remarks panel shows Send to Claude. It sends the new remarks (not yet sent, or replied in since) as a comment to the session that made the preview, which answers in `thread.json` as above. Elsewhere the button is hidden and Copy does the same job by hand.
+
+## Marking an area
+
+In remark mode, a drag draws a rectangle instead of a pin. On a page the remark is tied to the elements the rectangle was drawn around, so it shows around the same elements on every phone; where it holds no whole element, it is tied to its place inside the element under it. On an image or video it is an area of the file.
