@@ -150,6 +150,8 @@ html { scrollbar-gutter: stable; }   /* keep room for the scroll bar on every pa
   /* phones (Yarden, 20 December 2026): half the space above a page's heading, and the Work page's three rows of filter tags fold into three
      drop-downs on one row (the script adds .drops; without it the rows stay as they were), so the gallery starts on the first screen */
   .page-head { padding-top: 24px; }
+  /* a project page that asks "Something like this, for you?" does not ask again in its footer (Yarden, 20 December 2026): one call to action, one button */
+  body:has(.cta) .foot-ask { display: none; }
   /* and a page's heading and the paragraph under it come down two points (Yarden, 20 December 2026); the gallery cards keep their size */
   .page-head h1 { font-size: 30px; }
   .page-head .prose p:first-child { font-size: 20px; }
