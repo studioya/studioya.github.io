@@ -163,7 +163,9 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
   .gallery { flex-direction: row; align-items: center; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin-bottom: 10px; }
   .gallery::-webkit-scrollbar { display: none; }
   .gallery .row { display: contents; }
-  .gallery .row figure { flex: 0 0 auto !important; width: min(100%, calc(60svh * var(--a, 1.5))); aspect-ratio: var(--a, 1.5); scroll-snap-align: center; }
+  /* one height for the whole strip, that of a landscape (3:2) picture across the screen; an upright picture is scaled down to it, so the facts and text always start at the same place (Yarden, 20 December 2026) */
+  .gallery { --ch: min(60svh, calc((100vw - 40px) / 1.5)); height: var(--ch); }
+  .gallery .row figure { flex: 0 0 auto !important; height: var(--ch); width: min(100%, calc(var(--ch) * var(--a, 1.5))); aspect-ratio: auto; scroll-snap-align: center; }
   .gallery .row figure img { width: 100%; height: 100%; object-fit: cover; }
   .carn { margin: 0 0 18px; font: 500 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; direction: ltr; }
   body nav.pager { display: none; }   /* a project page's previous / all / next links are left out on phones (Yarden, 20 December 2026) */
@@ -344,6 +346,19 @@ bdi { unicode-bidi: isolate; }
       figs.forEach((f, i) => { const q = f.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - mid); if (d < bd) { bd = d; best = i; } });
       n.textContent = (best + 1) + ' / ' + figs.length; };
     g.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(say); }, { passive: true });
+    /* a swipe that is not a real finger (the phone preview turns a mouse drag into touch events and scrolls the strip itself, a little at a time)
+       would be pulled back to the same picture after every step by the snapping: so the snap lets go while such a swipe lasts, and once the strip
+       has come to rest it settles on the nearest picture. Real fingers scroll natively and are left alone */
+    let settle = 0;
+    const nearest = () => { const r = g.getBoundingClientRect(), mid = r.left + r.width / 2; let best = figs[0], bd = Infinity;
+      figs.forEach((f) => { const q = f.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - mid); if (d < bd) { bd = d; best = f; } }); return best; };
+    const land = () => { const f = nearest(), r = g.getBoundingClientRect(), q = f.getBoundingClientRect();
+      g.scrollBy({ left: (q.left + q.width / 2) - (r.left + r.width / 2), behavior: 'smooth' });
+      setTimeout(() => { g.style.scrollSnapType = ''; }, 450); };
+    g.addEventListener('touchstart', (e) => { if (e.isTrusted) return; clearTimeout(settle); g.style.scrollSnapType = 'none'; }, { passive: true });
+    g.addEventListener('touchend', (e) => { if (e.isTrusted) return;
+      const wait2 = () => { clearTimeout(settle); settle = setTimeout(() => { g.removeEventListener('scroll', wait2); land(); }, 160); };
+      g.addEventListener('scroll', wait2, { passive: true }); wait2(); }, { passive: true });
     say();
   });
 })();
