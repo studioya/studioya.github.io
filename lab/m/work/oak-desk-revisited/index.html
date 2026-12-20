@@ -250,6 +250,8 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   background-color: rgba(255, 255, 255, .35); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .viewer[hidden] { display: none; }
+.viewer .v-nb { pointer-events: none; }
+.viewer .v-nb[hidden] { display: none; }
 .viewer img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; cursor: zoom-in; user-select: none; -webkit-user-drag: none;
   /* the slightest feather: the picture's edges fade into the ground over 2px */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 2px, #000 calc(100% - 2px), transparent), linear-gradient(to bottom, transparent, #000 2px, #000 calc(100% - 2px), transparent);
@@ -395,11 +397,11 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
   var T = he ? {close: 'סגירה', prev: 'התמונה הקודמת', next: 'התמונה הבאה', of: ' מתוך '} : {close: 'Close', prev: 'Previous picture', next: 'Next picture', of: ' of '};
   var box = document.createElement('div'); box.className = 'viewer'; box.hidden = true;
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-  box.innerHTML = '<img alt="" draggable="false"><button type="button" class="v-x" aria-label="' + T.close + '">×</button>'
+  box.innerHTML = '<img alt="" draggable="false"><img class="v-nb" alt="" aria-hidden="true" draggable="false" hidden><button type="button" class="v-x" aria-label="' + T.close + '">×</button>'
     + '<button type="button" class="v-prev" aria-label="' + T.prev + '">‹</button><button type="button" class="v-next" aria-label="' + T.next + '">›</button>'
     + '<p class="v-count"></p>';
   document.body.appendChild(box);
-  var big = box.querySelector('img'), count = box.querySelector('.v-count'), list = [], at = 0, open = false, back = null;
+  var big = box.querySelector('img'), nb = box.querySelector('.v-nb'), count = box.querySelector('.v-count'), list = [], at = 0, open = false, back = null;
   var s = 1, x = 0, y = 0, fit = {w: 0, h: 0}, pts = {}, drag = null, moved = false;
   function layout() {   /* fit the picture to the window, centred, and reset the zoom */
     var W = box.clientWidth, H = box.clientHeight, nw = big.naturalWidth || 1, nh = big.naturalHeight || 1, k = Math.min((W - 32) / nw, (H - 96) / nh, 1);
@@ -413,6 +415,37 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
     big.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
     box.classList.toggle('zoomed', s > 1.01);
   }
+  /* sliding between pictures (Yarden, 20 December 2026: the next one should not just pop in). The neighbour rides beside the picture,
+     one screen-width away, while a swipe drags them; on letting go both glide on, or both glide back. The buttons and arrow keys
+     glide the same way. Each picture's neighbours are fetched ahead, so the one sliding in is usually there already */
+  var busy = false, GAP = 24;
+  function idxFor(side) { return side > 0 ? (he ? at - 1 : at + 1) : (he ? at + 1 : at - 1); }   /* the picture lying to the right (side 1) or the left (-1) */
+  function wrap(i) { return (i + list.length) % list.length; }
+  function fitOf(i) { var im = list[wrap(i)], W = box.clientWidth, H = box.clientHeight, nw = +im.getAttribute('width') || 3, nh = +im.getAttribute('height') || 2, k = Math.min((W - 32) / nw, (H - 96) / nh);
+    return {w: nw * k, h: nh * k, x: (W - nw * k) / 2, y: (H - nh * k) / 2}; }
+  var nbAt = null, nbSide = 0;
+  function placeNb(i, side, dx) {   /* put picture i beside the current one, on that side, shifted by the drag */
+    i = wrap(i);
+    if (nbAt !== i) { nbAt = i; nb.src = list[i].getAttribute('data-full'); var f = fitOf(i); nb.style.width = f.w + 'px'; nb.style.height = f.h + 'px'; nb._f = f; }
+    nbSide = side; nb.hidden = false;
+    nb.style.transform = 'translate(' + (nb._f.x + side * (box.clientWidth + GAP) + dx) + 'px,' + nb._f.y + 'px)';
+  }
+  function ahead() { [at - 1, at + 1].forEach(function (i) { var u = list[wrap(i)].getAttribute('data-full'), m = new Image(); m.src = u; }); }
+  function glide(on) { var t = on ? 'transform .28s cubic-bezier(.2,.7,.2,1)' : 'none'; big.style.transition = t; nb.style.transition = t; }
+  function slide(i, side, dx) {   /* glide to picture i, which comes in from that side; dx: where the drag left things */
+    if (busy || list.length < 2) return; busy = true;
+    placeNb(i, side, dx || 0); glide(false); big.style.transform = 'translate(' + (x + (dx || 0)) + 'px,' + y + 'px) scale(1)';
+    void nb.offsetWidth; glide(true);
+    big.style.transform = 'translate(' + (x - side * (box.clientWidth + GAP)) + 'px,' + y + 'px) scale(1)';
+    nb.style.transform = 'translate(' + nb._f.x + 'px,' + nb._f.y + 'px)';
+    setTimeout(function () { glide(false); var src = nb.src; at = wrap(i); var im = list[at];
+      big.onload = function () { layout(); nb.hidden = true; nbAt = null; busy = false; };
+      big.alt = im.alt; big.src = src; count.textContent = (at + 1) + T.of + list.length;
+      if (big.complete && big.naturalWidth) { big.onload = null; layout(); nb.hidden = true; nbAt = null; busy = false; }
+      ahead(); }, 290);
+  }
+  function springBack() { glide(true); apply(); if (!nb.hidden) nb.style.transform = 'translate(' + (nb._f.x + nbSide * (box.clientWidth + GAP)) + 'px,' + nb._f.y + 'px)';
+    setTimeout(function () { glide(false); nb.hidden = true; }, 290); }
   function zoomAt(ns, cx, cy) { ns = Math.min(maxS(), Math.max(1, ns)); x = cx - (cx - x) * ns / s; y = cy - (cy - y) * ns / s; s = ns; apply(); }
   function show(i) {
     at = (i + list.length) % list.length; var im = list[at];
@@ -420,6 +453,7 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
     count.textContent = list.length > 1 ? (at + 1) + T.of + list.length : '';
     box.classList.toggle('single', list.length < 2);
     if (big.complete && big.naturalWidth) layout();
+    if (list.length > 1) ahead();
   }
   function openAt(im) {
     list = [].slice.call(im.closest('.gallery').querySelectorAll('img[data-full]'));
@@ -427,7 +461,7 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
     history.pushState({viewer: 1}, ''); show(list.indexOf(im)); box.querySelector('.v-x').focus({preventScroll: true});
   }
   function close(fromHistory) {
-    if (!open) return; open = false; box.hidden = true; big.removeAttribute('src'); document.documentElement.style.overflow = '';
+    if (!open) return; open = false; box.hidden = true; big.removeAttribute('src'); nb.hidden = true; nbAt = null; busy = false; glide(false); document.documentElement.style.overflow = '';
     if (!fromHistory) history.back();
     if (back) back.focus && back.focus({preventScroll: true});
   }
@@ -440,8 +474,8 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
     im.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAt(im); } });
   });
   box.querySelector('.v-x').addEventListener('click', function () { close(false); });
-  box.querySelector('.v-prev').addEventListener('click', function () { show(at - 1); });
-  box.querySelector('.v-next').addEventListener('click', function () { show(at + 1); });
+  box.querySelector('.v-prev').addEventListener('click', function () { if (s > 1.01) show(at - 1); else slide(at - 1, -1, 0); });
+  box.querySelector('.v-next').addEventListener('click', function () { if (s > 1.01) show(at + 1); else slide(at + 1, 1, 0); });
   /* pointers: one drags (when zoomed), two pinch; a click without a drag zooms on the picture, or closes off it */
   box.addEventListener('pointerdown', function (e) {
     if (e.target.closest('button')) return;
@@ -459,14 +493,16 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
     pts[e.pointerId] = {x: e.clientX, y: e.clientY};
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) moved = true;
     if (s > 1.01 && moved) { x = drag.ox + e.clientX - drag.x; y = drag.oy + e.clientY - drag.y; apply(); }
-    else if (moved && list.length > 1) { big.style.transition = 'none'; big.style.transform = 'translate(' + (drag.ox + e.clientX - drag.x) + 'px,' + y + 'px) scale(1)'; }   /* not zoomed: the picture follows a sideways swipe */
+    else if (moved && list.length > 1 && !busy) { var ddx = e.clientX - drag.x; glide(false); big.style.transform = 'translate(' + (drag.ox + ddx) + 'px,' + y + 'px) scale(1)';   /* not zoomed: the picture follows a sideways swipe, its neighbour beside it */
+      if (ddx) placeNb(idxFor(ddx < 0 ? 1 : -1), ddx < 0 ? 1 : -1, ddx); }
   });
   function up(e) {
     if (!pts[e.pointerId]) return; var was = Object.keys(pts).length; delete pts[e.pointerId];
     if (moved && was === 1 && s <= 1.01 && list.length > 1) {   /* a swipe, not zoomed (Yarden, 20 December 2026): far enough sideways turns to the next or the previous picture, in the reading direction; short of that it springs back */
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.abs(dx) > Math.max(50, box.clientWidth * .12) && Math.abs(dx) > Math.abs(dy) * 1.2) show(dx < 0 ? (he ? at - 1 : at + 1) : (he ? at + 1 : at - 1));
-      else apply();
+      if (busy) return;
+      if (Math.abs(dx) > Math.max(50, box.clientWidth * .12) && Math.abs(dx) > Math.abs(dy) * 1.2) slide(idxFor(dx < 0 ? 1 : -1), dx < 0 ? 1 : -1, dx);
+      else springBack();
       return;
     }
     if (was > 1 || moved) { if (Object.keys(pts).length) { var r = pts[Object.keys(pts)[0]]; drag = {x: r.x, y: r.y, ox: x, oy: y}; } return; }
@@ -480,8 +516,8 @@ document.querySelectorAll('.cmenu').forEach((m) => {   /* the Contact menu: open
   document.addEventListener('keydown', function (e) {
     if (!open) return;
     if (e.key === 'Escape') close(false);
-    else if (e.key === 'ArrowRight') show(he ? at - 1 : at + 1);
-    else if (e.key === 'ArrowLeft') show(he ? at + 1 : at - 1);
+    else if (e.key === 'ArrowRight') { if (s > 1.01) show(idxFor(1)); else slide(idxFor(1), 1, 0); }
+    else if (e.key === 'ArrowLeft') { if (s > 1.01) show(idxFor(-1)); else slide(idxFor(-1), -1, 0); }
   });
   addEventListener('resize', function () { if (open) layout(); });
   addEventListener('popstate', function () { close(true); });
