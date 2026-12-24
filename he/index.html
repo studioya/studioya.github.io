@@ -1260,7 +1260,10 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   const G = stage._guard = { state: 'settle', since: 0, w: 0, from: null, pose: -1, spd: 0, lt: null, lr: null, buf: new Float32Array(240), i: 0, s1: 0, q1: 0, s2: 0, q2: 0, n: 0 };
   Object.assign(T, { SETTLE_SPEED: 25, SETTLE_MS: 700, REPOS_DEG: 22, POSE_DEG: 22, OUT_MS: 3000, SHOVE: 2.5, SPIN: 220, ZONE_K: 3, W_CAP: 4 });
   T.REST_MS = 2500;   /* was 6000: a new angle held steadily is adopted sooner, since the guard keeps chance pushes out */
-  const poseOf = (tip0, roll) => Math.abs(roll) > 55 ? 4 : tip0 < 12 ? 0 : tip0 < 72 ? 1 : tip0 < 112 ? 2 : 3;   /* flat, in the hand, upright, over the face, on its side */
+  const POSE_AT = [12, 72, 112];   /* flat | in the hand | upright | over the face (degrees from flat) */
+  const poseOf = (tip0, roll) => { if (Math.abs(roll) > 55) return 4; let k = 0; while (k < 3 && tip0 >= POSE_AT[k]) k++;
+    if (G.now >= 0 && G.now < 4 && Math.abs(k - G.now) === 1 && Math.abs(tip0 - POSE_AT[Math.min(k, G.now)]) < 6) return G.now;   /* 6 degrees of give at each boundary: the couch recording sat right on 72 */
+    return k; };
   function guard(t, dt, tip, roll) {
     const tip0 = sb;   /* the phone's own angle from flat (0) through upright (90) and over (past 90) */
     if (G.lt === null) G.since = t;   /* the wait for a steady hand starts at the first reading, not when the page opened */
@@ -1268,7 +1271,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     /* the hand's wobble: the spread of the angle over the last 120 frames (running sums), counting only frames near where the
        phone rests. Frames out on a deliberate tilt are left out, so tilting on purpose does not widen the dead zone (the first
        recording, 24 December 2026, showed every tilt pinning the wobble at its cap) */
-    const near = (TA.rest === null || Math.abs(tip - TA.rest) < 1.6 * (G.ez || T.ENGAGE_DEG)) && (RA.rest === null || Math.abs(roll - RA.rest) < 1.6 * (G.ez || T.ENGAGE_DEG));
+    const near = (TA.rest === null || Math.abs(tip - TA.rest) < T.ENGAGE_DEG) && (RA.rest === null || Math.abs(roll - RA.rest) < T.ENGAGE_DEG);   /* inside the narrowest zone only: the way out to a tilt and back (second recording) no longer counts */
     if (!RA.on && !TA.on && near) {
       const k = (G.i % 120) * 2, ot = G.buf[k], or = G.buf[k + 1]; if (G.n < 120) G.n++; else { G.s1 -= ot; G.q1 -= ot * ot; G.s2 -= or; G.q2 -= or * or; }
       const tip_ = tip, roll_ = roll;
