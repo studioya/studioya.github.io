@@ -441,6 +441,10 @@ html[dir=rtl] .bandfoot .tagline, html[dir=rtl] .btn.whatis, html[dir=rtl] .what
   .tune-head { gap: 6px; } .tune-head .tape { margin-right: auto; }
   .tune label { display: block; margin: 8px 0; } .tune label span { display: block; } .tune input { width: 100%; accent-color: #262422; }
   .tune-msg { word-break: break-all; }
+  .tune-rec { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; } .tune-rec .rec-go { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-size: 14px; }
+  .rec-go i { width: 12px; height: 12px; border-radius: 50%; background: #E5322B; } .rec-go.on i { border-radius: 1px; animation: recblink 1s steps(2) infinite; } @keyframes recblink { 50% { opacity: .3; } }
+  .rec-t { font: 500 12px/1.3 var(--mono); } .rec-done { margin: 6px 0 8px; } .rec-done textarea { width: 100%; font: 400 16px/1.35 var(--serif, Georgia, serif); border: 1px solid var(--ink); border-radius: 0; padding: 6px; color: var(--ink); background: #fff; }
+  .rec-done .rec-send { background: var(--ink); color: #fff; }
   .tune-lab { font: 700 13px/1 var(--mono); margin-right: auto; } .tune-head .tape { margin-right: 6px; }
   .tune-scn { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 2px; } .tune-scn button { min-height: 30px; padding: 0 8px; font-size: 11px; } .tune-scn button.on { background: var(--ink); color: #fff; }
   .tune-set summary { font: 500 12px/1 var(--mono); padding: 10px 0; cursor: pointer; } .tune-foot { gap: 6px; justify-content: flex-start; margin-top: 6px; }
@@ -507,7 +511,7 @@ bdi { unicode-bidi: isolate; }
   function hgauge(a) { out.textContent = Math.round(a * 100) + '%'; mark.style.top = (100 - a * 100) + '%'; }
   /* the print is painted by the graphics card (WebGL 2) when there is one, the same beads in the same tones, so a new
      jitter repaints tens of thousands of them in a frame; without it, the 2D canvas as before */
-  const gl = /[?&]2d\b/.test(location.search) ? null : c0.getContext('webgl2', { antialias: true, premultipliedAlpha: true });   /* ?2d forces the 2D painter, to compare */
+  const gl = /[?&]2d\b/.test(location.search) ? null : c0.getContext('webgl2', { antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: stage.dataset.tune === '1' });   /* the tuner records the drawing, so it must stay readable after each frame */   /* ?2d forces the 2D painter, to compare */
   const g0 = gl ? null : c0.getContext('2d'), g2 = c2.getContext('2d'), g1 = c1.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const UP = '#1F4FA0', DOWN = '#B4593A', INK = '38,36,34';
@@ -1352,6 +1356,9 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     p.innerHTML = '<div class="tune-head"><span class="tape">Tuner</span><b class="tune-lab">—</b><button type="button" class="tune-min">Hide</button></div>'
       + '<div class="tune-scn">' + SCN.map((x) => '<button type="button" data-s="' + x + '">' + x + '</button>').join('') + '</div><pre class="tune-ro"></pre><canvas class="tune-cv"></canvas>'
       + '<details class="tune-set"><summary>Settings</summary>' + SL.map(([k, l, a, z, st]) => '<label><span>' + l + ' <b data-v="' + k + '"></b></span><input type="range" data-k="' + k + '" min="' + a + '" max="' + z + '" step="' + st + '" value="' + T[k] + '"></label>').join('') + '</details>'
+      + '<div class="tune-rec"><button type="button" class="rec-go"><i></i><span>Record</span></button><span class="rec-t"></span></div>'
+      + '<div class="rec-done" hidden><label><span>What were you doing?</span><textarea class="rec-what" rows="3" placeholder="Standing, showing a friend, then walking off"></textarea></label>'
+      + '<div class="tune-foot"><button type="button" class="rec-send">Send to Claude</button><button type="button" class="rec-save">Save files</button><button type="button" class="rec-drop">Discard</button></div></div>'
       + '<div class="tune-foot"><button type="button" class="tune-log">Copy log</button><button type="button" class="tune-copy">Copy settings</button><span class="tune-msg"></span></div>';
     document.body.appendChild(p);
     const show = () => p.querySelectorAll('[data-v]').forEach((e) => { e.textContent = T[e.dataset.v]; });
@@ -1408,6 +1415,70 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
       for (const m of LOG) if (m.mark && m.t > now - WIN) { g.fillStyle = '#262422'; g.fillRect(X(m.t) - .5, 0, 1, H); g.font = '700 10px IBM Plex Mono, monospace'; g.fillText(m.mark, X(m.t) + 3, H - 4); }
     }
     requestAnimationFrame(rec);
+    /* Record: films what the page draws (the muddler, the readings and the chart, composed into one picture, since a phone's
+       browser cannot film its own screen) and keeps every sensor reading at full rate with the guard's state each frame.
+       Stop, say what you were doing, and Send to Claude shares the video and the readings as two files through the phone's
+       share sheet (pick the Claude app), or Save files downloads them. Nothing leaves the phone unless one of those is pressed */
+    const R = { on: false, t0: 0, rec: null, chunks: [], raw: [], frames: [], cv: null, g: null, files: null, timer: 0 };
+    const goBtn = p.querySelector('.rec-go'), tEl = p.querySelector('.rec-t'), done = p.querySelector('.rec-done');
+    const onO = (e) => { if (R.on) R.raw.push(['o', Math.round(performance.now() - R.t0), e.alpha == null ? null : +e.alpha.toFixed(2), e.beta == null ? null : +e.beta.toFixed(2), e.gamma == null ? null : +e.gamma.toFixed(2)]); };
+    const onM = (e) => { if (!R.on) return; const a = e.accelerationIncludingGravity || {}, l = e.acceleration || {}, r = e.rotationRate || {}, f = (v) => v == null ? null : +(+v).toFixed(3);
+      R.raw.push(['m', Math.round(performance.now() - R.t0), f(a.x), f(a.y), f(a.z), f(l.x), f(l.y), f(l.z), f(r.alpha), f(r.beta), f(r.gamma), e.interval]); };
+    addEventListener('deviceorientation', onO); addEventListener('devicemotion', onM);
+    const W2 = 540, H2 = 960;
+    function compose() {   /* one frame of the film: the muddler on top, then the readings and the chart, then the time and the label */
+      const g2 = R.g; g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, W2, H2);
+      const sr = stage.getBoundingClientRect(), k = Math.min(W2 / sr.width, 560 / sr.height), dw = sr.width * k, dh = sr.height * k, dx = (W2 - dw) / 2;
+      for (const c of stage.querySelectorAll('canvas')) try { g2.drawImage(c, dx, 0, dw, dh); } catch (e) {}
+      g2.fillStyle = '#262422'; g2.font = '500 15px IBM Plex Mono, monospace';
+      ro.textContent.split('\n').forEach((ln, i) => g2.fillText(ln, 14, 590 + i * 20));
+      try { g2.drawImage(cv, 10, 680, W2 - 20, 230); } catch (e) {}
+      g2.font = '700 16px IBM Plex Mono, monospace'; g2.fillText(((performance.now() - R.t0) / 1000).toFixed(1) + ' s', 14, 945);
+      g2.font = '500 14px IBM Plex Mono, monospace'; g2.fillText(label === '—' ? '' : label, 120, 945);
+    }
+    function frame() { if (!R.on) return; requestAnimationFrame(frame); compose(); const r = LOG[LOG.length - 1];
+      if (r && !r.mark) R.frames.push([Math.round(r.t - R.t0), r.gs, r.pose, +r.tilt.toFixed(2), +r.ft.toFixed(2), +r.fr.toFixed(2), r.rt == null ? null : +r.rt.toFixed(2), r.rr == null ? null : +r.rr.toFixed(2), +r.w.toFixed(2), +r.ez.toFixed(2), +r.spd.toFixed(1), +r.sh.toFixed(2), +r.sp.toFixed(1), r.ts, r.rs, +r.at.toFixed(4), +r.jf.toFixed(4), r.ev || '', r.lab]); }
+    const fmt = () => ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    function start() {
+      if (!R.cv) { R.cv = document.createElement('canvas'); R.cv.width = W2; R.cv.height = H2; R.g = R.cv.getContext('2d'); }
+      R.on = true; R.t0 = performance.now(); R.raw = []; R.frames = []; R.chunks = []; R.files = null; done.hidden = true;
+      R.startedAt = new Date(); compose();
+      const mime = fmt();
+      if (mime && R.cv.captureStream) { R.rec = new MediaRecorder(R.cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 2500000 }); R.rec.ondataavailable = (e) => { if (e.data.size) R.chunks.push(e.data); }; R.rec.start(1000); } else R.rec = null;
+      requestAnimationFrame(frame);
+      goBtn.classList.add('on'); goBtn.querySelector('span').textContent = 'Stop';
+      R.timer = setInterval(() => { const s = (performance.now() - R.t0) / 1000; tEl.textContent = Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') + (R.rec ? '' : '  (readings only: this browser cannot film)'); if (s > 300) stop(); }, 250);
+    }
+    function stop() {
+      if (!R.on) return; R.on = false; clearInterval(R.timer); goBtn.classList.remove('on'); goBtn.querySelector('span').textContent = 'Record';
+      const finish = () => {
+        const stamp = R.startedAt.toISOString().slice(0, 16).replace(/[-:T]/g, '').replace(/^(\d{8})/, '$1-'), name = 'muddler-' + stamp;
+        const files = [];
+        if (R.chunks.length) { const type = R.chunks[0].type || fmt(); files.push(new File(R.chunks, name + (/mp4/.test(type) ? '.mp4' : '.webm'), { type: type.split(';')[0] })); }
+        R.files = { name, files, secs: (performance.now() - R.t0) / 1000 };
+        done.hidden = false; tEl.textContent = 'Recorded ' + R.files.secs.toFixed(0) + ' s, ' + R.raw.length + ' sensor readings' + (files.length ? '' : ', no video');
+        p.querySelector('.rec-what').focus();
+      };
+      if (R.rec && R.rec.state !== 'inactive') { R.rec.onstop = finish; R.rec.stop(); } else finish();
+    }
+    function packet() {   /* the readings as one JSON file, with what was said about them */
+      const what = p.querySelector('.rec-what').value.trim();
+      const data = { what, recorded: R.startedAt.toISOString(), seconds: +R.files.secs.toFixed(1), page: location.pathname, device: { ua: navigator.userAgent, screen: [screen.width, screen.height], dpr: devicePixelRatio, gyro: gyro > 0 },
+        settings: Object.fromEntries(SL.map(([k]) => [k, T[k]])),
+        columns: { o: 't_ms, alpha, beta, gamma  (deviceorientation, degrees)', m: 't_ms, ax, ay, az (with gravity, m/s²), lx, ly, lz (without), rot_alpha, rot_beta, rot_gamma (°/s), interval_ms  (devicemotion)',
+          frames: 't_ms, guard, pose(0 flat 1 hand 2 upright 3 over 4 side), tilt_from_flat, tip, roll, rest_tip, rest_roll, wobble, zone, speed, shove, spin, tip_state, roll_state, print, jitter, event, label' },
+        raw: R.raw, frames: R.frames };
+      return { what, files: [...R.files.files, new File([JSON.stringify(data)], R.files.name + '-readings.txt', { type: 'text/plain' })   /* JSON inside, but named .txt: Android's share sheet refuses .json files */] };
+    }
+    goBtn.addEventListener('click', () => R.on ? stop() : start());
+    p.querySelector('.rec-send').addEventListener('click', async () => {
+      const k = packet(), share = { files: k.files, title: 'Muddler recording', text: 'Muddler tuner recording' + (k.what ? ': ' + k.what : '') };
+      if (navigator.canShare && navigator.canShare({ files: k.files })) { try { await navigator.share(share); say('Shared'); } catch (e) { if (e.name !== 'AbortError') say('Could not share: try Save files'); } }
+      else { say('This browser cannot share files: saving them instead'); save(k.files); }
+    });
+    const save = (files) => files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, i * 600));
+    p.querySelector('.rec-save').addEventListener('click', () => save(packet().files));
+    p.querySelector('.rec-drop').addEventListener('click', () => { R.files = null; done.hidden = true; tEl.textContent = ''; p.querySelector('.rec-what').value = ''; });
   }
 }
 
