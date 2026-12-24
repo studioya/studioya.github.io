@@ -1148,7 +1148,8 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      wobbles smaller than HOLD_DEG, and lets go once the tilt has moved slower than RELEASE_SPEED for RELEASE_MS.
      Speeds come from the smoothed angle, never the gyroscope, which reads every footstep */
   /* from the first recorded session (11 December): ranges widened to match how far a hand actually tips and rolls, and the rest follows the hand faster */
-  const T = { ROLL: 30, TIP: 20, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200, PUSH: 1, REST_MS: 6000, PUSH_DRIFT: .3 };
+  /* 24 December 2026, after three recordings in which Yarden tilted 20 to 40 degrees to get anywhere: stronger, a tilt does about 40% more (TIP 20 to 14, ROLL 30 to 20) */
+  const T = { ROLL: 20, TIP: 14, ENGAGE_DEG: 8, ENGAGE_MS: 300, DRIFT: 1.5, HOLD_DEG: 1.2, RELEASE_SPEED: 4, RELEASE_MS: 1200, SMOOTH: .5, JSTEPS: 200, PUSH: 1, REST_MS: 6000, PUSH_DRIFT: .3 };
   const TUNE = stage.dataset.tune === '1';   /* the tuning panel: only on the hidden tuner page (/lab/m/tune/, 24 December 2026), never on the site; the settings from the address stay off */
   /* the One Euro filter (Casiez, Roussel and Vogel, 2012): a low-pass filter whose cut-off rises with speed, so a hand
      held nearly still is smoothed hard (no shimmer) and a quick tilt comes through with little lag */
