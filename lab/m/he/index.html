@@ -1208,9 +1208,14 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     const l = e.acceleration, g = e.accelerationIncludingGravity;
     const push = l && l.x != null ? Math.hypot(l.x, l.y, l.z) : g && g.x != null ? Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81) : null;
     if (push !== null) shove += (push - shove) * ka;
+    /* turning about the room's vertical, as when the phone is turned to show someone across a table (fifth recording): the part
+       of the rotation along gravity. It leaves the tilt alone, but the wrist rolls the phone on the way, which pushed the jitter.
+       Kept as a running total (degrees) and a smoothed rate (degrees a second) */
+    if (g && g.x != null && r.alpha != null) { const gn = Math.hypot(g.x, g.y, g.z) || 9.81, v = (r.beta * g.x + r.gamma * g.y + r.alpha * g.z) / gn, dts = Math.min(.2, (tn - (yt || tn)) / 1000); yt = tn;
+      yaw += v * dts; yawRate += (v - yawRate) * ka; }
   }
   function listen() { if (!listening) { listening = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); } }
-  let spin = 0, shove = 0, mt = 0;
+  let spin = 0, shove = 0, mt = 0, yaw = 0, yawRate = 0, yt = 0;
   const axis = () => ({ on: false, ref: 0, base: 0, quiet: 0, rest: null, last: null, spd: 0 });
   const RA = axis(), TA = axis();
   /* one tilt's clutch: returns its new value (0–1), or null while it is not steering */
@@ -1228,14 +1233,14 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
       const off = A.held - A.rest, far = Math.abs(off), side = Math.sign(off);
       const EZ = G.ez = Math.max(T.ENGAGE_DEG, T.ZONE_K * G.w);   /* the dead zone fits the hand: three times its own wobble, never under ENGAGE_DEG */
       if (far <= EZ) {   /* back near rest: the outing is over; rest follows the hand slowly */
-        if (A.on) { G.ended = t; G.endedAxis = A; } A.late = false;
+        if (A.on) { G.ended = t; G.endedAxis = A; A.endT = t; } A.late = false;
         A.on = false; A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * T.PUSH_DRIFT); A.quiet = t; return null;   /* slowly: a tilt made on purpose must not be followed away */
       }
       /* a quick snap back from one tilt drags the other axis with it (the standing recording: rolling back from 42 degrees
          tipped the phone 18 degrees and pushed the print). For CROSS_MS after one tilt ends, the other may not start; if it is
          still out when that time is up, only tilting it further pushes */
       if (!A.on && G.endedAxis && G.endedAxis !== A && t - G.ended < T.CROSS_MS) { A.late = true; return null; }
-      if (!A.on) { if (!RA.on && !TA.on) G.from = stage.state(); A.on = true; A.side = side; A.peak = A.late ? far : EZ; A.late = false; A.quiet = t; A.pushed = 0; }   /* G.from: where things stood before this outing, to put back if it proves to be the phone being moved */   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
+      if (!A.on) { if (!RA.on && !TA.on) { G.from = stage.state(); G.yaw0 = yaw; } A.on = true; A.from = cur; A.side = side; A.peak = A.late ? far : EZ; A.late = false; A.quiet = t; A.pushed = 0; }   /* G.from: where things stood before this outing, to put back if it proves to be the phone being moved */   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
       if (side !== A.side) { A.side = side; A.peak = far; }
       if (far > A.peak) { const v = cur + side * (far - A.peak) / (2 * range); A.peak = far; A.quiet = t; A.pushed = t; return Math.max(0, Math.min(1, v)); }
       if (A.slow >= Math.max(T.RELEASE_SPEED, 2.5 * G.w, 6)) A.quiet = t;   /* held at a new angle while walking (fourth recording): steps no longer keep the old rest, so the print stops creeping */
@@ -1274,7 +1279,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      - The hand's own wobble over the last two seconds sets the dead zone (in the clutch): a standing hand gets a wider one.
      - Shoved (a step, a hand-over) or spun fast: steering pauses until the phone is still again. */
   const G = stage._guard = { state: 'settle', since: 0, w: 0, from: null, pose: -1, spd: 0, lt: null, lr: null, buf: new Float32Array(240), i: 0, s1: 0, q1: 0, s2: 0, q2: 0, n: 0 };
-  Object.assign(T, { SETTLE_SPEED: 25, SETTLE_MS: 700, REPOS_DEG: 22, POSE_DEG: 22, OUT_MS: 3000, CROSS_MS: 600, SHOVE: 3, SPIN: 220, ZONE_K: 3, W_CAP: 4 });
+  Object.assign(T, { SETTLE_SPEED: 25, SETTLE_MS: 700, REPOS_DEG: 22, POSE_DEG: 22, OUT_MS: 3000, CROSS_MS: 600, TURN_DEG: 30, TURN_RATE: 35, SHOVE: 3, SPIN: 220, ZONE_K: 3, W_CAP: 4 });
   /* SHOVE 3 m/s²: across four recordings the smoothed push peaked at 2.2 (a quick flick, standing) and 1.7 walking, so 3 leaves room and still catches a jolt */
   T.REST_MS = 2500;   /* was 6000: a new angle held steadily is adopted sooner, since the guard keeps chance pushes out */
   const POSE_AT = [12, 72, 112];   /* flat | in the hand | upright | over the face (degrees from flat) */
@@ -1283,7 +1288,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     return k; };
   function guard(t, dt, tip, roll) {
     const tip0 = sb;   /* the phone's own angle from flat (0) through upright (90) and over (past 90) */
-    G.sh = shove; G.sp = spin;   /* for the tuner and the tests */
+    G.sh = shove; G.sp = spin; G.yaw = yaw; G.yawRate = yawRate;   /* for the tuner and the tests */
     if (G.lt === null) G.since = t;   /* the wait for a steady hand starts at the first reading, not when the page opened */
     if (G.lt !== null && dt > 0) G.spd += (Math.hypot(tip - G.lt, roll - G.lr) / dt - G.spd) * Math.min(1, dt * 5); G.lt = tip; G.lr = roll;
     /* the hand's wobble: the spread of the angle over the last 120 frames (running sums), counting only frames near where the
@@ -1298,15 +1303,23 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     }
     G.now = poseOf(tip0, roll);
     const pose = G.now, restart = (state) => { G.state = state; G.since = t; for (const A of [RA, TA]) { A.on = false; A.rest = null; } };
-    const undo = () => { G.ev = ['undone', t]; if (G.from) { stage.drive(G.from.at, G.from.jit, true); G.from = null; } };   /* put back what the swing pushed */
+    /* put back what the swing pushed: each tilt that is on (or ended in the last 800 ms) goes back to where it began, and only
+       that one (the table recording: a turn's roll undone must not take a deliberate tip with it) */
+    const undo = () => { G.ev = ['undone', t]; const s0 = stage.state(), back = (A) => A.from != null && (A.on || t - (A.endT || -1e9) < 800);
+      const at = back(TA) ? TA.from : s0.at, jit = back(RA) ? stage.toJ(RA.from) : s0.jit; TA.from = RA.from = null; stage.drive(at, jit, true); };
     if (shove > T.SHOVE || spin > T.SPIN) { if (G.state !== 'moving') { if (RA.on || TA.on || t - (G.ended || -1e9) < 800) undo(); restart('moving'); } return false; }   /* a tilt that ended just before the shove was part of it too */
     if (G.state === 'moving') { if (t - G.since > 300) restart('settle'); return false; }
     if (G.state === 'settle') {
-      if (G.spd > T.SETTLE_SPEED) G.since = t;
+      if (G.spd > T.SETTLE_SPEED || Math.abs(yawRate) > T.TURN_RATE) G.since = t;
       else if (t - G.since > T.SETTLE_MS) { G.state = 'ready'; G.pose = pose; for (const A of [RA, TA]) { A.on = false; A.rest = null; } G.n = G.i = 0; G.s1 = G.q1 = G.s2 = G.q2 = 0; G.w = 0; }   /* a fresh hand: the wobble is measured anew, not carried over from the pick-up */
       return false;
     }
     const far = Math.max(TA.rest === null ? 0 : Math.abs(tip - TA.rest), RA.rest === null ? 0 : Math.abs(roll - RA.rest));
+    /* turned to someone: during a tilt the phone also turned about the vertical by more than TURN_DEG and by more than the tilt
+       itself (a deliberate roll of 41 degrees turned it only 13; turning to someone turned it 75 while the wrist rolled 17). The
+       tilt was the turn's, not the hand's: put back what it pushed, and wait for the phone to settle where it now faces */
+    if ((RA.on || TA.on) && Math.abs(yaw - (G.yaw0 ?? yaw)) > Math.max(T.TURN_DEG, 1.2 * far)) { undo(); restart('settle'); return false; }
+    if (!RA.on && !TA.on && Math.abs(yawRate) > T.TURN_RATE) { restart('settle'); return false; }   /* turning, with nothing steering: no tilt may start until it stops */
     /* the phone moved, not tilted: swung beyond REPOS_DEG (or POSE_DEG into another way of holding) AND come to rest out there for
        OUT_MS (deliberate tilts in the recording were held up to 2 s before coming back). A swing that comes back toward rest was a tilt, however big, and keeps what it pushed (the first recording:
        deliberate tilts reached 25 to 30 degrees and returned, and the old rule undid them) */
@@ -1382,7 +1395,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     const SL = [['SETTLE_MS', 'Settled after steady for (ms)', 200, 2000, 50], ['SETTLE_SPEED', 'Steady means slower than (°/s)', 5, 60, 1],
                 ['REPOS_DEG', 'Moved, not tilted: a swing past (°)', 10, 60, 1], ['POSE_DEG', 'Change of grip counts past (°)', 8, 60, 1], ['OUT_MS', '…once kept out there for (ms)', 500, 8000, 250],
                 ['ENGAGE_DEG', 'Dead zone at least (°)', 3, 15, .5], ['ZONE_K', 'Dead zone × hand wobble', 1, 6, .25], ['W_CAP', 'Wobble counted up to (°)', 1, 8, .25],
-                ['REST_MS', 'New rest after held still (ms)', 500, 8000, 250], ['CROSS_MS', 'After one tilt ends, the other waits (ms)', 0, 1500, 50], ['SHOVE', 'Pause when shoved past (m/s²)', .5, 6, .1], ['SPIN', 'Pause when spun past (°/s)', 60, 500, 10],
+                ['REST_MS', 'New rest after held still (ms)', 500, 8000, 250], ['CROSS_MS', 'After one tilt ends, the other waits (ms)', 0, 1500, 50], ['TURN_DEG', 'Turned to someone: turned past (°)', 10, 90, 1], ['TURN_RATE', 'Turning, no tilts start, faster than (°/s)', 10, 120, 1], ['SHOVE', 'Pause when shoved past (m/s²)', .5, 6, .1], ['SPIN', 'Pause when spun past (°/s)', 60, 500, 10],
                 ['TIP', 'Tip for the whole print (° each way)', 5, 40, 1], ['ROLL', 'Roll for the whole jitter (° each way)', 5, 40, 1], ['SMOOTH', 'Smoothing (lower is smoother)', .1, 2, .05]];
     const SCN = ['Lying down', 'Sitting', 'Standing', 'Walking', 'Showing someone', 'Handing over', 'Pocket to hand', 'On a table', 'Bus or car', 'Stairs', 'One hand, thumb scrolling', 'Landscape'];
     const POSES = ['flat', 'in hand', 'upright', 'over face', 'on its side'];
