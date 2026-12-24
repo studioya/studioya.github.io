@@ -1181,8 +1181,11 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   function onMotion(e) {   /* the gyroscope: degrees a second about the phone's x axis (tip) and y axis (roll), lightly averaged */
     const r = e.rotationRate; if (!r || r.beta == null || r.gamma == null) return;
     gyro++; rTip += (Math.abs(r.beta) - rTip) * .3; rRoll += (Math.abs(r.gamma) - rRoll) * .3;
+    spin += (Math.hypot(r.alpha || 0, r.beta, r.gamma) - spin) * .2;   /* all three turns together, for the 'moving' check */
+    const g = e.accelerationIncludingGravity; if (g && g.x != null) shove += (Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81) - shove) * .1;   /* how far the pull differs from gravity alone: a step, a hand-over */
   }
   function listen() { if (!listening) { listening = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); } }
+  let spin = 0, shove = 0;
   const axis = () => ({ on: false, ref: 0, base: 0, quiet: 0, rest: null, last: null, spd: 0 });
   const RA = axis(), TA = axis();
   /* one tilt's clutch: returns its new value (0–1), or null while it is not steering */
@@ -1197,13 +1200,14 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
          phone rests stays put through an outing, and moves to a new angle only once the phone has been held still there for REST_MS */
       { const d = ang - A.held; if (Math.abs(d) > T.HOLD_DEG) A.held = ang - Math.sign(d) * T.HOLD_DEG; }
       const off = A.held - A.rest, far = Math.abs(off), side = Math.sign(off);
-      if (far <= T.ENGAGE_DEG) {   /* back near rest: the outing is over; rest follows the hand slowly */
+      const EZ = Math.max(T.ENGAGE_DEG, 3 * G.w);   /* the dead zone fits the hand: three times its own wobble, never under ENGAGE_DEG */
+      if (far <= EZ) {   /* back near rest: the outing is over; rest follows the hand slowly */
         A.on = false; A.pend = 0; A.rest += (ang - A.rest) * Math.min(1, dt * T.PUSH_DRIFT); A.quiet = t; return null;   /* slowly: a tilt made on purpose must not be followed away */
       }
-      if (!A.on) { A.on = true; A.side = side; A.peak = T.ENGAGE_DEG; A.quiet = t; A.pushed = 0; }   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
+      if (!A.on) { if (!RA.on && !TA.on) G.from = stage.state(); A.on = true; A.side = side; A.peak = EZ; A.quiet = t; A.pushed = 0; }   /* G.from: where things stood before this outing, to put back if it proves to be the phone being moved */   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
       if (side !== A.side) { A.side = side; A.peak = far; }
       if (far > A.peak) { const v = cur + side * (far - A.peak) / (2 * range); A.peak = far; A.quiet = t; A.pushed = t; return Math.max(0, Math.min(1, v)); }
-      if (A.spd >= T.RELEASE_SPEED) A.quiet = t;
+      if (A.spd >= Math.max(T.RELEASE_SPEED, 2 * G.w)) A.quiet = t;
       else if (t - A.quiet > T.REST_MS) { A.on = false; A.rest = ang; A.held = ang; A.pend = 0; }   /* held still here a long while: this is where it rests now */
       return null;
     }
@@ -1229,9 +1233,43 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     app.classList.toggle('locked', locked);
     for (const A of [RA, TA]) { A.on = false; A.rest = null; }
   });
+  /* The posture guard (24 December 2026, after the muddler misbehaved held out standing up, to show a friend): before a tilt may steer,
+     it has to be a tilt, not the phone being picked up, turned to someone, walked with or handed over. Four rules, all read
+     from the same two sensor streams:
+     - No rest angle until the hand settles: steady (slower than SETTLE_SPEED) for SETTLE_MS. Until then tilting does nothing,
+       so the angle the phone passes through on its way up is never taken for where it rests.
+     - A swing too big to be a tilt (beyond REPOS_DEG from rest), or into another way of holding (flat, in the hand, upright,
+       over the face, on its side), is the phone being moved: what that swing pushed is put back, and the rest is found again.
+     - The hand's own wobble over the last two seconds sets the dead zone (in the clutch): a standing hand gets a wider one.
+     - Shoved (a step, a hand-over) or spun fast: steering pauses until the phone is still again. */
+  const G = stage._guard = { state: 'settle', since: 0, w: 0, from: null, pose: -1, spd: 0, lt: null, lr: null, buf: new Float32Array(240), i: 0, s1: 0, q1: 0, s2: 0, q2: 0, n: 0 };
+  Object.assign(T, { SETTLE_SPEED: 25, SETTLE_MS: 700, REPOS_DEG: 30, SHOVE: 2.5, SPIN: 220 });
+  T.REST_MS = 2500;   /* was 6000: a new angle held steadily is adopted sooner, since the guard keeps chance pushes out */
+  const poseOf = (tip0, roll) => Math.abs(roll) > 55 ? 4 : tip0 < 12 ? 0 : tip0 < 72 ? 1 : tip0 < 112 ? 2 : 3;   /* flat, in the hand, upright, over the face, on its side */
+  function guard(t, dt, tip, roll) {
+    const tip0 = sb;   /* the phone's own angle from flat (0) through upright (90) and over (past 90) */
+    if (G.lt !== null && dt > 0) G.spd += (Math.hypot(tip - G.lt, roll - G.lr) / dt - G.spd) * Math.min(1, dt * 5); G.lt = tip; G.lr = roll;
+    if (!RA.on && !TA.on) {   /* the hand's wobble, kept as running sums over the last 120 frames, and only while nothing steers */
+      const k = (G.i % 120) * 2, ot = G.buf[k], or = G.buf[k + 1]; if (G.n < 120) G.n++; else { G.s1 -= ot; G.q1 -= ot * ot; G.s2 -= or; G.q2 -= or * or; }
+      G.buf[k] = tip; G.buf[k + 1] = roll; G.s1 += tip; G.q1 += tip * tip; G.s2 += roll; G.q2 += roll * roll; G.i++;
+      const sd = (s, q) => Math.sqrt(Math.max(0, q / G.n - (s / G.n) ** 2)); G.w = Math.min(4, Math.max(sd(G.s1, G.q1), sd(G.s2, G.q2)));   /* capped: the widest dead zone is 12 degrees, so a deliberate tilt always gets through */
+    }
+    const pose = poseOf(tip0, roll), restart = (state) => { G.state = state; G.since = t; for (const A of [RA, TA]) { A.on = false; A.rest = null; } };
+    const undo = () => { if (G.from) { stage.drive(G.from.at, G.from.jit, true); G.from = null; } };   /* put back what the swing pushed */
+    if (shove > T.SHOVE || spin > T.SPIN) { if (G.state !== 'moving') { if (RA.on || TA.on) undo(); restart('moving'); } return false; }
+    if (G.state === 'moving') { if (t - G.since > 300) restart('settle'); return false; }
+    if (G.state === 'settle') {
+      if (G.spd > T.SETTLE_SPEED) G.since = t;
+      else if (t - G.since > T.SETTLE_MS) { G.state = 'ready'; G.pose = pose; for (const A of [RA, TA]) { A.on = false; A.rest = null; } }
+      return false;
+    }
+    const far = Math.max(TA.rest === null ? 0 : Math.abs(tip - TA.rest), RA.rest === null ? 0 : Math.abs(roll - RA.rest));
+    if (far > T.REPOS_DEG || (pose !== G.pose && G.pose >= 0 && far > 20)) { undo(); restart('settle'); return false; }   /* the phone was moved, not tilted (a tilt that only crosses a pose boundary still counts) */
+    return true;
+  }
   let lastT = 0, mud = 0, seen = true;
   /* the tilt steers only while most of the machine is on screen; scrolled away, both tilts let go */
-  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { seen = e.intersectionRatio > .4; if (!seen) for (const A of [RA, TA]) { A.on = false; A.rest = null; } }, { threshold: [0, .4, .8] }).observe(stage);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { seen = e.intersectionRatio > .4; if (!seen) { for (const A of [RA, TA]) { A.on = false; A.rest = null; } G.state = 'settle'; G.since = performance.now(); } }, { threshold: [0, .4, .8] }).observe(stage);
   let nEv = 0, nFr = 0, driveMs = 0;
   function tick(t) {
     requestAnimationFrame(tick); nFr++;
@@ -1242,6 +1280,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     const s = stage.state();
     if (locked) { out.textContent = 'Locked · tilting does nothing'; return; }
     if (!seen) { out.textContent = 'Watching'; return; }   /* scrolled away: tilting does nothing */
+    if (!guard(t, dt, tip, roll)) { out.textContent = 'Watching'; return; }   /* being picked up, moved, walked with: tilting does nothing yet */
     const a = clutch(TA, tip, rTip, T.TIP, s.at, t, dt), jf = clutch(RA, roll, rRoll, T.ROLL, stage.toF(s.jit), t, dt);   /* as on the desktop: up and down the print, across the jitter */
     out.textContent = ((T.PUSH ? t - Math.max(RA.pushed || 0, TA.pushed || 0) < 500 : RA.on || TA.on) ? 'Steering' : 'Watching') + ' · roll ' + roll.toFixed(0) + '° · tip ' + tip.toFixed(0) + '°' + (gyro ? ' · gyro' : '');
     if (a === null && jf === null) return;   /* watching: the print carries on by itself */
