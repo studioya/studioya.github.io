@@ -1192,11 +1192,16 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   function onMotion(e) {   /* the gyroscope: degrees a second about the phone's x axis (tip) and y axis (roll), lightly averaged */
     const r = e.rotationRate; if (!r || r.beta == null || r.gamma == null) return;
     gyro++; rTip += (Math.abs(r.beta) - rTip) * .3; rRoll += (Math.abs(r.gamma) - rRoll) * .3;
-    spin += (Math.hypot(r.alpha || 0, r.beta, r.gamma) - spin) * .2;   /* all three turns together, for the 'moving' check */
-    const g = e.accelerationIncludingGravity; if (g && g.x != null) shove += (Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81) - shove) * .1;   /* how far the pull differs from gravity alone: a step, a hand-over */
+    const tn = performance.now(), ka = 1 - Math.exp(-Math.min(200, tn - (mt || tn - 16)) / 150); mt = tn;   /* smoothing by time (about 0.15 s), not by reading, so a phone that reads less often reacts as fast */
+    spin += (Math.hypot(r.alpha || 0, r.beta, r.gamma) - spin) * ka;   /* all three turns together, for the 'moving' check */
+    /* how hard the phone is pushed about: the phone's own gravity-free acceleration where it gives one (it sees a push in any
+       direction), else how far the pull differs from gravity alone (blind to a push across gravity) */
+    const l = e.acceleration, g = e.accelerationIncludingGravity;
+    const push = l && l.x != null ? Math.hypot(l.x, l.y, l.z) : g && g.x != null ? Math.abs(Math.hypot(g.x, g.y, g.z) - 9.81) : null;
+    if (push !== null) shove += (push - shove) * ka;
   }
   function listen() { if (!listening) { listening = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); } }
-  let spin = 0, shove = 0;
+  let spin = 0, shove = 0, mt = 0;
   const axis = () => ({ on: false, ref: 0, base: 0, quiet: 0, rest: null, last: null, spd: 0 });
   const RA = axis(), TA = axis();
   /* one tilt's clutch: returns its new value (0–1), or null while it is not steering */
@@ -1204,6 +1209,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     if (A.rest === null) { A.rest = ang; A.last = ang; A.pend = 0; A.held = ang; }
     const fspd = dt > 0 ? Math.abs(ang - A.last) / dt : 0; A.last = ang;
     A.spd += (fspd - A.spd) * Math.min(1, dt * 4);   /* about a quarter second's average */
+    A.slow = (A.slow || 0) + (fspd - (A.slow || 0)) * Math.min(1, dt * 1.2);   /* nearly a second's: footsteps jolt the quick one, not this */
     if (T.PUSH) {
       /* Since 19 December 2026 (Yarden; ?push=0 brings the old clutch back): a tilt only pushes. Tilting away from where the phone rests moves the value,
          by as much as the tilt goes further than it has been on this outing; bringing the phone back moves nothing, and the
@@ -1223,7 +1229,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
       if (!A.on) { if (!RA.on && !TA.on) G.from = stage.state(); A.on = true; A.side = side; A.peak = A.late ? far : EZ; A.late = false; A.quiet = t; A.pushed = 0; }   /* G.from: where things stood before this outing, to put back if it proves to be the phone being moved */   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
       if (side !== A.side) { A.side = side; A.peak = far; }
       if (far > A.peak) { const v = cur + side * (far - A.peak) / (2 * range); A.peak = far; A.quiet = t; A.pushed = t; return Math.max(0, Math.min(1, v)); }
-      if (A.spd >= Math.max(T.RELEASE_SPEED, 2 * G.w)) A.quiet = t;
+      if (A.slow >= Math.max(T.RELEASE_SPEED, 2.5 * G.w, 6)) A.quiet = t;   /* held at a new angle while walking (fourth recording): steps no longer keep the old rest, so the print stops creeping */
       else if (t - A.quiet > T.REST_MS) { A.on = false; A.rest = ang; A.held = ang; A.pend = 0; }   /* held still here a long while: this is where it rests now */
       return null;
     }
@@ -1259,7 +1265,8 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      - The hand's own wobble over the last two seconds sets the dead zone (in the clutch): a standing hand gets a wider one.
      - Shoved (a step, a hand-over) or spun fast: steering pauses until the phone is still again. */
   const G = stage._guard = { state: 'settle', since: 0, w: 0, from: null, pose: -1, spd: 0, lt: null, lr: null, buf: new Float32Array(240), i: 0, s1: 0, q1: 0, s2: 0, q2: 0, n: 0 };
-  Object.assign(T, { SETTLE_SPEED: 25, SETTLE_MS: 700, REPOS_DEG: 22, POSE_DEG: 22, OUT_MS: 3000, CROSS_MS: 600, SHOVE: 2.5, SPIN: 220, ZONE_K: 3, W_CAP: 4 });
+  Object.assign(T, { SETTLE_SPEED: 25, SETTLE_MS: 700, REPOS_DEG: 22, POSE_DEG: 22, OUT_MS: 3000, CROSS_MS: 600, SHOVE: 3, SPIN: 220, ZONE_K: 3, W_CAP: 4 });
+  /* SHOVE 3 m/s²: across four recordings the smoothed push peaked at 2.2 (a quick flick, standing) and 1.7 walking, so 3 leaves room and still catches a jolt */
   T.REST_MS = 2500;   /* was 6000: a new angle held steadily is adopted sooner, since the guard keeps chance pushes out */
   const POSE_AT = [12, 72, 112];   /* flat | in the hand | upright | over the face (degrees from flat) */
   const poseOf = (tip0, roll) => { if (Math.abs(roll) > 55) return 4; let k = 0; while (k < 3 && tip0 >= POSE_AT[k]) k++;
@@ -1267,6 +1274,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     return k; };
   function guard(t, dt, tip, roll) {
     const tip0 = sb;   /* the phone's own angle from flat (0) through upright (90) and over (past 90) */
+    G.sh = shove; G.sp = spin;   /* for the tuner and the tests */
     if (G.lt === null) G.since = t;   /* the wait for a steady hand starts at the first reading, not when the page opened */
     if (G.lt !== null && dt > 0) G.spd += (Math.hypot(tip - G.lt, roll - G.lr) / dt - G.spd) * Math.min(1, dt * 5); G.lt = tip; G.lr = roll;
     /* the hand's wobble: the spread of the angle over the last 120 frames (running sums), counting only frames near where the
@@ -1286,7 +1294,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     if (G.state === 'moving') { if (t - G.since > 300) restart('settle'); return false; }
     if (G.state === 'settle') {
       if (G.spd > T.SETTLE_SPEED) G.since = t;
-      else if (t - G.since > T.SETTLE_MS) { G.state = 'ready'; G.pose = pose; for (const A of [RA, TA]) { A.on = false; A.rest = null; } }
+      else if (t - G.since > T.SETTLE_MS) { G.state = 'ready'; G.pose = pose; for (const A of [RA, TA]) { A.on = false; A.rest = null; } G.n = G.i = 0; G.s1 = G.q1 = G.s2 = G.q2 = 0; G.w = 0; }   /* a fresh hand: the wobble is measured anew, not carried over from the pick-up */
       return false;
     }
     const far = Math.max(TA.rest === null ? 0 : Math.abs(tip - TA.rest), RA.rest === null ? 0 : Math.abs(roll - RA.rest));
