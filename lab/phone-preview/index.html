@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phone preview</title>
+<meta name="claude:search" content="A tool for seeing an image, a video, or a web page as it appears on phone screens. One main phone stands beside a typical Android and a typical iPhone, all scrolling together. Remarks can be pinned to any spot and copied as a list.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&amp;family=IBM+Plex+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root { --ground:#FFFFFF; --ink:#262422; --muted:#5F5A52; --warn:#F2C200; --laser:#E5322B; --done:#2F8F5B;
+  --serif:'EB Garamond', Garamond, 'Times New Roman', serif; --mono:'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; color:var(--ink); font:400 17px/1.5 var(--serif); display:flex;
+  background-color:var(--ground); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .14 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+button, select, input { font:500 13px/1 var(--mono); color:var(--ink); }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+a { color:var(--ink); text-underline-offset:3px; }
+[hidden] { display:none !important; }
+
+.tape { display:inline-block; background:var(--ink); color:#fff; font:700 12px/1 var(--mono); text-transform:uppercase;
+  letter-spacing:.01em; padding:5px 8px 4px; transform:rotate(-.6deg); white-space:nowrap; }
+.tape.alt { transform:rotate(.5deg); }
+.btn { min-height:34px; padding:0 12px; border:1px solid var(--ink); border-radius:0; background:#fff; cursor:pointer; white-space:nowrap; }
+.btn.primary { background:var(--ink); color:#fff; }
+.btn.primary:hover { background:repeating-linear-gradient(45deg,var(--ink) 0 2.4px,#4a4642 2.4px 4.8px); }
+.btn:disabled { opacity:.4; cursor:default; }
+select, input[type=text], input[type=number] { min-height:34px; border:1px solid var(--ink); border-radius:0; background:#fff; padding:0 8px; }
+input[type=number] { width:72px; }
+
+/* the panel: controls down the side, so the phones get the window's whole height */
+.panel { flex:none; width:264px; overflow-y:auto; padding:18px 18px 24px; border-right:1px solid rgba(38,36,34,.35); display:flex; flex-direction:column; gap:18px; }
+.panel h1 { margin:0; font:500 26px/1 var(--serif); }
+.sec { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
+.sec > .tape { align-self:flex-start; margin-bottom:2px; }
+.sec .hint { font:400 12px/1.4 var(--mono); color:var(--muted); margin:0; text-wrap:pretty; }
+.sec .btn { width:100%; }
+.pair { display:flex; gap:6px; }
+.pair input { flex:1; min-width:0; }
+.pair .btn { width:auto; }
+.sitebar { display:flex; flex-wrap:wrap; gap:4px; align-items:stretch; min-width:0; max-width:100%; }
+.btn.ico { width:34px; min-width:34px; min-height:30px; padding:0; display:flex; align-items:center; justify-content:center; }
+.siteadr { flex:1 1 100%; order:-1; min-width:0; border:1px solid var(--ink); padding:0 8px; font:400 12px/28px var(--mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:#fff; }
+.thumb.wide { grid-column:1 / -1; aspect-ratio:auto; min-height:30px; text-align:left; }
+.thumb.wide .tx { font:400 12px/28px var(--mono); padding:0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; word-break:normal; }
+.seg { display:flex; flex-wrap:wrap; }
+.seg button { flex:1; min-height:34px; padding:0 8px; border:1px solid var(--ink); background:#fff; cursor:pointer; margin-left:-1px; white-space:nowrap; }
+.seg button:first-child { margin-left:0; }
+.seg button[aria-pressed=true], .opts button[aria-pressed=true] { background:var(--ink); color:#fff; }
+.opts { display:flex; flex-direction:column; }
+.opts button { text-align:left; padding:7px 10px 8px; border:1px solid var(--ink); background:#fff; cursor:pointer; margin-top:-1px; line-height:1.25; }
+.opts button:first-child { margin-top:0; }
+.opts button small { display:block; font:400 11px/1.3 var(--mono); color:var(--muted); margin-top:2px; }
+.opts button[aria-pressed=true] small { color:#d9d6d2; }
+.chk { display:flex; align-items:center; gap:8px; font:500 13px/1.2 var(--mono); cursor:pointer; min-height:24px; }
+.chk input { accent-color:var(--ink); width:15px; height:15px; margin:0; flex:none; }
+.linkbtn { background:none; border:0; padding:0; text-decoration:underline; text-underline-offset:3px; cursor:pointer; font:400 12px/1.4 var(--mono); color:var(--muted); align-self:flex-start; }
+
+/* opened files */
+.strip { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+.strip:empty { display:none; }
+.thumb { position:relative; aspect-ratio:1; border:1px solid var(--ink); padding:0; background:#fff; cursor:pointer; overflow:hidden; }
+.thumb img, .thumb video { width:100%; height:100%; object-fit:cover; display:block; }
+.thumb .tx { font:500 9px/1.1 var(--mono); padding:3px; word-break:break-all; }
+.thumb[aria-pressed=true] { outline:3px solid var(--ink); outline-offset:1px; }
+.thumb .x { position:absolute; top:0; right:0; width:18px; height:18px; background:var(--ink); color:#fff; font:700 12px/18px var(--mono); text-align:center; opacity:0; }
+.thumb:hover .x, .thumb:focus-visible .x { opacity:1; }
+
+/* stage */
+.stage { flex:1; min-width:0; overflow:auto; display:flex; align-items:flex-start; justify-content:safe center; gap:40px; padding:18px 24px 16px; position:relative; }
+.slot.main .body { border-width:3px; }
+.slot:not(.main) .tape { background:#fff; color:var(--ink); outline:1.5px solid var(--ink); outline-offset:-1.5px; }
+.cue { position:fixed; left:calc(264px + (100vw - 264px) / 2); bottom:14px; transform:translateX(-50%); box-shadow:0 2px 10px rgba(0,0,0,.2); z-index:5; background:var(--warn); color:var(--ink); font:500 12px/1 var(--mono); padding:6px 10px; white-space:nowrap; }
+@media (max-width:860px) { body { flex-direction:column; height:auto; } .panel { width:auto; border-right:0; overflow:visible; } .stage { min-height:90vh; } }
+.slot { display:flex; flex-direction:column; align-items:center; gap:8px; flex:none; }
+.slot .head { display:flex; align-items:center; justify-content:center; gap:8px; max-width:100%; }
+.slot select { min-height:28px; font-size:12px; min-width:0; flex:0 1 220px; }
+.read { font:400 12px/1.45 var(--mono); color:var(--muted); text-align:center; max-width:100%; text-wrap:balance; }
+.badge { display:inline-block; margin-top:5px; padding:4px 8px 4px; border:1px solid var(--ink); color:var(--ink); font:500 12px/1.2 var(--mono); cursor:help; }
+.badge.soft { background:var(--warn); border-color:var(--warn); }
+.box { position:relative; flex:none; }
+.phone { position:absolute; left:0; top:0; transform-origin:0 0; }
+/* the body: a line drawing, with dimension marks */
+.body { position:absolute; inset:0; border:1.5px solid var(--ink); background:#fff; }
+.screen { position:absolute; overflow:hidden; background:var(--scr, #111); }
+.content { position:absolute; left:0; right:0; overflow:auto; scrollbar-width:none; }
+.content::-webkit-scrollbar { display:none; }
+.content > img, .content > video { display:block; }
+.content.width > img, .content.width > video { width:100%; height:auto; }
+.content.fill > img, .content.fill > video, .content.fit > img, .content.fit > video { width:100%; height:100%; }
+.content.fill > img, .content.fill > video { object-fit:cover; }
+.content.fit > img, .content.fit > video { object-fit:contain; }
+.content.fit, .content.fill { overflow:hidden; }
+.content.actual > img, .content.actual > video { margin:0 auto; max-width:none; }
+.content > iframe { border:0; width:100%; height:100%; display:block; background:#fff; }
+.empty { position:absolute; inset:0; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; text-align:center; padding:28px;
+  color:#cfcbc6; font:400 18px/1.4 var(--mono); }
+.empty b { color:#fff; font-weight:500; font-size:24px; }
+.empty .btn { font-size:18px; min-height:48px; padding:0 20px; }
+/* system chrome, drawn over the screen */
+.sys { position:absolute; left:0; right:0; pointer-events:none; color:#fff; font:600 14px/1 -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.sys.light { color:#000; }
+.status { top:0; display:flex; align-items:center; justify-content:space-between; }
+.status .r { display:flex; gap:5px; align-items:center; }
+.status .r span { display:inline-block; }
+.cut { position:absolute; background:#000; pointer-events:none; }
+.homebar { position:absolute; left:50%; transform:translateX(-50%); height:5px; border-radius:3px; background:currentColor; }
+.addr { position:absolute; left:0; right:0; display:flex; align-items:center; pointer-events:none; }
+.addr .pill { flex:1; height:36px; border-radius:18px; display:flex; align-items:center; padding:0 14px; font:400 14px/1 -apple-system, Roboto, sans-serif; color:#555; background:#eee; overflow:hidden; white-space:nowrap; }
+.guide { position:absolute; left:0; right:0; border-top:1px dashed var(--laser); pointer-events:none; }
+.dim { position:absolute; font:500 11px/1 var(--mono); color:var(--muted); white-space:nowrap; }
+
+/* remarks */
+.remarking .content { cursor:crosshair; }
+.remarking .content iframe:not(.bridged) { pointer-events:none; }
+.remarking .screen { outline:2px dashed var(--ink); outline-offset:3px; }
+.pin { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; padding:0;
+  background:var(--warn); color:var(--ink); border:2px solid var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.45); z-index:3; cursor:pointer; font:700 12px/20px var(--mono); text-align:center; }
+.pin.away { background:#FBE9A0; }
+.areabox { position:absolute; box-sizing:border-box; border:2px solid var(--warn); background:rgba(242,194,0,.16); pointer-events:none; z-index:2; }
+.areabox.away { border-style:dashed; } .areabox.done { border-color:var(--done); background:rgba(47,143,91,.10); }
+.areabox.live { border:2px dashed var(--ink); background:rgba(242,194,0,.22); }
+.pin.done { background:var(--done); color:#fff; border-color:#fff; }
+.rlist .n { width:20px; height:20px; border-radius:50%; background:var(--warn); border:1.5px solid var(--ink); text-align:center; line-height:17px !important; font-size:11px !important; }
+.rlist li.done { color:var(--muted); }
+.rlist li.done .n { background:var(--done); color:#fff; border-color:var(--done); }
+.rlist li.done .w { color:var(--done); }
+.rlist li.done .w:first-of-type::before { content:'Treated · '; }
+#noteMic { flex:1; }
+#noteMic[aria-pressed=true] { background:var(--warn); }
+#noteMic[aria-pressed=true]::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--laser); margin-right:8px; }
+#micLang { min-height:34px; }
+#remBtn[aria-pressed=true] { background:var(--warn); border-color:var(--ink); color:var(--ink); }
+.note { position:fixed; z-index:30; width:300px; background:#fff; border:1.5px solid var(--ink); padding:10px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+.note textarea, #remGeneral { width:100%; min-height:70px; border:1px solid var(--ink); border-radius:0; font:400 16px/1.35 var(--serif); padding:6px; resize:vertical; color:var(--ink); }
+#remGeneral { min-height:48px; font-size:15px; }
+.note .where { font:500 11px/1.4 var(--mono); color:var(--muted); margin:0 0 8px; }
+.note .row { margin-top:8px; }
+#noteThread { max-height:240px; overflow-y:auto; }
+#noteThread:empty { display:none; }
+.msg { margin:0 0 6px 22px; padding:6px 8px 7px; border:1px solid var(--ink); background:#fff; font:400 15px/1.35 var(--serif); overflow-wrap:anywhere; }
+.msg b { display:block; font:500 10px/1.3 var(--mono); color:var(--muted); text-transform:uppercase; margin-bottom:2px; }
+.msg.claude { margin:0 22px 6px 0; border-color:var(--done); background:#EEF6F1; }
+.msg.claude b { color:var(--done); }
+.rlist .w.c { color:var(--done); }
+.rlist { list-style:none; margin:0; padding:0; }
+.rlist li { display:grid; grid-template-columns:22px 1fr; gap:8px; padding:7px 0 9px; cursor:pointer; font-size:15px; line-height:1.3;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='4' preserveAspectRatio='none'%3E%3Cpath d='M0 2.1 C60 1.4 110 2.7 170 2 S290 1.3 330 2.3 S380 2.6 400 1.9' fill='none' stroke='%23262422' stroke-opacity='.5' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/100% 4px no-repeat; }
+.rlist .n { font:700 12px/1.6 var(--mono); }
+.rlist .w { display:block; font:400 11px/1.4 var(--mono); color:var(--muted); }
+.copied { font:400 12px/1.4 var(--mono); color:var(--muted); min-height:17px; }
+
+/* dialogs */
+dialog { border:1.5px solid var(--ink); border-radius:0; padding:22px 24px; max-width:min(560px, 94vw); color:var(--ink); background:#fff; }
+dialog::backdrop { background:rgba(38,36,34,.35); }
+dialog h2 { margin:10px 0 8px; font:500 24px/1.2 var(--serif); }
+dialog p { margin:0 0 12px; text-wrap:pretty; }
+.card { width:calc(85.6mm); height:calc(53.98mm); border:1.5px solid var(--ink); border-radius:3mm; margin:14px 0;
+  background:repeating-linear-gradient(45deg, #fff 0 4px, #f1efec 4px 8px); }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+.row input[type=range] { flex:1; accent-color:var(--ink); }
+
+.drop { position:fixed; inset:12px; border:2px dashed var(--ink); background:rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; font:500 18px/1 var(--mono); z-index:20; pointer-events:none; }
+
+/* opened on a phone: what this phone reports */
+.mine { flex:1; padding:24px 20px; font:500 15px/1.6 var(--mono); }
+.mine .big { font-size:30px; line-height:1.2; margin:10px 0 16px; color:var(--ink); }
+</style>
+</head>
+<body>
+
+<section class="mine" id="mine" hidden>
+  <span class="tape">This phone</span>
+  <div class="big" id="mineSize"></div>
+  <div id="mineMore"></div>
+  <p style="font-family:var(--serif);font-size:17px">These are the numbers to use for this phone. On the computer, pick <b>Custom</b> in the main phone's menu and type in the width, height, and pixel ratio. <a href="#" id="mineGo">Open the full tool here anyway</a></p>
+</section>
+
+<aside class="panel" id="bar">
+  <h1>Phone preview</h1>
+
+  <div class="sec">
+    <span class="tape">File</span>
+    <button class="btn primary" id="openBtn" type="button">Open images or videos</button>
+    <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+    <div class="pair"><input type="text" id="url" placeholder="or a link to a page" aria-label="Link to a page or image"><button class="btn" id="urlBtn" type="button">Load</button></div>
+    <p class="hint">Or drop files anywhere, or paste.</p>
+    <div class="strip" id="strip"></div>
+    <div class="sitebar" id="siteNav" hidden><button class="btn ico" id="siteBack" type="button" title="Back" aria-label="Back"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M16 10H5"/><path d="M9 5l-5 5 5 5"/></svg></button><button class="btn ico" id="siteHome" type="button" title="Home: the site's first page" aria-label="Home"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M3.5 9.5L10 4l6.5 5.5"/><path d="M5.5 9v7h3.2v-4h2.6v4h3.2V9"/></svg></button><button class="btn ico" id="siteRef" type="button" title="Refresh: open this page again from the top" aria-label="Refresh"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M15.5 10a5.5 5.5 0 1 1-1.7-4"/><path d="M14.2 2.8v3.4h-3.4"/></svg></button><span class="siteadr" id="siteAt"></span></div>
+  </div>
+
+  <div class="sec">
+    <span class="tape alt">Remarks <span id="remCount"></span></span>
+    <button class="btn" id="remBtn" type="button" aria-pressed="false">Add a remark</button>
+    <p class="hint" id="remHint">Then click a spot, or drag a rectangle around something. Shortcut: R.</p>
+    <ol class="rlist" id="rlist"></ol>
+    <div id="remTools" hidden class="sec">
+      <textarea id="remGeneral" placeholder="A general remark (optional)" aria-label="General remark"></textarea>
+      <button class="btn primary" id="remSend" type="button" hidden title="Sends the new remarks straight to the Claude session that made this preview">Send to Claude</button>
+      <button class="btn primary" id="remCopy" type="button">Copy all for Claude</button>
+      <div class="pair"><button class="btn" id="remSave" type="button" style="flex:1">Download</button><button class="btn" id="remClear" type="button" style="flex:1">Clear</button></div>
+      <button class="btn" id="remTreated" type="button" hidden>Clear treated</button>
+      <span class="copied" id="remCopied"></span>
+    </div>
+  </div>
+
+  <div class="sec">
+    <span class="tape">Placement</span>
+    <div class="opts" id="fitSeg" role="group" aria-label="How the file sits on the screen">
+      <button type="button" data-v="width">Full width<small>Scrolls, like a page or a post</small></button>
+      <button type="button" data-v="fill">Fill the screen<small>Crops, like a story or a reel</small></button>
+      <button type="button" data-v="fit">Whole file<small>Nothing cropped, bars around it</small></button>
+      <button type="button" data-v="actual">Pixel for pixel<small>One file pixel per screen pixel</small></button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <span class="tape alt">Around it</span>
+    <div class="seg" id="modeSeg" role="group" aria-label="What is around the file">
+      <button type="button" data-v="full" title="Edge to edge, the status bar over it">Full screen</button>
+      <button type="button" data-v="browser" title="Inside Chrome or Safari, with their bars">In a browser</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="bars" checked> Clock, camera, and bars</label>
+    <label class="chk"><input type="checkbox" id="guides"> Safe-area lines</label>
+  </div>
+
+  <div class="sec">
+    <span class="tape">View</span>
+    <div class="seg" id="zoomSeg" role="group" aria-label="Size on this monitor">
+      <button type="button" data-v="fit" title="As large as the window allows, all phones on one scale">Fit window</button>
+      <button type="button" data-v="real" title="The true physical size of each phone">Real size</button>
+      <button type="button" data-v="big" title="Enlarged, for reading detail: one page pixel per monitor pixel. The phone's own screen is about three times finer still">Close up</button>
+    </div>
+    <button class="linkbtn" id="recal" type="button" hidden>Calibrate real size again</button>
+    <label class="chk"><input type="checkbox" id="compare" checked> Android and iPhone beside it</label>
+  </div>
+
+</aside>
+<main class="stage" id="stage"></main>
+<div class="drop" id="drop" hidden>Drop images or videos</div>
+
+<dialog id="cal">
+  <span class="tape">Real size</span>
+  <h2>Match a bank card</h2>
+  <p>Hold any bank or ID card against the monitor and drag the slider until the outline is the same size as the card. This is asked once and remembered on this computer.</p>
+  <div class="card" id="calCard"></div>
+  <div class="row"><input type="range" id="calRange" min="2" max="8" step="0.005" aria-label="Pixels per millimetre"><span class="read" id="calVal"></span></div>
+  <div class="row"><button class="btn primary" id="calOk" type="button">Done</button><button class="btn" id="calCancel" type="button">Cancel</button></div>
+</dialog>
+
+<dialog id="custom">
+  <span class="tape">Custom</span>
+  <h2>Your own phone</h2>
+  <p>Open this page on the phone: it shows its own width, height, and pixel ratio. Type them here.</p>
+  <div class="row">
+    <label class="chk">W <input type="number" id="cW" min="200" max="1200"></label>
+    <label class="chk">H <input type="number" id="cH" min="300" max="2400"></label>
+    <label class="chk">Ratio <input type="number" id="cD" min="1" max="5" step="0.005"></label>
+  </div>
+  <div class="row">
+    <label class="chk">System <select id="cOs"><option value="android">Android</option><option value="ios">iOS</option></select></label>
+    <label class="chk">Screen <input type="number" id="cIn" min="4" max="9" step="0.1"> in</label>
+  </div>
+  <div class="row"><button class="btn primary" id="cOk" type="button">Use it</button><button class="btn" id="cCancel" type="button">Cancel</button></div>
+</dialog>
+
+<div class="note" id="note" hidden>
+  <div class="where" id="noteWhere"></div>
+  <div id="noteThread"></div>
+  <textarea id="noteText" aria-label="Remark" placeholder="What should change here?"></textarea>
+  <div class="row"><button class="btn primary" id="noteOk" type="button">Save</button><button class="btn" id="noteCancel" type="button">Cancel</button><button class="btn" id="noteDel" type="button" hidden>Delete</button></div>
+  <div class="row" id="micRow" hidden><button class="btn" id="noteMic" type="button" aria-pressed="false">Speak</button>
+    <select id="micLang" aria-label="Language to listen for" hidden><option value="">Auto</option><option value="en-US">English</option><option value="he-IL">עברית</option></select></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* Sizes are CSS pixels (points on iPhone): the width and height a page or an app lays itself out in.
+   mm is the screen's physical width, worked out from its diagonal and pixel count; it drives Real size.
+   cut: the camera in the screen. island and notch are iPhone shapes, hole is an Android punch-hole. */
+const DEVICES = {
+  pixel8pro:   { name:'Pixel 8 Pro',              os:'android', w:448, h:998, dpr:3,     mm:69.7, cut:'hole',   px:'1344×2992', note:'Full resolution, default display size' },
+  pixel8proH:  { name:'Pixel 8 Pro, high res',    os:'android', w:412, h:917, dpr:2.447, mm:69.7, cut:'hole',   px:'1008×2244', note:'The 1008×2244 setting' },
+  android:     { name:'Typical Android',          os:'android', w:384, h:832, dpr:2.8125, mm:68.1, cut:'hole',  px:'1080×2340', note:'Galaxy A5x and S Ultra: the most common screen in Israel' },
+  android360:  { name:'Small Android',            os:'android', w:360, h:800, dpr:3,     mm:67.7, cut:'hole',   note:'Galaxy A1x–A3x; the narrowest common width' },
+  galaxyS:     { name:'Galaxy S24/S25',           os:'android', w:360, h:780, dpr:3,     mm:66.0, cut:'hole',   note:'' },
+  redmi:       { name:'Xiaomi Redmi Note',        os:'android', w:393, h:873, dpr:2.75,  mm:69.1, cut:'hole',   note:'' },
+  android412:  { name:'Large Android',            os:'android', w:412, h:915, dpr:2.625, mm:64.6, cut:'hole',   note:'Pixel 8 and 9' },
+  iphone:      { name:'Typical iPhone',           os:'ios',     w:414, h:896, dpr:2,     mm:65.0, cut:'notch',  note:'iPhone 11 and XR: the most common iPhone screen in Israel' },
+  iphone390:   { name:'iPhone 12–14, 16e',        os:'ios',     w:390, h:844, dpr:3,     mm:64.6, cut:'notch',  note:'' },
+  iphone15:    { name:'iPhone 15/16',             os:'ios',     w:393, h:852, dpr:3,     mm:64.9, cut:'island', note:'iPhone 16 was the best-selling phone in Israel in 2025' },
+  iphone17:    { name:'iPhone 17, 16/17 Pro',     os:'ios',     w:402, h:874, dpr:3,     mm:66.9, cut:'island', note:'' },
+  iphoneMax:   { name:'iPhone Pro Max',           os:'ios',     w:440, h:956, dpr:3,     mm:73.3, cut:'island', note:'16 and 17 Pro Max' },
+  custom:      { name:'Custom',                   os:'android', w:412, h:915, dpr:3,     mm:68,   cut:'hole',   note:'Your numbers' },
+};
+const ROLE = ['Main', 'Android', 'iPhone'];
+const DEFAULT_SLOTS = ['pixel8pro', 'android', 'iphone'];
+
+const $ = id => document.getElementById(id);
+const store = (() => { try { return JSON.parse(localStorage.getItem('phonePreview') || '{}'); } catch { return {}; } })();
+const S = Object.assign({ slots:DEFAULT_SLOTS.slice(), fit:'width', mode:'full', zoom:'fit', bars:true, guides:false, compare:true, pxmm:null, custom:null, url:'' }, store);
+if (S.custom) Object.assign(DEVICES.custom, S.custom);
+S.slots = S.slots.map((k, i) => DEVICES[k] ? k : DEFAULT_SLOTS[i]);
+const save = () => { const { slots, fit, mode, zoom, bars, guides, compare, pxmm, custom, url } = S;
+  try { localStorage.setItem('phonePreview', JSON.stringify({ slots, fit, mode, zoom, bars, guides, compare, pxmm, custom, url })); } catch {} };
+
+let assets = [];     // { kind:'image'|'video'|'page', src, name, nw, nh }
+let current = -1;
+
+/* opened on a phone: show what the phone reports, which is what the tool needs */
+const onPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+if (onPhone && !sessionStorage.getItem('ppFull')) {
+  $('mine').hidden = false; $('bar').hidden = true; $('stage').hidden = true;
+  const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height), d = devicePixelRatio;
+  $('mineSize').textContent = `${w} × ${h}`;
+  $('mineMore').innerHTML = `pixel ratio ${+d.toFixed(3)}<br>${Math.round(w*d)} × ${Math.round(h*d)} device pixels<br>browser window now ${innerWidth} × ${innerHeight}`;
+  $('mineGo').onclick = e => { e.preventDefault(); sessionStorage.setItem('ppFull', '1'); location.reload(); };
+}
+
+/* system bars, in CSS px, per platform and camera. These are close approximations, not exact for every model. */
+function chrome(d) {
+  const ios = d.os === 'ios';
+  const status = ios ? (d.cut === 'notch' ? 47 : (d.w >= 400 ? 62 : 59)) : 32;
+  const bottom = ios ? 34 : 24;                // home indicator, Android gesture bar
+  const top = ios ? 0 : 56;                    // Chrome's address bar, under the status bar
+  const tool = ios ? 83 : 0;                   // Safari's bottom bar, above the home indicator
+  return { status, bottom, top, tool };
+}
+
+function contentBox(d) {
+  const c = chrome(d);
+  if (S.mode === 'browser') return { y: c.status + c.top, h: d.h - c.status - c.top - c.tool - c.bottom };
+  return { y: 0, h: d.h };
+}
+
+/* the camera cut-out */
+function cutHTML(d) {
+  if (d.cut === 'hole') return `<div class="cut" style="left:${d.w/2-6}px;top:12px;width:12px;height:12px;border-radius:50%"></div>`;
+  if (d.cut === 'island') return `<div class="cut" style="left:${d.w/2-63}px;top:11px;width:126px;height:37px;border-radius:19px"></div>`;
+  return `<div class="cut" style="left:${d.w/2-81}px;top:0;width:162px;height:33px;border-radius:0 0 20px 20px"></div>`;
+}
+
+function statusHTML(d, c, light) {
+  const ios = d.os === 'ios';
+  const pad = ios ? (d.cut === 'notch' ? '0 28px 0 34px' : '0 30px 0 38px') : '0 18px 0 20px';
+  const batt = `<span style="width:${ios?25:9}px;height:${ios?12:15}px;border:1.5px solid currentColor;border-radius:${ios?4:2}px;opacity:.9"></span>`;
+  const sig = `<svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>`;
+  return `<div class="sys status${light?' light':''}" style="height:${c.status}px;padding:${pad};${ios?'padding-top:'+(d.cut==='notch'?4:6)+'px':''}">
+    <span>${ios ? '9:41' : '12:30'}</span><span class="r">${sig}${batt}</span></div>`;
+}
+
+function phoneHTML(d, slotIndex) {
+  const c = chrome(d), b = 12, rad = d.os === 'ios' ? 46 : 34;
+  const W = d.w + 2*b, H = d.h + 2*b;
+  const cb = contentBox(d);
+  const browser = S.mode === 'browser';
+  let over = '';
+  if (S.bars) {
+    if (browser) {
+      over += `<div class="sys" style="top:0;height:${c.status}px;background:#fff"></div>` + statusHTML(d, c, true);
+      if (d.os === 'android') over += `<div class="addr" style="top:${c.status}px;height:${c.top}px;padding:0 12px;background:#fff"><div class="pill">yardenamir.com</div></div>`;
+      else over += `<div class="addr" style="top:${d.h-c.bottom-c.tool}px;height:${c.tool}px;padding:6px 16px 0;align-items:flex-start;background:#f6f6f6"><div class="pill" style="justify-content:center;height:44px;border-radius:22px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)">yardenamir.com</div></div>`;
+      over += `<div class="sys" style="bottom:0;height:${c.bottom}px;background:${d.os==='ios'?'#f6f6f6':'#fff'}"></div>`;
+      over += `<div class="sys light" style="bottom:0;height:${c.bottom}px"><div class="homebar" style="bottom:${d.os==='ios'?8:9}px;width:${d.os==='ios'?134:108}px;${d.os==='android'?'height:4px;':''}opacity:.85"></div></div>`;
+    } else {
+      over += `<div class="sys" style="top:0;height:${c.status+20}px;background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))"></div>` + statusHTML(d, c, false);
+      over += `<div class="sys" style="bottom:0;height:${c.bottom}px"><div class="homebar" style="bottom:${d.os==='ios'?8:9}px;width:${d.os==='ios'?134:108}px;${d.os==='android'?'height:4px;':''}opacity:.9"></div></div>`;
+    }
+  }
+  let guides = '';
+  if (S.guides) {
+    const lines = browser ? [cb.y, cb.y + cb.h] : [c.status, d.h - c.bottom];
+    guides = lines.map(y => `<div class="guide" style="top:${y}px"></div>`).join('');
+  }
+  return `<div class="phone" style="width:${W}px;height:${H}px">
+    <div class="body" style="border-radius:${rad+b}px"></div>
+    <div class="screen" style="left:${b}px;top:${b}px;width:${d.w}px;height:${d.h}px;border-radius:${rad}px">
+      <div class="content ${S.fit}" data-slot="${slotIndex}" style="top:${cb.y}px;height:${cb.h}px"></div>
+      ${over}${cutHTML(d)}${guides}
+    </div></div>`;
+}
+
+function optionsHTML(sel) {
+  return Object.entries(DEVICES).map(([k, d]) => `<option value="${k}"${k===sel?' selected':''}>${d.name} · ${d.w}×${d.h}</option>`).join('');
+}
+
+/* build the stage */
+const stage = $('stage');
+function render() {
+  const slots = S.compare ? S.slots : [S.slots[0]];
+  stage.innerHTML = slots.map((k, i) => `<div class="slot${i?'':' main'}" data-i="${i}">
+      <div class="head"><span class="tape${i?' alt':''}">${ROLE[i]}</span><select aria-label="${ROLE[i]} phone">${optionsHTML(k)}</select></div>
+      <div class="box">${phoneHTML(DEVICES[k], i)}</div>
+      <div class="read"></div></div>`).join('');
+  if (remarking) stage.insertAdjacentHTML('afterbegin', '<div class="cue">Click a spot, or drag a rectangle around something. Esc to finish.</div>');
+  stage.querySelectorAll('.slot select').forEach(sel => sel.addEventListener('change', e => {
+    const i = +e.target.closest('.slot').dataset.i;
+    if (e.target.value === 'custom') { openCustom(i); return; }
+    S.slots[i] = e.target.value; save(); render();
+  }));
+  $('recal').hidden = !(S.zoom === 'real' && S.pxmm);
+  fill(); layout();
+}
+
+/* scale: Fit puts all phones on one scale, so a CSS pixel is the same size on each, as it nearly is in the hand.
+   Real size uses each phone's own millimetres. */
+function layout() {
+  const slots = [...stage.querySelectorAll('.slot')];
+  if (!slots.length) return;
+  const ds = slots.map(s => DEVICES[S.slots[+s.dataset.i]]);
+  const b = 12;
+  let scales;
+  if (S.zoom === 'real' && S.pxmm) {
+    scales = ds.map(d => S.pxmm * d.mm / d.w);
+  } else if (S.zoom === 'big') {
+    scales = ds.map(() => 1);
+  } else {
+    const availH = stage.clientHeight - 34 - 36 - 84;
+    const availW = stage.clientWidth - 48 - 40 * (ds.length - 1);
+    const sumW = ds.reduce((a, d) => a + d.w + 2*b, 0);
+    const maxH = Math.max(...ds.map(d => d.h + 2*b));
+    const s = Math.max(0.2, Math.min(availH / maxH, availW / sumW, 1.5));
+    scales = ds.map(() => s);
+  }
+  slots.forEach((slot, j) => {
+    const d = ds[j], q = d.w * (devicePixelRatio || 1), s = Math.max(1, Math.round(scales[j] * q)) / q, W = d.w + 2*b, H = d.h + 2*b;   /* the screen's width lands on whole monitor pixels, so the page keeps its exact width */
+    const box = slot.querySelector('.box'), ph = slot.querySelector('.phone');
+    box.style.width = W*s + 'px'; box.style.height = H*s + 'px';
+    ph.style.zoom = s;   /* zoom, not a transform: the page is drawn again at the smaller size, so its text stays sharp */
+    slot.style.width = Math.max(W*s, 170) + 'px';
+    slot.dataset.scale = s;
+  });
+  readouts();
+  drawPins();
+}
+
+/* put the current asset into every screen */
+function fill() {
+  const a = assets[current];
+  stage.querySelectorAll('.content').forEach(el => {
+    const d = DEVICES[S.slots[+el.dataset.slot]];
+    el.innerHTML = '';
+    if (!a) { el.innerHTML = +el.dataset.slot === 0
+        ? `<div class="empty"><b>Drop a file here</b><button class="btn" type="button" data-open>Open images or videos</button><span>or paste a screenshot</span></div>`
+        : `<div class="empty"><span>The same file,<br>on ${d.os === 'ios' ? 'an iPhone' : 'an Android'}</span></div>`; return; }
+    let m;
+    if (a.kind === 'image') { m = new Image(); m.src = a.src; m.alt = a.name; m.decoding = 'async'; }
+    else if (a.kind === 'video') { m = document.createElement('video'); m.src = a.src; m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
+    else { m = document.createElement('iframe'); m.title = a.name; m.setAttribute('referrerpolicy', 'no-referrer');
+      if (a.doc != null) { m.className = 'bridged'; m.setAttribute('sandbox', 'allow-scripts'); const slotNo = +el.dataset.slot;
+        /* a page measures its screen the moment it opens, and a new frame can report no size, or a wrong one, for its first moments (worse in a slow viewer).
+           So a blank primer goes in first and says what size it sees; the page itself opens once that is the phone's size */
+        m._mk = () => withBridge(a, slotNo, [m.clientWidth, m.clientHeight, m._tries || 0]); m._wait = true; m.srcdoc = PRIMER; m._t = setTimeout(() => openDoc(m), 2500); }
+      else m.src = a.src; }
+    if (S.fit === 'actual' && a.nw && a.kind !== 'page') m.style.width = (a.nw / d.dpr) + 'px';
+    el.appendChild(m);
+    if (a.kind === 'video') m.play().catch(() => {});
+  });
+  const where = a && a.kind === 'page' ? (a.site ? (siteHost + (a.at || '')) || a.name : a.name) : 'yardenamir.com';
+  stage.querySelectorAll('.pill').forEach(el => { el.textContent = where; });
+  syncVideos();
+  readouts();
+  stage.querySelectorAll('.content img, .content video').forEach(m => m.addEventListener(m.tagName === 'IMG' ? 'load' : 'loadedmetadata', drawPins, { once:true }));
+  drawPins();
+}
+
+function syncVideos() {
+  const vs = [...stage.querySelectorAll('video')];
+  if (vs.length < 2) return;
+  const lead = vs[0];
+  lead.ontimeupdate = () => vs.slice(1).forEach(v => { if (Math.abs(v.currentTime - lead.currentTime) > 0.15) v.currentTime = lead.currentTime; });
+}
+
+/* under each phone: what it is, and whether the file is sharp there */
+function readouts() {
+  const a = assets[current];
+  stage.querySelectorAll('.slot').forEach(slot => {
+    const d = DEVICES[S.slots[+slot.dataset.i]];
+    const cb = contentBox(d);
+    const px = d.px || `${Math.round(d.w*d.dpr)}×${Math.round(d.h*d.dpr)}`;
+    const lines = [];
+    if (d.note) lines.push(d.note);
+    if (S.zoom === 'real' && S.pxmm) lines.push(`Shown at real size, ${d.mm}mm wide`);
+    let badge = '';
+    if (a && a.nw && a.kind !== 'page') {
+      let shownW;   // CSS px across which the file's width is spread
+      const ar = a.nw / a.nh, boxAr = d.w / cb.h;
+      if (S.fit === 'width') shownW = d.w;
+      else if (S.fit === 'fill') shownW = ar > boxAr ? cb.h * ar : d.w;
+      else if (S.fit === 'fit') shownW = ar > boxAr ? d.w : cb.h * ar;
+      else shownW = a.nw / d.dpr;
+      const need = Math.round(shownW * d.dpr), ok = a.nw / need >= 0.97;
+      const tip = `The file is ${a.nw}px wide. Placed like this, the ${d.name} draws it across ${need} of its own pixels (screen ${px}px).`;
+      badge = ok ? `<span class="badge" title="${tip}">Sharp</span>` : `<span class="badge soft" title="${tip}">Soft: export ${need}px wide</span>`;
+      if (S.fit === 'fill') { const c = ar > boxAr ? Math.round((1 - boxAr/ar)*100) : Math.round((1 - ar/boxAr)*100);
+        if (c > 0) lines.push(`${c}% of the ${ar > boxAr ? 'width' : 'height'} is cropped`); }
+    }
+    slot.querySelector('.read').innerHTML = lines.join('<br>') + (badge ? (lines.length ? '<br>' : '') + badge : '');
+  });
+}
+
+stage.addEventListener('click', e => { if (e.target.closest('[data-open]')) $('file').click(); });
+
+/* one scroll position for all screens, as a fraction of each */
+let syncing = false;
+stage.addEventListener('scroll', e => {
+  const el = e.target;
+  if (!el.classList || !el.classList.contains('content') || syncing) return;
+  const f = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
+  syncing = true;
+  stage.querySelectorAll('.content').forEach(o => { if (o !== el) o.scrollTop = f * (o.scrollHeight - o.clientHeight); });
+  requestAnimationFrame(() => { syncing = false; });
+}, true);
+
+/* A page whose HTML the tool can read (one bundled beside it, or one on the same site) is put in each phone with a
+   small script added, the bridge: it reports scrolling and clicks, and draws the remark pins on the page itself.
+   Any other page goes in as a plain frame: it scrolls, but each phone on its own, and remarks land by screen position. */
+const BRIDGE = `(() => {
+  const slot = __SLOT__, de = document.documentElement, say = m => parent.postMessage(Object.assign({ pp:1, slot }, m), '*');
+  const max = () => Math.max(1, de.scrollHeight - innerHeight);
+  let quiet = 0, rem = false, pins = [];
+  /* the page is about to measure its screen. If this document has opened at any size but the phone's (a new frame can, for a moment), stop it here and ask to be opened again */
+  { const [W, H, T] = __WH__; if (T < 6 && W && (Math.abs(innerWidth - W) > 2 || Math.abs(innerHeight - H) > 3)) { say({ t:'again' }); try { self.stop(); } catch {} throw new Error('phone preview: opened at ' + innerWidth + '×' + innerHeight + ', not ' + W + '×' + H + '; opening again'); }
+    /* and if the size wobbles in the first seconds, the page may have measured the wrong one: open again once it settles */
+    const t0 = performance.now(); let off = false; if (T < 6 && W) addEventListener('resize', () => { if (performance.now() - t0 > 4000) return; const bad = Math.abs(innerWidth - W) > 2 || Math.abs(innerHeight - H) > 3; if (bad) off = true; else if (off) { off = false; say({ t:'again' }); } }); }
+  /* opened while still hidden (no height): ask to be opened again once there is a screen to measure */
+  if (innerHeight < 40) addEventListener('resize', function again() { if (innerHeight >= 40) { removeEventListener('resize', again); say({ t:'again' }); } });
+  /* the page is told the phone's pixel density, not the monitor's, so what it draws itself (a canvas) is as fine as on the phone */
+  if (__DPR__ > (self.devicePixelRatio || 1)) try { Object.defineProperty(self, 'devicePixelRatio', { configurable:true, get: () => __DPR__ }); } catch {}
+  /* the frame is sandboxed, so the page's own fetches of its own files go through the tool */
+  const real = self.fetch, waiting = {}; let seq = 0;
+  /* an address the page builds from its site's root ("/img/x.jpg", as a script may) lands outside the page's folder here: bring it back inside */
+  const ROOT = __ROOT__, inRoot = v => { const u = new URL(v, document.baseURI); if (u.href.startsWith(ROOT)) return u.href; return u.origin === new URL(ROOT).origin ? ROOT + u.pathname.replace(/^[/]+/, '') + u.search : u.href; };
+  self.fetch = (input, init) => { let u; try { u = inRoot(typeof input === 'string' ? input : input.url); } catch { return real(input, init); }
+    if (!u.startsWith(__ROOT__) || (init && init.method && init.method !== 'GET')) return real(input, init);
+    return new Promise((ok, no) => { const id = ++seq; waiting[id] = [ok, no]; say({ t:'fetch', id, url:u }); }); };
+  const path = el => { const out = [];
+    for (; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+      if (el.id) { out.unshift('#' + CSS.escape(el.id)); return out.join(' > '); }
+      const same = [...el.parentElement.children].filter(c => c.tagName === el.tagName);
+      out.unshift(el.tagName.toLowerCase() + (same.length > 1 ? ':nth-of-type(' + (same.indexOf(el) + 1) + ')' : ''));
+    }
+    out.unshift('body'); return out.join(' > '); };
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:2147483647';
+  const draw = () => { layer.innerHTML = '';
+    if (!layer.isConnected) document.body.appendChild(layer);
+    pins.forEach(p => { const qs = v => { try { return document.querySelector(v); } catch { return null; } };
+      const col = p.done ? '#2F8F5B' : '#F2C200', k = p.k || 1; let px, py;
+      if (p.area) {      /* a marked area: round the elements it was drawn around, wherever this phone's layout puts them */
+        let L = 1e9, T = 1e9, R = -1e9, B = -1e9; const take = q => { if (!q.width && !q.height) return; L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom); };
+        if (p.area.box) { const el = qs(p.sel), q = el && el.getBoundingClientRect(), x = p.area.box; if (q) take({ left:q.left + x[0] * q.width, top:q.top + x[1] * q.height, right:q.left + x[2] * q.width, bottom:q.top + x[3] * q.height, width:1, height:1 }); }
+        else (p.area.sels || []).forEach(v => { const el = qs(v); if (el) take(el.getBoundingClientRect()); });
+        if (R < L) return;
+        const o = document.createElement('div'), pad = 4, bw = Math.max(2, 2 * k);
+        o.style.cssText = 'position:absolute;box-sizing:border-box;pointer-events:none;border-radius:2px;border:' + bw + 'px ' + (p.here || p.done ? 'solid ' : 'dashed ') + col + ';background:' + (p.done ? 'rgba(47,143,91,.10)' : 'rgba(242,194,0,.16)')
+          + ';left:' + (L + scrollX - pad) + 'px;top:' + (T + scrollY - pad) + 'px;width:' + (R - L + 2 * pad) + 'px;height:' + (B - T + 2 * pad) + 'px';
+        layer.appendChild(o); px = Math.max(L + scrollX - pad, 14 * k); py = Math.max(T + scrollY - pad, 14 * k);      /* its number sits on the corner, kept on the screen */
+      } else {
+        const el = qs(p.sel); if (!el) return; let r = el.getBoundingClientRect(), fx = p.fx, fy = p.fy; if (!r.width && !r.height) return;
+        const n = p.tn >= 0 ? el.childNodes[p.tn] : null;      // pinned to a character: sit on that character, wherever the line breaks put it
+        if (n && n.nodeType === 3 && n.length) { const g = document.createRange(), o = Math.min(p.off || 0, n.length - 1);
+          g.setStart(n, o); g.setEnd(n, o + 1); const c = g.getClientRects()[0]; if (c) { r = c; fx = .5; fy = .5; } }
+        px = r.left + scrollX + fx * r.width; py = r.top + scrollY + fy * r.height; }
+      const b = document.createElement('button');
+      b.textContent = p.n; b.title = (p.done ? 'Treated: ' : '') + p.text; b.dataset.pp = p.i;
+      b.style.cssText = 'position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;padding:0;cursor:pointer;font:700 13px/22px ui-monospace,monospace;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.45);'
+        + (p.done ? 'background:#2F8F5B;color:#fff;border:2px solid #fff;' : p.here ? 'background:#F2C200;color:#262422;border:2px solid #262422;' : 'background:#FBE9A0;color:#262422;border:2px solid #262422;')
+        + 'left:' + px + 'px;top:' + py + 'px;transform:scale(' + k + ')';
+      layer.appendChild(b); }); };
+  /* in remark mode a drag marks an area: the remark is tied to the elements the rectangle was drawn around, so it follows them on every phone.
+     Where the rectangle holds no whole element (part of a picture, of a drawing), it is tied to its place inside the element under it */
+  let d0 = null, band = null, dragged = 0;
+  const area = (R, X, Y) => { const hit = [], all = document.body.querySelectorAll('*');
+    for (let i = 0; i < all.length && i < 5000; i++) { const el = all[i]; if (layer.contains(el)) continue; const q = el.getBoundingClientRect(), qa = q.width * q.height; if (qa < 16) continue;
+      const ix = Math.min(q.right, R.r) - Math.max(q.left, R.l), iy = Math.min(q.bottom, R.b) - Math.max(q.top, R.t); if (ix <= 0 || iy <= 0 || ix * iy < .6 * qa) continue;
+      const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue; hit.push(el); }
+    const tops = hit.filter(el => !hit.some(o => o !== el && o.contains(el))), words = el => (el.getAttribute('alt') || el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\\s+/g, ' ');
+    const m = { t:'area', x:X, y:Y, scroll:Math.round(scrollY) };
+    if (tops.length) { const keep = tops.slice(0, 10); m.sels = keep.map(path); m.n = tops.length; m.sel = m.sels[0]; m.tag = keep[0].tagName.toLowerCase();
+      m.text = keep.map(words).filter(Boolean).join(' / ').slice(0, 90); }
+    else { const cx = (R.l + R.r) / 2, cy = (R.t + R.b) / 2; let el = document.elementFromPoint(cx, cy) || document.body; if (layer.contains(el)) el = document.body;
+      const q = el.getBoundingClientRect(), f = (v, a, w) => w ? Math.round(1000 * Math.min(1, Math.max(0, (v - a) / w))) / 1000 : 0;
+      m.sel = path(el); m.tag = el.tagName.toLowerCase(); m.text = words(el).slice(0, 70); m.box = [f(R.l, q.left, q.width), f(R.t, q.top, q.height), f(R.r, q.left, q.width), f(R.b, q.top, q.height)]; }
+    say(m); };
+  addEventListener('pointerdown', e => { if (!rem || e.button || (e.target.closest && e.target.closest('[data-pp]'))) return; d0 = [e.clientX, e.clientY]; }, true);
+  addEventListener('pointermove', e => { if (!d0) return; const x = e.clientX, y = e.clientY; if (!band && Math.max(Math.abs(x - d0[0]), Math.abs(y - d0[1])) < 8) return;
+    if (!band) { band = document.createElement('div'); band.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;border:2px dashed #262422;background:rgba(242,194,0,.22)'; document.body.appendChild(band); }
+    band.style.left = Math.min(x, d0[0]) + 'px'; band.style.top = Math.min(y, d0[1]) + 'px'; band.style.width = Math.abs(x - d0[0]) + 'px'; band.style.height = Math.abs(y - d0[1]) + 'px'; e.preventDefault(); }, true);
+  const drop = e => { if (!d0) return; const s0 = d0; d0 = null; if (!band) return; band.remove(); band = null; dragged = Date.now(); if (e.type !== 'pointerup') return;
+    area({ l:Math.min(e.clientX, s0[0]), t:Math.min(e.clientY, s0[1]), r:Math.max(e.clientX, s0[0]), b:Math.max(e.clientY, s0[1]) }, e.clientX, e.clientY); };
+  addEventListener('pointerup', drop, true); addEventListener('pointercancel', drop, true);
+  addEventListener('dragstart', e => e.preventDefault(), true);      /* a phone drags nothing out of a page */
+  /* outside remark mode the mouse is a finger: press and drag is a swipe. The page scrolls under it and glides on a little after the release,
+     and the page is told of a touch, for anything of its own that listens for one (a gallery, a slider) */
+  let sw = null, swiped = 0, glide = 0;
+  const scroller = (el, vert) => { for (; el && el !== document.body && el !== de; el = el.parentElement) { const cs = getComputedStyle(el), o = vert ? cs.overflowY : cs.overflowX;
+      if ((o === 'auto' || o === 'scroll') && (vert ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1)) return el; } return null; };
+  const move = (s, d) => { if (s.vert) { if (s.box) s.box.scrollTop -= d; else scrollBy({ top:-d, behavior:'instant' }); } else if (s.box) s.box.scrollLeft -= d; };
+  const touch = (type, e, s) => { try { const over = type === 'touchend' || type === 'touchcancel',
+      t = new Touch({ identifier:1, target:s.target, clientX:e.clientX, clientY:e.clientY, screenX:e.screenX, screenY:e.screenY, pageX:e.pageX, pageY:e.pageY, radiusX:11, radiusY:11, force: over ? 0 : 1 }),
+      ev = new TouchEvent(type, { bubbles:true, cancelable:true, composed:true, touches: over ? [] : [t], targetTouches: over ? [] : [t], changedTouches:[t] });
+      s.target.dispatchEvent(ev); return ev.defaultPrevented; } catch { return false; } };
+  const lift = e => { const s = sw; if (!s) return; sw = null; touch(e.type === 'pointercancel' ? 'touchcancel' : 'touchend', e, s); if (!s.on) return;
+    swiped = Date.now(); de.style.userSelect = de.style.webkitUserSelect = '';
+    if (s.held || performance.now() - s.lt > 80 || (!s.vert && !s.box)) return;
+    let v = s.vert ? s.vy : s.vx, last = performance.now();
+    const step = now => { const dt = Math.min(40, now - last); last = now; move(s, v * dt); v *= Math.pow(.996, dt); if (Math.abs(v) > .03) glide = requestAnimationFrame(step); };
+    if (Math.abs(v) > .15) glide = requestAnimationFrame(step); };
+  addEventListener('pointerdown', e => { cancelAnimationFrame(glide);
+    if (rem || e.button || e.pointerType !== 'mouse' || !e.target.closest || e.target.closest('[data-pp],input,textarea,select,[contenteditable=""],[contenteditable=true]')) return;
+    sw = { target:e.target, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, lt:performance.now(), vx:0, vy:0, on:false }; touch('touchstart', e, sw); }, true);
+  addEventListener('pointermove', e => { const s = sw; if (!s) return; if (!(e.buttons & 1)) return lift(e);
+    if (!s.on) { if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) return; s.on = true; s.vert = Math.abs(e.clientY - s.y) >= Math.abs(e.clientX - s.x); s.box = scroller(s.target, s.vert);
+      de.style.userSelect = de.style.webkitUserSelect = 'none'; try { getSelection().removeAllRanges(); } catch {} }
+    const held = touch('touchmove', e, s), dx = e.clientX - s.lx, dy = e.clientY - s.ly, now = performance.now(), dt = Math.max(1, now - s.lt);
+    if (!held) move(s, s.vert ? dy : dx);
+    s.vx = .6 * s.vx + .4 * dx / dt; s.vy = .6 * s.vy + .4 * dy / dt; s.lx = e.clientX; s.ly = e.clientY; s.lt = now; s.held = held; }, true);
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('wheel', () => cancelAnimationFrame(glide), { passive:true });
+  /* pictures and video too: each one's bytes come from the tool and become a blob address here */
+  const got = {};
+  const blob = u => got[u] || (got[u] = self.fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b)));
+  const mine = v => { try { if (/^(data|blob|about|javascript):/i.test(v)) return ''; const u = inRoot(v); return u.startsWith(ROOT) ? u : ''; } catch { return ''; } };
+  const feed = el => {
+    if (!el.getAttribute) return;
+    for (const n of ['src', 'poster']) { const v = el.getAttribute('data-pp-' + n) || (/^(IMG|SOURCE|VIDEO)$/.test(el.tagName) && mine(el.getAttribute(n) || '') ? el.getAttribute(n) : '');
+      if (!v) continue; el.removeAttribute('data-pp-' + n); const u = mine(v); if (u) blob(u).then(b => el.setAttribute(n, b), () => {}); }
+    const set = el.getAttribute('data-pp-srcset');
+    if (set) { el.removeAttribute('data-pp-srcset'); const c = set.split(',').map(x => x.trim().split(/\s+/)); const best = c[c.length - 1][0], u = mine(best);
+      if (u) blob(u).then(b => el.tagName === 'SOURCE' ? el.setAttribute('srcset', b) : (el.hasAttribute('src') || el.setAttribute('src', b)), () => {}); } };
+  const feedAll = root => { feed(root); root.querySelectorAll && root.querySelectorAll('[data-pp-src],[data-pp-srcset],[data-pp-poster],img[src],video[src],source[src]').forEach(feed); };
+  new MutationObserver(ms => ms.forEach(m => m.type === 'attributes' ? feed(m.target) : m.addedNodes.forEach(feedAll)))
+    .observe(document, { subtree:true, childList:true, attributes:true, attributeFilter:['src', 'poster'] });
+  addEventListener('scroll', () => { if (Date.now() < quiet) return; say({ t:'scroll', f: scrollY / max() }); }, { passive:true });
+  addEventListener('message', e => { const m = e.data; if (!m || !m.pp) return;
+    if (m.t === 'scroll') { quiet = Date.now() + 120; scrollTo(0, m.f * max()); }
+    if (m.t === 'fetched' && waiting[m.id]) { const [ok, no] = waiting[m.id]; delete waiting[m.id];
+      m.buf ? ok(new Response(m.buf, { status:m.status, headers:{ 'content-type': m.type || '' } })) : no(new TypeError('Failed to fetch')); }
+    if (m.t === 'rem') { rem = m.on; de.style.cursor = rem ? 'crosshair' : ''; de.style.userSelect = de.style.webkitUserSelect = rem ? 'none' : ''; de.style.touchAction = rem ? 'none' : ''; }
+    if (m.t === 'pins') { pins = m.items; draw(); } });
+  addEventListener('click', e => {
+    if (!rem && Date.now() - swiped < 400) { e.preventDefault(); e.stopImmediatePropagation(); return; }      /* the click that ends a swipe is not a tap */
+    const pin = e.target.closest && e.target.closest('[data-pp]');
+    if (pin) { e.preventDefault(); e.stopPropagation(); say({ t:'pin', i:+pin.dataset.pp, x:e.clientX, y:e.clientY }); return; }
+    if (rem) { e.preventDefault(); e.stopPropagation(); if (Date.now() - dragged < 500) return;      /* the click that ends a drag */
+      /* anchor the remark as tightly as the page allows: to the very character under the click; failing that, to the
+         nearest small element when the click fell in the gaps of a big one; failing that, to the element itself */
+      const X = e.clientX, Y = e.clientY; let el = e.target, tn = -1, off = 0, words = '';
+      let c = null; try { c = document.caretRangeFromPoint ? document.caretRangeFromPoint(X, Y) : null;
+        if (!c && document.caretPositionFromPoint) { const q = document.caretPositionFromPoint(X, Y); if (q) c = { startContainer:q.offsetNode, startOffset:q.offset }; } } catch {}
+      if (c && c.startContainer && c.startContainer.nodeType === 3 && c.startContainer.data.trim() && el.contains(c.startContainer)) {
+        const n = c.startContainer, g = document.createRange(), o = Math.min(c.startOffset, n.length - 1);
+        g.setStart(n, Math.max(0, o)); g.setEnd(n, Math.max(0, o) + 1);
+        const near = [...g.getClientRects()].some(k => X > k.left - 14 && X < k.right + 14 && Y > k.top - 8 && Y < k.bottom + 8);
+        if (near) { el = n.parentElement; tn = [...el.childNodes].indexOf(n); off = Math.max(0, o);
+          words = n.data.slice(Math.max(0, off - 25), off + 35).trim().replace(/\\s+/g, ' '); } }
+      if (tn < 0 && el.children.length) { let best = null, bd = 140;
+        const kids = el.querySelectorAll('*'); for (let i = 0; i < kids.length && i < 600; i++) { const k = kids[i];
+          if (k.children.length && !/^(A|BUTTON|SVG|PICTURE|LABEL|H[1-6]|P|LI|FIGURE)$/i.test(k.tagName)) continue;
+          const q = k.getBoundingClientRect(); if (!q.width || !q.height) continue;
+          const dx = Math.max(q.left - X, 0, X - q.right), dy = Math.max(q.top - Y, 0, Y - q.bottom), d = Math.hypot(dx, dy);
+          if (d < bd) { bd = d; best = k; } }
+        if (best) el = best; }
+      const r = el.getBoundingClientRect(), cl = v => Math.min(1, Math.max(0, v));
+      say({ t:'click', x:X, y:Y, sel:path(el), tag:el.tagName.toLowerCase(), tn, off,
+        text: words || (el.getAttribute('alt') || el.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 70),
+        fx: r.width ? cl((X - r.left) / r.width) : .5, fy: r.height ? cl((Y - r.top) / r.height) : .5, scroll: Math.round(scrollY) });
+      return; }
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && !a.getAttribute('href').startsWith('#')) { e.preventDefault(); say({ t:'nav', href:a.getAttribute('href') }); }    /* the tool opens the linked page, if it holds it */
+  }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' || ((e.key === 'r' || e.key === 'R') && !e.target.closest('input,textarea,select'))) say({ t:'key', key:e.key }); });
+  addEventListener('resize', draw); addEventListener('load', () => { draw(); say({ t:'ready' }); });
+  document.readyState === 'complete' ? say({ t:'ready' }) : document.addEventListener('DOMContentLoaded', () => say({ t:'ready' }));
+})();`;
+const PRIMER = `<script>const s=()=>parent.postMessage({pp:1,t:'size',w:innerWidth,h:innerHeight},'*');s();onresize=s;onload=s;setInterval(s,120)<\/script>`;
+const openDoc = f => { if (!f._wait || !f.isConnected) return; clearTimeout(f._t); f._wait = false; f.srcdoc = f._mk(); };
+function withBridge(a, slot, wh) {
+  const dv = DEVICES[S.slots[slot]] || {};
+  const base = `<base href="${a.base.replace(/"/g, '&quot;')}">`;
+  const bars = '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>';      // a phone shows no scrollbar
+  const tag = `<script>${BRIDGE.replace('__SLOT__', slot).replaceAll('__DPR__', +dv.dpr || 0).replace('__WH__', JSON.stringify(wh || [0, 0, 9])).replaceAll('__ROOT__', JSON.stringify(new URL('.', a.base).href))}<\/script>`;
+  const h = a.html || a.doc;
+  return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + base + bars + tag) : base + bars + tag + h;
+}
+const frames = () => [...stage.querySelectorAll('iframe.bridged')];
+const tell = (m, except) => frames().forEach(f => { if (f.contentWindow !== except) f.contentWindow.postMessage(Object.assign({ pp:1 }, m), '*'); });
+let pageF = 0;      // where the page is scrolled to, as a fraction, kept across redraws
+addEventListener('message', e => {
+  const m = e.data; if (!m || !m.pp) return;
+  const f = frames().find(x => x.contentWindow === e.source); if (!f) return;
+  const el = f.closest('.content'), a = assets[current]; if (!a) return;
+  const at = (x, y) => { const r = f.getBoundingClientRect(), s = +el.closest('.slot').dataset.scale || 1; return [r.left + x * s, r.top + y * s]; };
+  if (m.t === 'size') { if (f._wait && Math.abs(m.w - f.clientWidth) <= 1 && Math.abs(m.h - f.clientHeight) <= 2) openDoc(f); return; }
+  if (m.t === 'again') { f._tries = (f._tries || 0) + 1; f._wait = true; f.srcdoc = PRIMER; clearTimeout(f._t); f._t = setTimeout(() => openDoc(f), 1500); return; }   /* back to the primer, which waits for the right size */
+  if (m.t === 'fetch') { const back = o => e.source.postMessage(Object.assign({ pp:1, t:'fetched', id:m.id }, o), '*', o.buf ? [o.buf] : []);
+    if (!String(m.url).startsWith(new URL('.', a.base).href)) return back({});
+    fetch(m.url).then(async r => back({ status:r.status, type:r.headers.get('content-type'), buf: await r.arrayBuffer() })).catch(() => back({})); return; }
+  if (m.t === 'scroll') { pageF = m.f; clearTimeout(keepWhere.t); keepWhere.t = setTimeout(keepWhere, 400); tell({ t:'scroll', f:m.f }, e.source); }
+  else if (m.t === 'ready') { f.contentWindow.postMessage({ pp:1, t:'rem', on:remarking }, '*'); if (pageF) f.contentWindow.postMessage({ pp:1, t:'scroll', f:pageF }, '*'); drawPins(); }
+  else if (m.t === 'nav') follow(a, String(m.href));
+  else if (m.t === 'key') { if (m.key === 'Escape') { setRemarking(false); micStop(); $('note').hidden = true; } else setRemarking(!remarking); }
+  else if (m.t === 'pin') { const it = listFor(a).items[m.i]; if (it) openNote(...at(m.x, m.y), it, m.i); }
+  else if (m.t === 'click') { const d = DEVICES[S.slots[+el.dataset.slot]];
+    openNote(...at(m.x, m.y), { device:d.name, size:`${d.w}×${d.h}`, fit:S.fit, mode:S.mode, sel:m.sel, tag:m.tag, on:m.text, tn:m.tn, off:m.off, fx:m.fx, fy:m.fy, scroll:m.scroll, text:'' }, -1); }
+  else if (m.t === 'area') { const d = DEVICES[S.slots[+el.dataset.slot]];
+    openNote(...at(m.x, m.y), { device:d.name, size:`${d.w}×${d.h}`, fit:S.fit, mode:S.mode, sel:m.sel, tag:m.tag, on:m.text, area: m.box ? { box:m.box } : { sels:m.sels, n:m.n }, scroll:m.scroll, text:'' }, -1); }
+});
+/* Before a page goes in, the tool takes in what the page loads from beside itself: its scripts and style sheets are
+   written into the page, the pictures its styles name become data, and its pictures and video are left for the bridge. */
+const replaceAsync = async (str, re, fn) => { const jobs = []; str.replace(re, (...m) => { jobs.push(fn(...m)); return ''; }); const out = await Promise.all(jobs); return str.replace(re, () => out.shift()); };
+const asData = async url => { const b = await (await fetch(url)).blob(); return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); };
+async function prepare(a) {
+  const root = new URL('.', a.base).href;
+  const abs = (u, from) => { try { return new URL(u, from || a.base).href; } catch { return ''; } };
+  const local = (u, from) => !/^(data:|blob:|#|%23)/i.test(u.trim()) && abs(u, from).startsWith(root);
+  const text = async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.text(); };
+  const css = (c, from) => replaceAsync(c, /url\(\s*(["']?)([^"')]+)\1\s*\)/g, async (m, q, u) => { if (!local(u, from)) return m; try { return `url("${await asData(abs(u, from))}")`; } catch { return m; } });
+  let h = a.doc;
+  h = await replaceAsync(h, /<script\b([^>]*?)\ssrc=(["'])([^"']+)\2([^>]*)>\s*<\/script>/gi, async (m, pre, q, u, post) => {
+    if (!local(u) || /type=["']?module/i.test(pre + post)) return m;
+    try { return `<script${pre}${post}>${(await text(abs(u))).replace(/<\/script/gi, '<\\/script')}<\/script>`; } catch { return m; } });
+  h = await replaceAsync(h, /<link\b[^>]*>/gi, async m => { const u = (m.match(/\shref=(["'])([^"']+)\1/i) || [])[2];
+    if (!/rel=["']?stylesheet/i.test(m) || !u || !local(u)) return m;
+    try { return `<style>${await css(await text(abs(u)), abs(u))}</style>`; } catch { return m; } });
+  h = await replaceAsync(h, /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, async (m, open, c, close) => open + await css(c) + close);
+  h = await replaceAsync(h, /\sstyle=(["'])([^"']*url\([^"']*)\1/gi, async (m, q, c) => ` style=${q}${(await css(c.replace(/&quot;/g, "'"))).replace(/"/g, "'")}${q}`);
+  h = h.replace(/<(img|source|video)\b[^>]*>/gi, tag => tag.replace(/\s(src|srcset|poster)=(["'])([^"']*)\2/gi, (m, n, q, v) => local(v.trim().split(/\s+/)[0] || '#') ? ` data-pp-${n.toLowerCase()}=${q}${v}${q}` : m));
+  a.html = h;
+}
+/* a link inside a page: open the page it leads to, when the tool holds it */
+const pathKey = p => p.replace(/[?#].*$/, '').replace(/index\.html?$/i, '').replace(/\.html?$/i, '').replace(/^\/+|\/+$/g, '');
+function toast(text) { stage.querySelector('.cue.t')?.remove(); stage.insertAdjacentHTML('afterbegin', `<div class="cue t"></div>`);
+  const c = stage.querySelector('.cue.t'); c.textContent = text; setTimeout(() => c.remove(), 3200); }
+const trail = [];      // the pages visited on the way here, for Back
+function follow(a, href) {
+  if (/^(mailto|tel|sms):/i.test(href)) return toast('That link opens ' + href.split(':')[0] + ', outside the page');
+  if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(href)) { let h = href; try { h = new URL(href, 'https://x').hostname; } catch {} return toast('That link leaves the site, to ' + h); }
+  let key; try { key = pathKey(new URL(href, 'https://x' + (a.at || '/')).pathname); } catch { return; }
+  const i = assets.findIndex(x => x.kind === 'page' && x.doc != null && (x.at != null ? pathKey(x.at) === key
+    : (/^(home|index|page)$/.test(x.name) ? '' : x.name) === key.split('/').pop()));
+  if (i < 0) return toast(`“/${key}” is not one of the pages loaded here`);
+  if (i !== current) { trail.push(current); pageF = 0; select(i); }
+}
+let siteHost = '';
+async function addPage(name, doc, base, at, site) {
+  const a = { kind:'page', name, doc, base, src:base, at, site: !!site };
+  try { await prepare(a); } catch {}
+  assets.push(a);
+  current = assets.length - 1;
+  if (!assets.some(x => x !== a && x.kind === 'page')) { S.mode = 'browser'; markMode(); }
+  render(); strip();
+}
+/* When the session changes a page and sends a new version, the host reloads the tool. So the tool remembers where you
+   were (which page, how far down, the way back) and returns there: through the host's own hand-over where there is one,
+   and through the tab's storage otherwise. */
+let loaded = false, back = null;
+const whereNow = () => ({ page: assets[current] && assets[current].site ? assets[current].name : '', f: pageF, trail: trail.map(i => assets[i] && assets[i].name).filter(Boolean), t: Date.now() });
+const keepWhere = () => { try { sessionStorage.setItem('ppWhere', JSON.stringify(whereNow())); } catch {} };
+function comeBack() {
+  if (!loaded || !back || !back.page) return;
+  const find = n => assets.findIndex(a => a.site && a.name === n), i = find(back.page);
+  if (i >= 0) { trail.length = 0; (back.trail || []).map(find).filter(j => j >= 0).forEach(j => trail.push(j)); pageF = +back.f || 0; select(i); }
+  back = null;
+}
+try { const w = JSON.parse(sessionStorage.getItem('ppWhere') || 'null'); if (w && Date.now() - w.t < 6 * 3600e3) back = w; } catch {}
+try { const hot = self.claude && self.claude.hot;
+  if (hot) { hot.snapshot(whereNow); hot.ready && hot.ready(d => { if (d && d.page) { back = d; comeBack(); } }); } } catch {}
+addEventListener('pagehide', keepWhere);
+
+/* pages bundled beside the tool: pages.json lists them, or there is just page/index.html.
+   A host may add its own scripts to any .html file it serves, so the packer saves pages as .html.txt, which is served as written. */
+async function bundled() {
+  if (!/^https?:/.test(location.protocol)) return;
+  let list = ['page/index.html'];
+  try { const r = await fetch('pages.json'); if (r.ok) { const j = await r.json(); if (Array.isArray(j) && j.length) list = j; } } catch {}
+  const got = [];
+  /* an entry is a file's path, or { file, at, name }: at is the page's address on its site, which is how links find it */
+  for (const e of list) { const path = typeof e === 'string' ? e : e && e.file; if (!path) continue;
+    try { const r = await fetch(path); if (r.ok) got.push([path, await r.text(), e]); } catch {} }
+  for (const [path, doc, e] of got) await addPage(e.name || path.replace(/^page\//, '').replace(/\.txt$/, '').replace(/(^|\/)index\.html$|\.html$/, '') || 'page', doc, new URL(path, location.href).href, typeof e.at === 'string' ? e.at : undefined, true);
+  siteHost = (got.find(g => g[2] && g[2].host) || [,, {}])[2].host || '';
+  if (got.length) select(assets.length - got.length);
+  loaded = true; comeBack();
+  save();
+}
+
+/* assets */
+function addFiles(files) {
+  const list = [...files].filter(f => /^(image|video)\//.test(f.type));
+  if (!list.length) return;
+  const first = assets.length;
+  list.forEach(f => {
+    const a = { kind: f.type.startsWith('video') ? 'video' : 'image', src: URL.createObjectURL(f), name: f.name || 'pasted image' };
+    assets.push(a); measure(a);
+  });
+  select(first);
+}
+function measure(a) {
+  if (a.kind === 'image') { const i = new Image(); i.onload = () => { a.nw = i.naturalWidth; a.nh = i.naturalHeight; if (assets[current] === a) { if (S.fit === 'actual') fill(); else readouts(); } }; i.src = a.src; }
+  else if (a.kind === 'video') { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { a.nw = v.videoWidth; a.nh = v.videoHeight; if (assets[current] === a) { if (S.fit === 'actual') fill(); else readouts(); } }; v.src = a.src; }
+}
+function addUrl(u) {
+  u = u.trim(); if (!u) return;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  const isImg = /\.(png|jpe?g|gif|webp|avif|svg)(\?|#|$)/i.test(u), isVid = /\.(mp4|webm|mov)(\?|#|$)/i.test(u);
+  S.url = u; save();
+  const name = u.replace(/^https?:\/\//, '');
+  if (!isImg && !isVid && new URL(u).origin === location.origin) {
+    fetch(u).then(r => r.ok ? r.text() : Promise.reject()).then(doc => addPage(name, doc, u)).catch(() => plain());
+    return;
+  }
+  plain();
+  function plain() { const a = { kind: isImg ? 'image' : isVid ? 'video' : 'page', src: u, name }; assets.push(a); measure(a); select(assets.length - 1); }
+}
+function select(i) { current = i; fill(); strip(); if (loaded) keepWhere(); }
+/* the tiles: one per file, and one for a whole website, however many of its pages are loaded.
+   Inside the site you move by its own links, as on a phone. */
+const tiles = () => { const t = assets.map((a, i) => i).filter(i => !assets[i].site); const home = assets.findIndex(a => a.site);
+  if (home >= 0 && t.length) t.push(assets[current] && assets[current].site ? current : home); return t; };      /* a website alone needs no tile: its address line below is enough */
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+function strip() {
+  $('strip').innerHTML = tiles().map(i => { const a = assets[i];
+    return `<button class="thumb${a.site ? ' wide' : ''}" type="button" data-i="${i}" aria-pressed="${i===current}" title="${esc(a.site ? 'The website' : a.name)}">${
+      a.kind === 'image' ? `<img src="${a.src}" alt="">` : a.kind === 'video' ? `<video src="${a.src}" muted></video>` : `<div class="tx">${a.site ? esc(siteHost || 'website') : esc(a.name.slice(0,40))}</div>`
+    }${a.site ? '' : `<span class="x" data-x="${i}" aria-label="Remove">×</span>`}</button>`; }).join('');
+  const inSite = !!(assets[current] && assets[current].site);
+  const cur = assets[current], isPage = !!(cur && cur.kind === 'page');
+  $('siteNav').hidden = !isPage;      /* any page gets its address and Refresh; Back and Home belong to a website */
+  $('siteBack').hidden = $('siteHome').hidden = !inSite;
+  $('siteBack').disabled = !trail.length;
+  $('siteHome').disabled = !inSite || current === assets.findIndex(a => a.site);
+  const adr = isPage ? (inSite ? (siteHost + (cur.at || '')) || cur.name : cur.name) : '';
+  $('siteAt').textContent = adr; $('siteAt').title = adr;
+}
+$('strip').addEventListener('click', e => {
+  const x = e.target.closest('[data-x]');
+  if (x) { const i = +x.dataset.x; const [a] = assets.splice(i, 1); if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src); trail.length = 0;
+    const t = tiles(); select(t.length ? t[Math.min(t.length - 1, Math.max(0, t.indexOf(current >= i ? current - 1 : current)))] : -1); return; }
+  const t = e.target.closest('.thumb'); if (t) select(+t.dataset.i);
+});
+/* Refresh: the page is read again from where it came from, if it can be, and opened again from the top on every phone */
+$('siteRef').onclick = async () => { const a = assets[current]; if (!a || a.kind !== 'page') return;
+  if (a.doc != null && a.base) { try { const r = await fetch(a.base, { cache:'reload' }); if (r.ok) { const d = await r.text(); if (d !== a.doc) { a.doc = d; a.html = null; try { await prepare(a); } catch {} } } } catch {} }
+  if (assets[current] !== a) return; pageF = 0; fill(); };
+$('siteBack').onclick = () => { if (trail.length) { pageF = 0; select(trail.pop()); } };
+$('siteHome').onclick = () => { const h = assets.findIndex(a => a.site); if (h >= 0 && h !== current) { trail.push(current); pageF = 0; select(h); } };
+$('openBtn').onclick = () => $('file').click();
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('urlBtn').onclick = () => addUrl($('url').value);
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') addUrl($('url').value); });
+$('url').value = S.url || '';
+document.addEventListener('paste', e => {
+  if (e.target === $('url')) return;
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) { addFiles(files); e.preventDefault(); return; }
+  const t = e.clipboardData?.getData('text'); if (t && /^https?:\/\//.test(t.trim())) addUrl(t);
+});
+let dragN = 0;
+addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragN++; $('drop').hidden = false; } });
+addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('drop').hidden = true; } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').hidden = true; addFiles(e.dataTransfer.files); });
+addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea') || !assets.length) return;
+  const t = tiles(), at = t.indexOf(current);
+  if (e.key === 'ArrowRight') select(t[(at + 1) % t.length]);
+  if (e.key === 'ArrowLeft') select(t[(at - 1 + t.length) % t.length]);
+});
+
+/* remarks: a pin on the design, kept by where it falls on the file, so it shows on every phone */
+let remarks = (() => { try { return JSON.parse(localStorage.getItem('phonePreviewRemarks') || '{}'); } catch { return {}; } })();
+const saveRem = () => { try { localStorage.setItem('phonePreviewRemarks', JSON.stringify(remarks)); } catch {} };
+const keyOf = a => a ? a.name : '';
+const newId = () => Math.random().toString(36).slice(2, 7);
+Object.values(remarks).forEach(r => (r.items || []).forEach(it => { if (!it.id) it.id = newId(); }));
+/* The session that treats remarks lists their ids in treated.json, beside the tool, in the same update that carries
+   its changes. After the reload the tool reads the list and shows those remarks as treated. */
+/* thread.json holds the session's answers: [{ "id": "k3f9a", "reply": "The heading is 28px on phones now.", "done": true }, …].
+   Entries are only ever added. Each remark remembers how many of its entries it has taken in, so an answer lands once,
+   and a remark you reply to afterwards stays open until the session answers again. treated.json, the older list of ids, still works. */
+async function readTreated() {
+  if (!/^https?:/.test(location.protocol)) return;
+  const all = () => Object.values(remarks).flatMap(x => x.items); let n = 0;
+  try { const r = await fetch('treated.json'); if (r.ok) { const ids = await r.json();
+    if (Array.isArray(ids)) all().forEach(it => { if (!it.t0 && ids.includes(it.id)) { it.t0 = true; it.done = true; n++; } }); } } catch {}
+  try { const r = await fetch('thread.json'); if (r.ok) { const list = await r.json();
+    if (Array.isArray(list)) all().forEach(it => { const mine = list.filter(e => e && e.id === it.id);
+      for (let k = it.seen || 0; k < mine.length; k++) { const e = mine[k];
+        if (e.reply) (it.thread ||= []).push({ by:'claude', text:String(e.reply).slice(0, 600) });
+        it.done = e.done !== false; it.unread = true; n++; }
+      it.seen = Math.max(it.seen || 0, mine.length); }); } } catch {}
+  if (n) { saveRem(); drawPins(); }
+}
+const listFor = a => (remarks[keyOf(a)] ||= { general:'', items:[] });
+let remarking = false;
+
+/* the drawn rectangle of the file inside a screen's content box, in the content's own (scrolled) coordinates */
+function mediaRect(el, a) {
+  const m = el.querySelector('img, video');
+  if (!m || !a.nw) return null;
+  const bw = m.offsetWidth, bh = m.offsetHeight, ar = a.nw / a.nh;
+  let w = bw, h = bh;
+  if (S.fit === 'fill' || S.fit === 'fit') {
+    const cover = S.fit === 'fill', boxAr = bw / bh;
+    if ((ar > boxAr) === cover) { h = bh; w = bh * ar; } else { w = bw; h = bw / ar; }
+  }
+  return { x: m.offsetLeft + (bw - w) / 2, y: m.offsetTop + (bh - h) / 2, w, h };
+}
+
+function drawPins() {
+  const a = assets[current];
+  stage.querySelectorAll('.pin, .areabox').forEach(p => p.remove());
+  if (!a) return;
+  const items = listFor(a).items;
+  if (a.doc != null) {
+    frames().forEach(f => { const sl = f.closest('.slot'), d = DEVICES[S.slots[+sl.dataset.i]];
+      f.contentWindow.postMessage({ pp:1, t:'pins', items: items.filter(it => it.sel).map(it => ({ i: items.indexOf(it), n: items.indexOf(it) + 1, sel: it.sel, tn: it.tn == null ? -1 : it.tn, off: it.off || 0, fx: it.fx, fy: it.fy, area: it.area || null, text: it.text, done: !!it.done, here: it.device === d.name, k: 1 / (+sl.dataset.scale || 1) })) }, '*'); });
+    listRem(); return;
+  }
+  stage.querySelectorAll('.content').forEach(el => {
+    const slot = +el.dataset.slot, d = DEVICES[S.slots[slot]];
+    const r = a.kind === 'page' ? null : mediaRect(el, a);
+    items.forEach((it, i) => {
+      let x, y;
+      if (r) { x = r.x + it.u * r.w; y = r.y + it.v * r.h;
+        if (it.u2 != null) { const o = document.createElement('div'); o.className = 'areabox' + (it.done ? ' done' : it.device === d.name ? '' : ' away');
+          o.style.cssText = `left:${x}px;top:${y}px;width:${(it.u2 - it.u) * r.w}px;height:${(it.v2 - it.v) * r.h}px`; el.appendChild(o); } }
+      else if (it.device === d.name) { x = it.sx; y = it.sy + (it.scroll || 0); }   // a page: only on the phone it was left on
+      else return;
+      const p = document.createElement('button');
+      p.type = 'button'; p.className = 'pin' + (it.done ? ' done' : it.device === d.name ? '' : ' away');
+      p.style.left = x + 'px'; p.style.top = y + 'px';
+      p.style.transform = `scale(${1 / (+el.closest('.slot').dataset.scale || 1)})`;
+      p.title = it.text; p.textContent = i + 1;
+      p.addEventListener('click', e => { e.stopPropagation(); openNote(e.clientX, e.clientY, it, i); });
+      el.appendChild(p);
+    });
+  });
+  listRem();
+}
+
+/* on an image or a video, a drag in remark mode marks an area of the file */
+let drag = null, dragEnd = 0;
+const inContent = (el, e) => { const s = +el.closest('.slot').dataset.scale || 1, box = el.getBoundingClientRect(); return [(e.clientX - box.left) / s + el.scrollLeft, (e.clientY - box.top) / s + el.scrollTop]; };
+stage.addEventListener('pointerdown', e => { const el = e.target.closest('.content'), a = assets[current];
+  if (!remarking || e.button || !el || !a || a.kind === 'page' || e.target.closest('.pin')) return; drag = { el, p: inContent(el, e), X: e.clientX, Y: e.clientY }; });
+addEventListener('pointermove', e => { if (!drag) return; if (!drag.o && Math.max(Math.abs(e.clientX - drag.X), Math.abs(e.clientY - drag.Y)) < 8) return;
+  if (!drag.o) { drag.o = document.createElement('div'); drag.o.className = 'areabox live'; drag.el.appendChild(drag.o); }
+  const q = inContent(drag.el, e), p = drag.p; drag.q = q; drag.o.style.cssText = `left:${Math.min(p[0], q[0])}px;top:${Math.min(p[1], q[1])}px;width:${Math.abs(q[0] - p[0])}px;height:${Math.abs(q[1] - p[1])}px`; e.preventDefault(); });
+addEventListener('pointerup', e => { const g = drag; drag = null; if (!g || !g.o) return; g.o.remove(); dragEnd = Date.now();
+  const a = assets[current], r = a && mediaRect(g.el, a), d = DEVICES[S.slots[+g.el.dataset.slot]]; if (!r || !g.q) return;
+  const cl = v => Math.min(1, Math.max(0, v)), u = [g.p[0], g.q[0]].map(x => cl((x - r.x) / r.w)).sort((a, b) => a - b), v = [g.p[1], g.q[1]].map(y => cl((y - r.y) / r.h)).sort((a, b) => a - b);
+  if (u[1] - u[0] < .005 || v[1] - v[0] < .005) return;
+  openNote(e.clientX, e.clientY, { device: d.name, size: `${d.w}×${d.h}`, fit: S.fit, mode: S.mode, u: u[0], v: v[0], u2: u[1], v2: v[1], scroll: Math.round(g.el.scrollTop), text: '' }, -1); });
+addEventListener('pointercancel', () => { if (drag && drag.o) drag.o.remove(); drag = null; });
+stage.addEventListener('dragstart', e => { if (remarking) e.preventDefault(); });
+stage.addEventListener('click', e => {
+  if (!remarking) return;
+  const el = e.target.closest('.content');
+  const a = assets[current];
+  if (!el || !a || e.target.closest('.pin')) return;
+  e.preventDefault(); if (Date.now() - dragEnd < 500) return;      // the click that ends a drag
+  const s = +el.closest('.slot').dataset.scale, d = DEVICES[S.slots[+el.dataset.slot]];
+  const box = el.getBoundingClientRect();
+  const cx = (e.clientX - box.left) / s, cy = (e.clientY - box.top) / s;      // phone px within the visible content box
+  const x = cx + el.scrollLeft, y = cy + el.scrollTop;
+  const it = { device: d.name, size: `${d.w}×${d.h}`, fit: S.fit, mode: S.mode, sx: Math.round(cx), sy: Math.round(cy + contentBox(d).y), scroll: Math.round(el.scrollTop), text: '' };
+  const r = a.kind === 'page' ? null : mediaRect(el, a);
+  if (r) {
+    it.u = (x - r.x) / r.w; it.v = (y - r.y) / r.h;
+    if (it.u < 0 || it.u > 1 || it.v < 0 || it.v > 1) { it.outside = true; it.u = Math.min(1, Math.max(0, it.u)); it.v = Math.min(1, Math.max(0, it.v)); }
+  } else { it.sy = Math.round(cy); }
+  openNote(e.clientX, e.clientY, it, -1);
+}, true);
+
+function whereText(it, a) {
+  let w = `${it.device} (${it.size})`;
+  if (it.sel && it.area) { const pc = v => Math.round(v * 100) + '%', b = it.area.box;
+    return w + ` · an area drawn around ${it.on ? `“${it.on}”` : `a ${it.tag}`} · ` + (b ? `part of ${it.sel}: from ${pc(b[0])} to ${pc(b[2])} across it, ${pc(b[1])} to ${pc(b[3])} down it`
+      : `${it.area.n} element${it.area.n === 1 ? '' : 's'}${it.area.n > it.area.sels.length ? ', the first ' + it.area.sels.length : ''}: ${it.area.sels.join(' ; ')}`); }
+  if (it.sel) return w + ` · on ${it.on ? `“${it.on}”` : `a ${it.tag}`} · ${it.sel}`;
+  if (a && a.kind !== 'page' && it.u2 != null) { const pc = v => Math.round(v * 100) + '%';
+    return w + ` · an area from ${pc(it.u)} to ${pc(it.u2)} across, ${pc(it.v)} to ${pc(it.v2)} down` + (a.nw ? ` · file px ${Math.round(it.u * a.nw)}, ${Math.round(it.v * a.nh)} to ${Math.round(it.u2 * a.nw)}, ${Math.round(it.v2 * a.nh)}` : ''); }
+  if (a && a.kind !== 'page' && it.u != null) {
+    w += ` · ${Math.round(it.u * 100)}% across, ${Math.round(it.v * 100)}% down`;
+    if (a.nw) w += ` · file px ${Math.round(it.u * a.nw)}, ${Math.round(it.v * a.nh)}`;
+    if (it.outside) w += ` · beside the file`;
+  } else w += ` · screen x ${it.sx}, y ${it.sy}, scrolled ${it.scroll}px`;
+  return w;
+}
+
+/* speaking a remark: inside Claude the page asks for its dictation; in a plain browser tab it uses the browser's own.
+   Where neither exists the button stays hidden and typing is all there is. */
+const mic = { on:false, base:'', dict:null, rec:null };
+const micText = () => $('noteText');
+const micSet = on => { mic.on = on; $('noteMic').setAttribute('aria-pressed', on); $('noteMic').textContent = on ? 'Listening. Click to stop' : 'Speak'; };
+const micLive = t => { micText().value = mic.base + (mic.base && t ? ' ' : '') + t; };
+const micFinal = t => { t = String(t || '').trim(); if (t) mic.base += (mic.base ? ' ' : '') + t; micText().value = mic.base; };
+function micStop() { if (!mic.on) return; try { mic.dict ? mic.dict.stop() : mic.rec && mic.rec.stop(); } catch {} micSet(false); }
+function micStart() {
+  mic.base = micText().value.trim();
+  if (mic.dict) { micSet(true); mic.dict.start().catch(e => { micSet(false); if (/not_granted/.test(String(e && (e.code || e.message) || e))) $('micRow').hidden = true; }); return; }
+  const SR = self.SpeechRecognition || self.webkitSpeechRecognition, r = mic.rec = new SR();
+  r.continuous = true; r.interimResults = true; r.lang = $('micLang').value || navigator.language || 'en-US';
+  r.onresult = e => { let live = ''; for (let i = e.resultIndex; i < e.results.length; i++) e.results[i].isFinal ? micFinal(e.results[i][0].transcript) : live += e.results[i][0].transcript; micLive(live.trim()); };
+  r.onend = () => micSet(false);
+  r.onerror = e => { micSet(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('micRow').hidden = true; };
+  try { r.start(); micSet(true); } catch { micSet(false); }
+}
+$('noteMic').onclick = () => mic.on ? micStop() : micStart();
+if (self.claude && self.claude.use) self.claude.use('dictation').then(d => { if (!d) return; mic.dict = d;
+  d.onPartial(({ text }) => { if (mic.on) micLive(String(text || '').trim()); }); d.onFinal(({ text }) => micFinal(text));
+  d.onState(({ state }) => micSet(state === 'listening')); $('micRow').hidden = false; }, () => {});
+else if (self.SpeechRecognition || self.webkitSpeechRecognition) { $('micRow').hidden = false; $('micLang').hidden = false;
+  try { $('micLang').value = localStorage.getItem('phonePreviewMicLang') || ''; } catch {}
+  $('micLang').onchange = e => { try { localStorage.setItem('phonePreviewMicLang', e.target.value); } catch {} }; }
+
+function openNote(x, y, it, i) {
+  const n = $('note'), a = assets[current];
+  const talk = i >= 0 && (it.thread || []).length > 0;      // a remark the session has answered: a thread to reply in
+  $('noteWhere').textContent = (i >= 0 ? `#${i + 1} · ` : '') + (it.sel ? `${it.device} · ${it.area ? 'area around' : 'on'} ${it.on ? `“${it.on.slice(0, 44)}”` : `a ${it.tag}`}` : whereText(it, a));
+  const box = $('noteThread'); box.textContent = '';
+  if (talk) [{ by:'you', text:it.text }, ...it.thread].forEach(m => { const d = document.createElement('div'); d.className = 'msg ' + (m.by === 'claude' ? 'claude' : 'you');
+    const who = document.createElement('b'); who.textContent = m.by === 'claude' ? 'Claude' : 'You'; d.append(who, m.text); box.appendChild(d); });
+  $('noteText').value = talk ? '' : it.text || '';
+  $('noteText').placeholder = talk ? 'Reply…' : 'What should change here?';
+  $('noteOk').textContent = talk ? 'Reply' : 'Save';
+  $('noteCancel').textContent = talk ? 'Close' : 'Cancel';
+  $('noteDel').hidden = i < 0;
+  n.hidden = false;
+  box.scrollTop = box.scrollHeight;
+  n.style.left = Math.min(x + 12, innerWidth - 316) + 'px';
+  n.style.top = Math.max(8, Math.min(y + 12, innerHeight - n.offsetHeight - 8)) + 'px';
+  $('noteText').focus();
+  if (it.unread) { delete it.unread; saveRem(); listRem(); }
+  const close = () => { micStop(); n.hidden = true; };
+  $('noteOk').onclick = () => {
+    const t = $('noteText').value.trim();
+    if (!t) { close(); return; }
+    if (talk) { it.thread.push({ by:'you', text:t }); it.done = false; }      // your reply reopens the remark
+    else it.text = t;
+    if (i < 0) { it.id = newId(); listFor(a).items.push(it); }
+    saveRem(); close(); drawPins();
+  };
+  $('noteCancel').onclick = close;
+  $('noteDel').onclick = () => { listFor(a).items.splice(i, 1); saveRem(); close(); drawPins(); };
+  $('noteText').onkeydown = e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('noteOk').click(); }
+    if (e.key === 'Escape') close();
+  };
+}
+
+function setRemarking(on) {
+  remarking = on; $('remBtn').setAttribute('aria-pressed', on); document.body.classList.toggle('remarking', on);
+  $('remBtn').textContent = on ? 'Click a spot…' : 'Add a remark';
+  tell({ t:'rem', on });
+  stage.querySelector('.cue')?.remove();
+  if (on) stage.insertAdjacentHTML('afterbegin', '<div class="cue">Click a spot, or drag a rectangle around something. Esc to finish.</div>');
+}
+$('remBtn').onclick = () => setRemarking(!remarking);
+addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'r' || e.key === 'R') setRemarking(!remarking);
+  if (e.key === 'Escape') { setRemarking(false); micStop(); $('note').hidden = true; }
+});
+
+function brief() {
+  const today = new Date().toISOString().slice(0, 10);
+  const out = [`Phone preview remarks, ${today}`, ''];
+  const names = Object.keys(remarks).filter(k => remarks[k].items.some(it => !it.done) || remarks[k].general);
+  if (!names.length) return '';
+  out.push('Phones compared: ' + (S.compare ? S.slots : [S.slots[0]]).map(k => `${DEVICES[k].name} ${DEVICES[k].w}×${DEVICES[k].h} CSS px`).join('; ') + '.', '');
+  for (const k of names) {
+    const a = assets.find(x => x.name === k), r = remarks[k];
+    out.push(`## ${k}` + (a && a.nw ? ` (${a.nw}×${a.nh} px)` : ''));
+    if (r.general) out.push('', r.general);
+    out.push('');
+    r.items.forEach((it, i) => it.done || out.push(`${i + 1}. [${it.id}] ${it.text}`, `   Where: ${whereText(it, a)}.` + (it.sel ? '' : ` Seen with fit "${it.fit}", ${it.mode === 'browser' ? 'in the browser' : 'full screen'}.`),
+      ...(it.thread || []).map(m => `   ${m.by === 'claude' ? 'Claude answered' : 'Yarden replied'}: ${m.text}`)));
+    out.push('');
+  }
+  out.push('For a page, each remark names the element it was pinned to, as a CSS selector, and the phone it was written on. For an image or video, positions are measured on the file itself: 0% across is its left edge, 0% down its top edge.');
+  out.push('', 'Each remark has an id in square brackets. Answer each one in the tool: in the update that carries your changes, add an entry to thread.json beside the tool, a JSON array that only grows, such as {"id": "k3f9a", "reply": "The heading is 28px on phones now.", "done": true}. Keep the entries already there. A reply is one short sentence saying what changed; use "done": false when you need an answer first. A remark that already has answers is open again because of the last reply under it.');
+  return out.join('\n');
+}
+
+/* the list in the panel, for the file on screen */
+function listRem() {
+  const a = assets[current];
+  const items = a ? listFor(a).items : [];
+  const all = Object.values(remarks).flatMap(r => r.items), treated = all.filter(it => it.done).length, fresh = all.length - treated;
+  $('remCount').textContent = all.length ? `· ${fresh}` + (treated ? ` new, ${treated} treated` : '') : '';
+  $('remTreated').hidden = !treated;
+  $('remTreated').textContent = `Clear ${treated} treated`;
+  $('rlist').innerHTML = items.map((it, i) => `<li data-i="${i}" class="${it.done ? 'done' : ''}" title="Click to edit"><span class="n">${i + 1}</span><span>${it.text.replace(/&/g,'&amp;').replace(/</g,'&lt;')}<span class="w">${it.device.replace(/</g,'&lt;')}</span>${(() => { const m = (it.thread || [])[(it.thread || []).length - 1]; return m ? `<span class="w${m.by === 'claude' ? ' c' : ''}">${m.by === 'claude' ? (it.unread ? 'New from Claude: ' : 'Claude: ') : 'You replied: '}${esc(m.text.slice(0, 90))}</span>` : ''; })()}</span></li>`).join('');
+  const any = Object.values(remarks).some(r => r.items.length || r.general);
+  $('remTools').hidden = !any && !items.length;
+  if (document.activeElement !== $('remGeneral')) $('remGeneral').value = a ? listFor(a).general : '';
+  $('remGeneral').disabled = !a;
+}
+$('rlist').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const i = +li.dataset.i, r = li.getBoundingClientRect();
+  openNote(r.right, r.top, listFor(assets[current]).items[i], i); });
+$('remGeneral').oninput = e => { const a = assets[current]; if (a) { listFor(a).general = e.target.value; saveRem(); } };
+$('remTreated').onclick = () => { Object.values(remarks).forEach(r => { r.items = r.items.filter(it => !it.done); }); saveRem(); drawPins(); };
+$('remCopy').onclick = async () => {
+  const t = brief(); if (!t) { return; }
+  try { await navigator.clipboard.writeText(t); $('remCopied').textContent = 'Copied. Paste it to Claude.'; }
+  catch { $('remGeneral').disabled = false; $('remGeneral').value = t; $('remGeneral').select(); $('remCopied').textContent = 'Copy was blocked. The text is selected above: press Ctrl+C.'; }
+};
+/* Send to Claude: where the tool runs as a Claude artifact, the remarks go straight to the session that made the preview, as a comment sent to Claude.
+   Only what is new goes: a remark not sent yet, or one Yarden has replied in since. Elsewhere the button stays hidden and Copy does the job. */
+let cm = null, cmThread = ''; try { cmThread = localStorage.getItem('phonePreviewThread') || ''; } catch {}
+const sig = it => it.text + '|' + (it.thread || []).length;
+const fresh = it => !it.done && it.sent !== sig(it);
+async function canSend() { if (!cm) return; let ok = 'off'; try { ok = await cm.canSendToClaude(); } catch {}
+  const on = ok === 'available'; $('remSend').hidden = !on; $('remCopy').classList.toggle('primary', !on); $('remCopy').textContent = on ? 'Copy instead' : 'Copy all for Claude'; }
+if (self.claude && self.claude.use) self.claude.use('comments').then(c => { if (!c || !c.sendToClaude) return; cm = c; canSend(); }).catch(() => {});
+function sendParts() {
+  const head = 'Remarks from the Phone preview tool (follow the phone-preview skill: answer each id in thread.json).', parts = []; let cur = head;
+  const add = block => { if (new Blob([cur + '\n\n' + block]).size > 3600) { parts.push(cur); cur = head + ' Continued.'; } cur += '\n\n' + block; };
+  for (const k of Object.keys(remarks)) { const a = assets.find(x => x.name === k), r = remarks[k]; let named = false; const name = () => named ? '' : (named = true, `## ${k}\n`);
+    if (r.general && r.sentGeneral !== r.general) add(name() + 'General: ' + r.general);
+    r.items.forEach((it, i) => { if (!fresh(it)) return;
+      add(name() + [`${i + 1}. [${it.id}] ${it.text}`, `   Where: ${whereText(it, a)}.`, ...(it.thread || []).map(m => `   ${m.by === 'claude' ? 'Claude answered' : 'Yarden replied'}: ${m.text}`)].join('\n').slice(0, 3000)); }); }
+  if (cur !== head) parts.push(cur);
+  return parts;
+}
+$('remSend').onclick = async () => {
+  const say = t => { $('remCopied').textContent = t; }, parts = sendParts();
+  if (!parts.length) return say('Nothing new to send. Add a remark, or reply in one.');
+  const marks = Object.values(remarks).flatMap(r => r.items.filter(fresh).map(it => [it, sig(it)])), gens = Object.values(remarks).map(r => [r, r.general]);
+  $('remSend').disabled = true; say('Sending…');
+  try {
+    for (const text of parts) {
+      let r;
+      if (cmThread) try { r = await cm.sendToClaude({ threadId: cmThread, text }); } catch (e) { if (!['not_found', 'reply_limit', 'invalid', 'forbidden'].includes(e && e.code)) throw e; cmThread = ''; }
+      if (!r) { r = await cm.sendToClaude({ anchor: await cm.anchorFor($('remBtn')), text }); cmThread = r.threadId; try { localStorage.setItem('phonePreviewThread', cmThread); } catch {} }
+    }
+    marks.forEach(([it, g]) => { it.sent = g; }); gens.forEach(([r, g]) => { if (g) r.sentGeneral = g; }); saveRem();
+    say('Sent. Claude will answer in each remark.');
+  } catch (e) { const c = e && e.code;
+    say(c === 'consent_required' ? 'Not sent. Allow the tool to comment for you, then press Send again.'
+      : c === 'claude_unavailable' ? 'Not sent: no Claude session is listening. Use Copy instead.'
+      : c === 'thread_limit' ? 'Not sent: this preview holds too many comment threads. Use Copy instead.'
+      : c === 'rate_limited' ? 'Not sent: too many sends in a row. Wait a moment.'
+      : 'Not sent' + (c ? ' (' + c + ')' : '') + '. Use Copy instead.'); canSend(); }
+  $('remSend').disabled = false;
+};
+if (self !== top) $('remSave').hidden = true;      // a host that frames the tool refuses downloads
+$('remSave').onclick = () => {
+  const t = brief(); if (!t) return;
+  const u = URL.createObjectURL(new Blob([t], { type:'text/markdown' }));
+  const l = document.createElement('a'); l.href = u; l.download = `remarks-${new Date().toISOString().slice(0,10)}.md`; l.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+};
+$('remClear').onclick = e => { const a = assets[current], b = e.currentTarget; if (!a) return;
+  if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Clear'; delete remarks[keyOf(a)]; saveRem(); drawPins(); return; }
+  b.dataset.sure = 1; b.textContent = 'Really clear?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Clear'; }, 3000); };
+
+/* toolbar */
+function seg(id, key, after) {
+  const el = $(id);
+  const mark = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[key]));
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (!after || after(b.dataset.v) !== false) { S[key] = b.dataset.v; save(); mark(); render(); } });
+  mark(); return mark;
+}
+seg('fitSeg', 'fit'); const markMode = seg('modeSeg', 'mode');
+const markZoom = seg('zoomSeg', 'zoom', v => { if (v === 'real' && !S.pxmm) { openCal(); return false; } });
+$('recal').onclick = openCal;
+for (const k of ['bars', 'guides', 'compare']) { $(k).checked = S[k]; $(k).onchange = e => { S[k] = e.target.checked; save(); render(); }; }
+
+/* calibration: a bank card is 85.6mm wide */
+function openCal() {
+  const r = $('calRange'); r.value = S.pxmm || 3.78;
+  const show = () => { $('calCard').style.width = (85.6 * r.value) + 'px'; $('calCard').style.height = (53.98 * r.value) + 'px'; $('calVal').textContent = (+r.value).toFixed(2) + ' px/mm'; };
+  r.oninput = show; show(); $('cal').showModal();
+  $('calOk').onclick = () => { S.pxmm = +r.value; S.zoom = 'real'; save(); markZoom(); $('cal').close(); render(); };
+  $('calCancel').onclick = () => $('cal').close();
+}
+
+/* custom phone */
+function openCustom(i) {
+  const c = DEVICES.custom;
+  $('cW').value = c.w; $('cH').value = c.h; $('cD').value = c.dpr; $('cOs').value = c.os; $('cIn').value = c.inch || 6.5;
+  $('custom').showModal();
+  $('cCancel').onclick = () => { $('custom').close(); render(); };
+  $('cOk').onclick = () => {
+    const w = +$('cW').value, h = +$('cH').value, dpr = +$('cD').value || 3, os = $('cOs').value, inch = +$('cIn').value || 6.5;
+    if (!(w > 0 && h > 0)) return;
+    const mm = +(inch * 25.4 * w / Math.hypot(w, h)).toFixed(1);
+    S.custom = { w, h, dpr, os, inch, mm, cut: os === 'ios' ? 'island' : 'hole', note: 'Your numbers' };
+    Object.assign(DEVICES.custom, S.custom);
+    S.slots[i] = 'custom'; save(); $('custom').close(); render();
+  };
+}
+
+addEventListener('resize', () => { if (S.zoom !== 'real') layout(); });
+if (S.zoom === 'real' && !S.pxmm) S.zoom = 'fit';
+markZoom();
+if ($('mine').hidden) { render(); bundled(); readTreated(); }
+if (document.fonts) document.fonts.ready.then(() => layout());
+})();
+</script>
+</body>
+</html>
