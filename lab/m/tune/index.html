@@ -1231,7 +1231,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
          tipped the phone 18 degrees and pushed the print). For CROSS_MS after one tilt ends, the other may not start; if it is
          still out when that time is up, only tilting it further pushes */
       if (!A.on && G.endedAxis && G.endedAxis !== A && t - G.ended < T.CROSS_MS) { A.late = true; return null; }
-      if (!A.on) { if (!RA.on && !TA.on) { G.from = stage.state(); G.yaw0 = yaw; } A.on = true; A.from = cur; A.side = side; A.peak = A.late ? far : EZ; A.late = false; A.quiet = t; A.pushed = 0; }   /* G.from: where things stood before this outing, to put back if it proves to be the phone being moved */   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
+      if (!A.on) { if (!RA.on && !TA.on) { G.from = stage.state(); G.yaw0 = yaw; } A.on = true; A.from = cur; A.keep = null; A.side = side; A.peak = A.late ? far : EZ; A.late = false; A.quiet = t; A.pushed = 0; }   /* G.from: where things stood before this outing, to put back if it proves to be the phone being moved */   /* the push starts from the edge of the rest zone, so it grows from nothing: no jump, and no wait that would swallow a quick tilt */
       if (side !== A.side) { A.side = side; A.peak = far; }
       if (far > A.peak) { const v = cur + side * (far - A.peak) / (2 * range); A.peak = far; A.quiet = t; A.pushed = t; return Math.max(0, Math.min(1, v)); }
       if (A.slow >= Math.max(T.RELEASE_SPEED, 2.5 * G.w, 6)) A.quiet = t;   /* held at a new angle while walking (fourth recording): steps no longer keep the old rest, so the print stops creeping */
@@ -1296,9 +1296,13 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     const pose = G.now, restart = (state) => { G.state = state; G.since = t; for (const A of [RA, TA]) { A.on = false; A.rest = null; } };
     /* put back what the swing pushed: each tilt that is on (or ended in the last 800 ms) goes back to where it began, and only
        that one (the table recording: a turn's roll undone must not take a deliberate tip with it) */
-    const undo = () => { G.ev = ['undone', t]; const s0 = stage.state(), back = (A) => A.from != null && (A.on || t - (A.endT || -1e9) < 800);
-      const at = back(TA) ? TA.from : s0.at, jit = back(RA) ? stage.toJ(RA.from) : s0.jit; TA.from = RA.from = null; stage.drive(at, jit, true); };
-    if (shove > T.SHOVE || spin > T.SPIN) { if (G.state !== 'moving') { if (RA.on || TA.on || t - (G.ended || -1e9) < 800) undo(); restart('moving'); } return false; }   /* a tilt that ended just before the shove was part of it too */
+    /* keep: where a tilt stood the last time the phone was held calmly during it. A hand-over, a turn or a fling undoes only back
+       to there, so what someone steered and held before passing the phone on stays (the hand-over recording: a friend rolled the
+       jitter to 62%, held it, then the hand-back took it to 100% and the undo took it all the way to the 14% it started from) */
+    if (G.spd < 6 && Math.abs(yawRate) < 10 && shove < 1.5) { const s1 = stage.state(); if (TA.on) TA.keep = s1.at; if (RA.on) RA.keep = stage.toF(s1.jit); }
+    const undo = (toKeep) => { G.ev = ['undone', t]; const s0 = stage.state(), back = (A) => A.from != null && (A.on || t - (A.endT || -1e9) < 800), to = (A) => toKeep && A.keep != null ? A.keep : A.from;
+      const at = back(TA) ? to(TA) : s0.at, jit = back(RA) ? stage.toJ(to(RA)) : s0.jit; TA.from = RA.from = TA.keep = RA.keep = null; stage.drive(at, jit, true); };
+    if (shove > T.SHOVE || spin > T.SPIN) { if (G.state !== 'moving') { if (RA.on || TA.on || t - (G.ended || -1e9) < 800) undo(true); restart('moving'); } return false; }   /* a tilt that ended just before the shove was part of it too */
     if (G.state === 'moving') { if (t - G.since > 300) restart('settle'); return false; }
     if (G.state === 'settle') {
       if (G.spd > T.SETTLE_SPEED || Math.abs(yawRate) > T.TURN_RATE) G.since = t;
@@ -1309,10 +1313,10 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     /* turned to someone: during a tilt the phone also turned about the vertical by more than TURN_DEG and by more than the tilt
        itself (a deliberate roll of 41 degrees turned it only 13; turning to someone turned it 75 while the wrist rolled 17). The
        tilt was the turn's, not the hand's: put back what it pushed, and wait for the phone to settle where it now faces */
-    if ((RA.on || TA.on) && Math.abs(yaw - (G.yaw0 ?? yaw)) > Math.max(T.TURN_DEG, 1.2 * far)) { undo(); restart('settle'); return false; }
+    if ((RA.on || TA.on) && Math.abs(yaw - (G.yaw0 ?? yaw)) > Math.max(T.TURN_DEG, 1.2 * far)) { undo(true); restart('settle'); return false; }
     /* put away or flung: a tilt past FAR_DEG, or turning faster than FLING (the pocket recording: 94 degrees at up to 325 degrees a
        second; no deliberate tilt in six recordings passed 42 degrees or 111 a second). At once, not after OUT_MS */
-    if (far > T.FAR_DEG || G.spd > T.FLING) { if (RA.on || TA.on || t - (G.ended || -1e9) < 800) undo(); restart('settle'); return false; }
+    if (far > T.FAR_DEG || G.spd > T.FLING) { if (RA.on || TA.on || t - (G.ended || -1e9) < 800) undo(true); restart('settle'); return false; }
     if (!RA.on && !TA.on && Math.abs(yawRate) > T.TURN_RATE) { restart('settle'); return false; }   /* turning, with nothing steering: no tilt may start until it stops */
     /* the phone moved, not tilted: swung beyond REPOS_DEG (or POSE_DEG into another way of holding) AND come to rest out there for
        OUT_MS (deliberate tilts in the recording were held up to 2 s before coming back). A swing that comes back toward rest was a tilt, however big, and keeps what it pushed (the first recording:
@@ -1322,7 +1326,6 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     else if (G.spd > T.SETTLE_SPEED) G.out = t;
     else if (!G.out) G.out = t;
     else if (t - G.out > T.OUT_MS) { G.out = 0; undo(); restart('ready'); G.pose = pose; return false; }   /* kept still out there: the phone was put somewhere new. Put back what the swing pushed, and rest here */
-    return true;
     return true;
   }
   let lastT = 0, mud = 0, seen = true;
