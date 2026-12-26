@@ -248,7 +248,8 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
 .about .prose p:first-child { font-size: inherit; line-height: inherit; }   /* About's opening paragraph set like the rest */
 .about figure.glitch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* the corrupted copy, over the photo while the page scrolls */
 .about figure.glitch canvas[hidden] { display: none; }
-@media (max-width: 900px) { .about figure.glitch { position: relative; } }   /* on one column the photo stops being sticky, but it must stay positioned: the glitch canvas and the photo credit are placed inside it (left static, they spread over the page and the credit fell to its foot) */
+@media (max-width: 900px) { .about figure.glitch { position: relative; } }
+@media (max-width: 700px) { .wrap section.about { padding-top: 24px; } }   /* the same space under the header as the other pages on a phone */   /* on one column the photo stops being sticky, but it must stay positioned: the glitch canvas and the photo credit are placed inside it (left static, they spread over the page and the credit fell to its foot) */
 .gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
 .gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .video { position: relative; width: 100%; max-width: 680px; background: #000; }   /* a Vimeo player under the text, in the text's column and no wider than its lines */
