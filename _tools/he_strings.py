@@ -360,6 +360,7 @@ HE = {
 
     # Documents
     'Documents — Yarden Amir': 'מסמכים — ירדן עמיר',
+    'Research and Documents': 'מחקר ומסמכים', 'Research and Documents — Yarden Amir': 'מחקר ומסמכים — ירדן עמיר',
     'Three portfolios, each a project told from first test to finished piece, and my MDes thesis. Read them online, or download the PDF.':
         'שלושה תיקי עבודות, כל אחד פרויקט שמסופר מהניסוי הראשון ועד העבודה הגמורה, ועבודת המחקר שלי לתואר השני. אפשר לקרוא אותם באתר, או להוריד את ה־PDF.',
     '03 Documents': '03 מסמכים',

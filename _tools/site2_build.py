@@ -957,7 +957,7 @@ def card(p):
 
 
 def shell(title, body, current='', desc='', script=''):
-    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research', 'research')] + ([('/teaching/', 'Teaching', 'teaching')] if TEACHING else []) + [('/tools/', 'Digital Tools', 'tools'), ('/about/', 'About', 'about'), ('/cv/', 'CV', 'cv')]
+    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research and Documents', 'research')] + ([('/teaching/', 'Teaching', 'teaching')] if TEACHING else []) + [('/tools/', 'Digital Tools', 'tools'), ('/about/', 'About', 'about'), ('/cv/', 'CV', 'cv')]
     navh = ''.join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if k == current else '', t) for u, t, k in nav)
     navh += ('<a class="lang" href="/he/" lang="he" hreflang="he">עב</a>'
              '<div class="cmenu"><button type="button" class="contact" aria-expanded="false" aria-controls="cmenu-list">Contact'
@@ -1179,12 +1179,12 @@ def research():
              '<a class="pdf-thumb" href="/lasers-ceramics/"><img src="/img/crop/lasers-ceramics-title.jpg" width="1287" height="911" '
              'alt="Title page of the Lasers × Ceramics portfolio: a radial tone test tile, laser-etched clay">'
              '<span>Lasers × Ceramics, the research portfolio</span></a></div>') % pdf
-    body = ('<div class="wrap"><section class="page-head"><div><span class="tape">Research</span><h1>The Craft of Crafting</h1>%s</div>'
+    body = ('<div class="wrap"><section class="page-head"><div><span class="tape">Research and Documents</span><h1>The Craft of Crafting</h1>%s</div>'
             '<div class="prose">%s</div></section>'
             '<section class="section" style="padding-top:24px"><div class="two"><div><span class="tape r">01 The method</span></div><div class="prose"><p class="lead">%s</p></div></div></section>'
             '<section class="section"><div class="section-head"><div><span class="tape">02 The work</span><h2>What came out of it</h2></div></div><ul class="cards">%s</ul></section>%s</div>') % (
         '', ''.join('<p>%s</p>' % sb.glue(x) for x in lead[:1]), sb.glue(method), '\n'.join(card(p) for p in work), documents_section())
-    return shell('Research — Yarden Amir', body, 'research')
+    return shell('Research and Documents — Yarden Amir', body, 'research')
 
 
 def documents_section():
