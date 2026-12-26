@@ -475,7 +475,11 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
 .about figure.glitch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* the corrupted copy, over the photo while the page scrolls */
 .about figure.glitch canvas[hidden] { display: none; }
 @media (max-width: 900px) { .about figure.glitch { position: relative; top: auto; } }
-@media (max-width: 700px) { .wrap section.about { padding-top: 24px; } }   /* the same space under the header as the other pages on a phone */   /* on one column the photo stops being sticky, but it must stay positioned: the glitch canvas and the photo credit are placed inside it (left static, they spread over the page and the credit fell to its foot) */
+.ahead .acv { display: none; }   /* the CV button beside the title shows on phones only */
+@media (max-width: 700px) { .wrap section.about { padding-top: 24px; }
+  .ahead { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+  .ahead h1 { margin: 0 !important; } .ahead .acv { display: inline-flex; white-space: nowrap; }
+  .about .btns { display: none; } }   /* on a phone: the CV button beside the title; the PDF and Write to me buttons go (the footer has Write to me) */   /* the same space under the header as the other pages on a phone */   /* on one column the photo stops being sticky, but it must stay positioned: the glitch canvas and the photo credit are placed inside it (left static, they spread over the page and the credit fell to its foot) */
 .gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
 .gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .video { position: relative; width: 100%; max-width: 680px; background: #000; }   /* a Vimeo player under the text, in the text's column and no wider than its lines */
@@ -1226,7 +1230,7 @@ def about():
             ('2015', 'teaching assistant, Bard College, New York'), ('2017', 'my own studio'), ('2020', 'workshop manager, Bezalel'), ('2023', 'MDes, Bezalel')]
     vals = ''.join('<li id="%s"><h3>%s</h3><p>%s</p><a href="%s">%s →</a></li>' % (k, t, sb.glue(d), u, esc(l)) for k, t, d, u, l in VALUES)
     body = ('<div class="wrap"><section class="about"><figure class="glitch">%s<canvas aria-hidden="true" data-src="/img/crop/about-glitch.jpg" hidden></canvas><figcaption class="credit">Photo: Niv Vaknin</figcaption></figure>'
-            '<div><span class="tape">About</span><h1 style="margin-bottom:28px">About me</h1><ol class="path">%s</ol><div class="prose">%s</div>'
+            '<div><span class="tape">About</span><div class="ahead"><h1 style="margin-bottom:28px">About me</h1><a class="btn primary acv" href="/cv/">Read the CV</a></div><ol class="path">%s</ol><div class="prose">%s</div>'
             '<div class="btns"><a class="btn primary" href="/cv/">Read the CV</a><a class="btn" href="/pdf/cv-yarden-amir.pdf" download>Download the PDF</a>'
             '<a class="btn" href="mailto:%s">Write to me</a></div></div></section>'
             '<section class="section" style="padding-top:16px"><span class="tape r">Core values</span><ul class="values">%s</ul></section></div>') % (
