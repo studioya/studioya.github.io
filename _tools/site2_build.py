@@ -957,7 +957,7 @@ def card(p):
 
 
 def shell(title, body, current='', desc='', script=''):
-    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research', 'research')] + ([('/teaching/', 'Teaching', 'teaching')] if TEACHING else []) + [('/tools/', 'Digital Tools', 'tools'), ('/about/', 'About', 'about'), ('/documents/', 'Documents', 'documents'), ('/cv/', 'CV', 'cv')]
+    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research', 'research')] + ([('/teaching/', 'Teaching', 'teaching')] if TEACHING else []) + [('/tools/', 'Digital Tools', 'tools'), ('/about/', 'About', 'about'), ('/cv/', 'CV', 'cv')]
     navh = ''.join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if k == current else '', t) for u, t, k in nav)
     navh += ('<a class="lang" href="/he/" lang="he" hreflang="he">עב</a>'
              '<div class="cmenu"><button type="button" class="contact" aria-expanded="false" aria-controls="cmenu-list">Contact'
@@ -966,7 +966,7 @@ def shell(title, body, current='', desc='', script=''):
     foot = ('<footer class="foot"><div class="wrap foot-in"><div class="foot-ask"><h2>Something to make, or a project&nbsp;to&nbsp;run?</h2>'
             '<p class="foot-go"><a class="btn primary" href="mailto:%s">Write to me</a></p></div>'
             '<nav class="links" aria-label="Elsewhere"><a href="mailto:%s">Email</a><a href="%s" rel="noopener">Instagram</a><a href="%s" rel="noopener">WhatsApp</a>'
-            '<a href="https://job.yardenamir.com/">Flyer</a><a href="/documents/">Documents</a><a href="/cv/">CV</a>'
+            '<a href="https://job.yardenamir.com/">Flyer</a><a href="/research/#documents">Documents</a><a href="/cv/">CV</a>'
             '<span class="caption">© 2026 Yarden&nbsp;Amir</span></nav></div></footer>') % (EMAIL, EMAIL, INSTAGRAM, WHATSAPP)
     orphans = open(os.path.join(SRC, 'no-orphans.js')).read()
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -1182,25 +1182,23 @@ def research():
     body = ('<div class="wrap"><section class="page-head"><div><span class="tape">Research</span><h1>The Craft of Crafting</h1>%s</div>'
             '<div class="prose">%s</div></section>'
             '<section class="section" style="padding-top:24px"><div class="two"><div><span class="tape r">01 The method</span></div><div class="prose"><p class="lead">%s</p></div></div></section>'
-            '<section class="section"><div class="section-head"><div><span class="tape">02 The work</span><h2>What came out of it</h2></div></div><ul class="cards">%s</ul></section></div>') % (
-        thumb, ''.join('<p>%s</p>' % sb.glue(x) for x in lead[:1]), sb.glue(method), '\n'.join(card(p) for p in work))
+            '<section class="section"><div class="section-head"><div><span class="tape">02 The work</span><h2>What came out of it</h2></div></div><ul class="cards">%s</ul></section>%s</div>') % (
+        '', ''.join('<p>%s</p>' % sb.glue(x) for x in lead[:1]), sb.glue(method), '\n'.join(card(p) for p in work), documents_section())
     return shell('Research — Yarden Amir', body, 'research')
 
 
-def documents():
-    """the portfolio PDFs (the ones the flyer links to), each to read online or download"""
+def documents_section():
+    """the thesis and the portfolio PDFs (the ones the flyer links to), each to read online or download: the last section of the
+    research page, since Research and Documents became one page (26 December 2026). /documents/ redirects to it"""
     reads = ''.join('<li><div class="ph">%s</div><h3>%s</h3><p class="meta" style="margin:0;color:var(--muted)">%s</p><span class="links">'
                     '<a href="/%s/">Read online</a><a href="/pdf/%s.pdf" download>PDF</a></span></li>' % (img(x['cover'], x['title']), x['title'], sb.glue(x['line']), x['slug'], x['slug'])
                     for x in PORTFOLIOS)
     thesis = ('<li class="whole"><div class="ph">%s</div><h3>The Craft of Crafting</h3><p class="meta" style="margin:0;color:var(--muted)">%s</p><span class="links">'
               '<a href="%s">Read online</a><a href="%s" download>PDF</a></span></li>') % (
         img('crop/thesis-title.jpg', 'Title page of the thesis, The Craft of Crafting'), sb.glue('My MDes thesis, Bezalel Academy (2023): an exploration of digital craftsmanship.'), THESIS_PDF, THESIS_PDF)
-    body = ('<div class="wrap"><section class="page-head"><div><span class="tape">Documents</span><h1>Documents</h1></div>'
-            '<div class="prose"><p>%s</p></div></section>'
-            '<section class="section" style="padding-top:16px"><span class="tape r">01 Portfolios</span><ul class="reads">%s</ul></section>'
-            '<section class="section" style="padding-top:16px"><span class="tape r">02 Thesis</span><ul class="reads">%s</ul></section></div>') % (
-        sb.glue('Three portfolios, each a project told from first test to finished piece, and my MDes thesis. Read them online, or download the PDF.'), reads, thesis)
-    return shell('Documents — Yarden Amir', body, 'documents')
+    return ('<section class="section" id="documents"><span class="tape r">03 Documents</span><div class="prose"><p>%s</p></div>'
+            '<ul class="reads">%s%s</ul></section>') % (
+        sb.glue('Three portfolios, each a project told from first test to finished piece, and my MDes thesis. Read them online, or download the PDF.'), thesis, reads)
 
 
 def teaching():
@@ -1244,12 +1242,13 @@ def redirect(to):
 
 
 if __name__ == '__main__':
-    pages = {'index.html': home(), 'work/index.html': work_index(), 'research/index.html': research(), 'about/index.html': about(), 'documents/index.html': documents()}
+    pages = {'index.html': home(), 'work/index.html': work_index(), 'research/index.html': research(), 'about/index.html': about()}
     for p in P:
         pages['work/%s/index.html' % p['slug']] = project(p)
     for old, to in REDIRECTS.items():
         pages['%s/index.html' % old] = redirect(to)
     pages['teaching/index.html'] = teaching() if TEACHING else redirect('/about/')
+    pages['documents/index.html'] = redirect('/research/#documents')
     used = set()
     for path, h in pages.items():
         os.makedirs(os.path.dirname(os.path.join(OUT, path)) or OUT, exist_ok=True)
