@@ -938,6 +938,10 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   let fb = euro(T.SMOOTH, .02, 1), fg = euro(T.SMOOTH, .02, 1);   /* smoothed harder than before: walking shakes the hand */
   let rawB = 0, rawG = 0;
   let tipA = null, tipW = 0;   /* the tip, unwrapped, and its last reading */
+  /* iPhones and iPads give the turning rates in another order: alpha about the phone's x (side to side), beta about y, gamma
+     about z, where Android follows the standard (alpha about z). Read the standard way, every quick tip on an iPhone looked like
+     the phone turning away (Yael's iPhone, 26 December 2026), and steering waited the whole time */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let b0 = null, sb = 0, sg = 0, got = 0, listening = false, gyro = 0, rTip = 0, rRoll = 0;
   function onTilt(e) {
     if (e.beta == null || e.gamma == null) return;
@@ -961,8 +965,8 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     nEv++;
   }
   function onMotion(e) {   /* the gyroscope: degrees a second about the phone's x axis (tip) and y axis (roll), lightly averaged */
-    const r = e.rotationRate; if (!r || r.beta == null || r.gamma == null) return;
-    gyro++; rTip += (Math.abs(r.beta) - rTip) * .3; rRoll += (Math.abs(r.gamma) - rRoll) * .3;
+    const r = e.rotationRate; if (!r || r.alpha == null || r.beta == null || r.gamma == null) return;
+    gyro++; rTip += (Math.abs(IOS ? r.alpha : r.beta) - rTip) * .3; rRoll += (Math.abs(IOS ? r.beta : r.gamma) - rRoll) * .3;   /* the tip's and the roll's own rates, in each platform's order */
     const tn = performance.now(), ka = 1 - Math.exp(-Math.min(200, tn - (mt || tn - 16)) / 150); mt = tn;   /* smoothing by time (about 0.15 s), not by reading, so a phone that reads less often reacts as fast */
     spin += (Math.hypot(r.alpha || 0, r.beta, r.gamma) - spin) * ka;   /* all three turns together, for the 'moving' check */
     /* how hard the phone is pushed about: the phone's own gravity-free acceleration where it gives one (it sees a push in any
@@ -973,7 +977,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     /* turning about the room's vertical, as when the phone is turned to show someone across a table (fifth recording): the part
        of the rotation along gravity. It leaves the tilt alone, but the wrist rolls the phone on the way, which pushed the jitter.
        Kept as a running total (degrees) and a smoothed rate (degrees a second) */
-    if (g && g.x != null && r.alpha != null) { const gn = Math.hypot(g.x, g.y, g.z) || 9.81, v = (r.beta * g.x + r.gamma * g.y + r.alpha * g.z) / gn, dts = Math.min(.2, (tn - (yt || tn)) / 1000); yt = tn;
+    if (g && g.x != null && r.alpha != null) { const gn = Math.hypot(g.x, g.y, g.z) || 9.81, v = (IOS ? r.alpha * g.x + r.beta * g.y + r.gamma * g.z : r.beta * g.x + r.gamma * g.y + r.alpha * g.z) / gn, dts = Math.min(.2, (tn - (yt || tn)) / 1000); yt = tn;
       yaw += v * dts; yawRate += (v - yawRate) * ka; }
   }
   function listen() { if (!listening) { listening = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); } }

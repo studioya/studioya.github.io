@@ -328,6 +328,7 @@ HE = {
     'BA, MA, teaching diploma': 'תואר ראשון, תואר שני, ותעודת הוראה',
     'teaching assistant, Bard College, New York': 'עוזר הוראה, בארד קולג׳, ניו יורק',
     'printing house, carpentry, Tel Aviv': 'בית דפוס ונגרות, תל אביב',
+    'my own studio': 'סטודיו משלי',
     'workshop manager, Bezalel': 'אחראי סדנה, בצלאל',
     'MDes, Bezalel': 'תואר שני בעיצוב, בצלאל',
     'My name is Yarden. It’s Hebrew for Jordan. I was born in 1986 on a kibbutz in Israel. However, my primary school years were spent in Sydney, as my family followed my mom’s career in Australia for several years. We moved back home in 1998.':

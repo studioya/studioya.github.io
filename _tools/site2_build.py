@@ -272,11 +272,15 @@ PORTFOLIOS = [dict(slug='lasers-ceramics', title='Lasers × Ceramics', strand='r
                    line='Grasshopper and Python scripts that encode pattern, randomness, and meaning into made things, shown step by step.'),
               dict(slug='aumbry-2.0', title='Aumbry 2.0', strand='code', tags=['wood', 'digital'], cover='crop/aumbry-card.jpg', facts='(2025; three-ply oak & anodised aluminium T-tracks)',
                    line='A late-medieval food cupboard, redesigned for digital fabrication: each hand-made feature of the original answered by its machine-age counterpart.')]
+# The teaching page is archived (26 December 2026): too bare to show yet. Its code stays here; with TEACHING off it is not built,
+# nothing links to it, and /teaching/ sends visitors to /about/. To bring it back: finish teaching() below, set TEACHING = True,
+# rebuild. Reminder in _tools/TODO.md
+TEACHING = False
 SIX = ['laser-glazed-tiles', 'what-makes-you-think-this-shit-is-easy', 'g-code-muddler', 'aumbry-2.0', 'gallery-benches', 'porcelain-dishes']
 VALUES = [('machine-made', 'Machine-made can be crafted', 'In the M.Des research I developed a means to selectively glaze ceramic material, “in a bid to create digital art that can be evaluated as if it were crafted by traditional means.”', '/work/laser-glazed-tiles/', 'Laser-glazed tiles'),
           ('labour', 'Show the labour', 'A machine-made piece hides the work behind it. “A small project that seeks to protest the transparency of digital crafts” led to the thesis.', '/work/what-makes-you-think-this-shit-is-easy/', 'What makes you think this shit is easy'),
           ('say', 'Design should say something', '“I believe that design is a platform that should be used to effect change.”', '/work/?strand=statements', 'Statements'),
-          ('teach', 'Craft is an approach, not a genre', '“It is important for me to demonstrate how important it is to educate to digital craftsmanship.”', '/teaching/', 'Teaching')]
+          ('teach', 'Craft is an approach, not a genre', '“It is important for me to demonstrate how important it is to educate to digital craftsmanship.”', '/teaching/' if TEACHING else '/about/', 'Teaching' if TEACHING else 'About me')]
 EMAIL, INSTAGRAM = sb.EMAIL, sb.INSTAGRAM
 WHATSAPP = 'https://wa.me/972524251299'   # the number on the portfolio PDFs
 # the site's fonts plus IBM Plex Sans Hebrew, for the Hebrew link in the nav
@@ -438,6 +442,7 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
 .status { font: 500 13px/1.4 var(--mono); color: var(--muted); margin-top: 18px; display: flex; align-items: center; gap: 8px; }
 .status i { width: 8px; height: 8px; border-radius: 50%; background: #E5322B; display: inline-block; }
 .doors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+@media (min-width: 901px) { .doors:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); } }   /* two doors while the teaching page is archived */
 .doors a { display: block; text-decoration: none; }
 .doors .ph { aspect-ratio: 3 / 2; overflow: hidden; background: #ece7df; }
 .doors .ph img { width: 100%; height: 100%; object-fit: cover; }
@@ -469,6 +474,7 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
 .about .prose p:first-child { font-size: inherit; line-height: inherit; }   /* About's opening paragraph set like the rest */
 .about figure.glitch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* the corrupted copy, over the photo while the page scrolls */
 .about figure.glitch canvas[hidden] { display: none; }
+@media (max-width: 900px) { .about figure.glitch { position: relative; } }   /* on one column the photo stops being sticky, but it must stay positioned: the glitch canvas and the photo credit are placed inside it (left static, they spread over the page and the credit fell to its foot) */
 .gallery img[data-full] { cursor: zoom-in; }   /* the picture viewer */
 .gallery img[data-full]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .video { position: relative; width: 100%; max-width: 680px; background: #000; }   /* a Vimeo player under the text, in the text's column and no wider than its lines */
@@ -946,7 +952,7 @@ def card(p):
 
 
 def shell(title, body, current='', desc='', script=''):
-    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research', 'research'), ('/teaching/', 'Teaching', 'teaching'), ('/tools/', 'Digital Tools', 'tools'), ('/about/', 'About', 'about'), ('/documents/', 'Documents', 'documents'), ('/cv/', 'CV', 'cv')]
+    nav = [('/work/', 'Work', 'work'), ('/research/', 'Research', 'research')] + ([('/teaching/', 'Teaching', 'teaching')] if TEACHING else []) + [('/tools/', 'Digital Tools', 'tools'), ('/about/', 'About', 'about'), ('/documents/', 'Documents', 'documents'), ('/cv/', 'CV', 'cv')]
     navh = ''.join('<a href="%s"%s>%s</a>' % (u, ' aria-current="page"' if k == current else '', t) for u, t, k in nav)
     navh += ('<a class="lang" href="/he/" lang="he" hreflang="he">עב</a>'
              '<div class="cmenu"><button type="button" class="contact" aria-expanded="false" aria-controls="cmenu-list">Contact'
@@ -1071,6 +1077,7 @@ def home():
     doors = [('/research/', 'Research', 'The Craft of Crafting: what makes a digital piece crafted, and a laser that glazes clay.', 'crop/matrix-3x3.jpg', 'contain'),   # one 3x3 matrix test tile, etched after bisque firing
              ('/work/', 'Making', 'Furniture, objects, spaces, and code, made for clients, shows, and myself.', BY['turntable-console']['items'][0], '50% 90%'),   # the whole console's centre at the frame's centre
              ('/teaching/', 'Teaching', 'Workshops and courses, from the digital file to the machine.', BY['laser-cutting-for-visual-communication']['items'][1], '50% 50%')]
+    if not TEACHING: doors = doors[:2]
     doorh = ''.join('<li><a href="%s"><div class="ph">%s</div><h3>%s</h3><p>%s</p></a></li>' % (u, img(i, t).replace('<img ', '<img style="%s" ' % ('object-fit:contain;background:#fff' if pos == 'contain' else 'object-position:' + pos), 1), t, sb.glue(d)) for u, t, d, i, pos in doors)
     six = []
     for s in SIX:
@@ -1123,7 +1130,7 @@ def project(p):
     # a page of several parts: each part's facts sit under its own pictures, and the top keeps only the category
     dl = '<dt>Category</dt><dd>%s</dd>' % esc(', '.join(SNAME[c] for c in p.get('cats') or [p['strand']])) if 'parts' in p else facts_dl(p)
     txt = ''.join('<p>%s</p>' % sb.glue(t) for t in first_text(p))
-    back = '/teaching/' if p['strand'] == 'teaching' else '/work/?strand=%s' % p['strand']
+    back = ('/teaching/' if TEACHING else '/about/') if p['strand'] == 'teaching' else '/work/?strand=%s' % p['strand']
     cta = ('<div class="cta"><h2>Something like this, for you?</h2><a class="btn primary" href="mailto:%s">Write to me</a></div>' % EMAIL) if p['strand'] == 'commissions' else ''
     if p['slug'] in TOOL_LINKS:   # a project that became one of the Digital Tools: a way to use it
         cta = '<div class="cta"><h2>%s</h2><a class="btn primary" href="%s">%s</a></div>' % TOOL_LINKS[p['slug']]
@@ -1215,7 +1222,7 @@ def about():
     pic = blocks[0]['items'][0]
     paras = ''.join('<p>%s</p>' % sb.glue(about_fix(sb.fix(b['h']))) for b in blocks[1:] if b['t'] == 'p')
     path = [('1986', 'born on a kibbutz'), ('Sydney', 'primary school'), ('1998', 'back to Israel'), ('Tel Aviv University', 'BA, MA, teaching diploma'),
-            ('2015', 'teaching assistant, Bard College, New York'), ('2016', 'printing house, carpentry, Tel Aviv'), ('2020', 'workshop manager, Bezalel'), ('2023', 'MDes, Bezalel')]
+            ('2015', 'teaching assistant, Bard College, New York'), ('2017', 'my own studio'), ('2020', 'workshop manager, Bezalel'), ('2023', 'MDes, Bezalel')]
     vals = ''.join('<li id="%s"><h3>%s</h3><p>%s</p><a href="%s">%s →</a></li>' % (k, t, sb.glue(d), u, esc(l)) for k, t, d, u, l in VALUES)
     body = ('<div class="wrap"><section class="about"><figure class="glitch">%s<canvas aria-hidden="true" data-src="/img/crop/about-glitch.jpg" hidden></canvas><figcaption class="credit">Photo: Niv Vaknin</figcaption></figure>'
             '<div><span class="tape">About</span><h1 style="margin-bottom:28px">About me</h1><ol class="path">%s</ol><div class="prose">%s</div>'
@@ -1232,11 +1239,12 @@ def redirect(to):
 
 
 if __name__ == '__main__':
-    pages = {'index.html': home(), 'work/index.html': work_index(), 'research/index.html': research(), 'teaching/index.html': teaching(), 'about/index.html': about(), 'documents/index.html': documents()}
+    pages = {'index.html': home(), 'work/index.html': work_index(), 'research/index.html': research(), 'about/index.html': about(), 'documents/index.html': documents()}
     for p in P:
         pages['work/%s/index.html' % p['slug']] = project(p)
     for old, to in REDIRECTS.items():
         pages['%s/index.html' % old] = redirect(to)
+    pages['teaching/index.html'] = teaching() if TEACHING else redirect('/about/')
     used = set()
     for path, h in pages.items():
         os.makedirs(os.path.dirname(os.path.join(OUT, path)) or OUT, exist_ok=True)
