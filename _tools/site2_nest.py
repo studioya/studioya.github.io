@@ -938,9 +938,10 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   let fb = euro(T.SMOOTH, .02, 1), fg = euro(T.SMOOTH, .02, 1);   /* smoothed harder than before: walking shakes the hand */
   let rawB = 0, rawG = 0;
   let tipA = null, tipW = 0;   /* the tip, unwrapped, and its last reading */
-  /* iPhones and iPads give the turning rates in another order: alpha about the phone's x (side to side), beta about y, gamma
-     about z, where Android follows the standard (alpha about z). Read the standard way, every quick tip on an iPhone looked like
-     the phone turning away (Yael's iPhone, 26 December 2026), and steering waited the whole time */
+  /* the turning rates come as alpha about the phone's x (side to side), beta about y, gamma about z, on iPhones and on Android
+     (every recording shows it: the tip's rate is alpha). Read as the written standard has them (alpha about z), every quick tip
+     looked like the phone turning away, and steering waited: on Yael's iPhone (26 December 2026), then on the Pixel in the car
+     (28 December 2026) */
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let b0 = null, sb = 0, sg = 0, got = 0, listening = false, gyro = 0, rTip = 0, rRoll = 0;
   function onTilt(e) {
@@ -966,7 +967,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
   }
   function onMotion(e) {   /* the gyroscope: degrees a second about the phone's x axis (tip) and y axis (roll), lightly averaged */
     const r = e.rotationRate; if (!r || r.alpha == null || r.beta == null || r.gamma == null) return;
-    gyro++; rTip += (Math.abs(IOS ? r.alpha : r.beta) - rTip) * .3; rRoll += (Math.abs(IOS ? r.beta : r.gamma) - rRoll) * .3;   /* the tip's and the roll's own rates, in each platform's order */
+    gyro++; rTip += (Math.abs(r.alpha) - rTip) * .3; rRoll += (Math.abs(r.beta) - rRoll) * .3;   /* the tip's and the roll's own rates: alpha about the phone's x (the tip), beta about y (the roll), on Android and iPhone alike */
     const tn = performance.now(), ka = 1 - Math.exp(-Math.min(200, tn - (mt || tn - 16)) / 150); mt = tn;   /* smoothing by time (about 0.15 s), not by reading, so a phone that reads less often reacts as fast */
     spin += (Math.hypot(r.alpha || 0, r.beta, r.gamma) - spin) * ka;   /* all three turns together, for the 'moving' check */
     /* how hard the phone is pushed about: the phone's own gravity-free acceleration where it gives one (it sees a push in any
@@ -977,7 +978,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     /* turning about the room's vertical, as when the phone is turned to show someone across a table (fifth recording): the part
        of the rotation along gravity. It leaves the tilt alone, but the wrist rolls the phone on the way, which pushed the jitter.
        Kept as a running total (degrees) and a smoothed rate (degrees a second) */
-    if (g && g.x != null && r.alpha != null) { const gn = Math.hypot(g.x, g.y, g.z) || 9.81, v = (IOS ? r.alpha * g.x + r.beta * g.y + r.gamma * g.z : r.beta * g.x + r.gamma * g.y + r.alpha * g.z) / gn, dts = Math.min(.2, (tn - (yt || tn)) / 1000); yt = tn;
+    if (g && g.x != null && r.alpha != null) { const gn = Math.hypot(g.x, g.y, g.z) || 9.81, v = (r.alpha * g.x + r.beta * g.y + r.gamma * g.z) / gn, dts = Math.min(.2, (tn - (yt || tn)) / 1000); yt = tn;
       yaw += v * dts; yawRate += (v - yawRate) * ka; }
   }
   function listen() { if (!listening) { listening = true; addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onMotion); } }
@@ -1045,7 +1046,10 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
      - The hand's own wobble over the last two seconds sets the dead zone (in the clutch): a standing hand gets a wider one.
      - Shoved (a step, a hand-over) or spun fast: steering pauses until the phone is still again. */
   const G = stage._guard = { state: 'settle', since: 0, w: 0, from: null, pose: -1, spd: 0, lt: null, lr: null, buf: new Float32Array(240), i: 0, s1: 0, q1: 0, s2: 0, q2: 0, n: 0 };
-  Object.assign(T, { SETTLE_SPEED: 25, SETTLE_MS: 700, REPOS_DEG: 22, POSE_DEG: 22, OUT_MS: 3000, CROSS_MS: 600, TURN_DEG: 30, TURN_RATE: 35, FAR_DEG: 55, FLING: 160, SHOVE: 3, SPIN: 220, ZONE_K: 3, W_CAP: 4 });
+  /* 28 December 2026, from the car recording (big, quick sweeps to try it out) and Yael's iPhone: the guard was too wary of
+     someone playing. A steady hand means slower than 45 degrees a second for 0.4s (was 25 for 0.7s); put away means a tilt past
+     90 degrees (was 55); no tilt may start only while turning faster than 90 degrees a second (was 35) */
+  Object.assign(T, { SETTLE_SPEED: 45, SETTLE_MS: 400, REPOS_DEG: 22, POSE_DEG: 22, OUT_MS: 3000, CROSS_MS: 600, TURN_DEG: 30, TURN_RATE: 90, FAR_DEG: 90, FLING: 160, SHOVE: 3, SPIN: 220, ZONE_K: 3, W_CAP: 4 });
   /* SHOVE 3 m/s²: across four recordings the smoothed push peaked at 2.2 (a quick flick, standing) and 1.7 walking, so 3 leaves room and still catches a jolt */
   T.REST_MS = 2500;   /* was 6000: a new angle held steadily is adopted sooner, since the guard keeps chance pushes out */
   const POSE_AT = [12, 72, 112];   /* flat | in the hand | upright | over the face (degrees from flat) */
