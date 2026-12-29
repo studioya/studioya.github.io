@@ -1104,7 +1104,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     if (!out) G.out = 0;
     else if (G.spd > T.SETTLE_SPEED) G.out = t;
     else if (!G.out) G.out = t;
-    else if (t - G.out > T.OUT_MS) { G.out = 0; undo(); restart('ready'); G.pose = pose; return false; }   /* kept still out there: the phone was put somewhere new. Put back what the swing pushed, and rest here */
+    else if (t - G.out > T.OUT_MS) { G.out = 0; restart('ready'); G.pose = pose; return false; }   /* kept out there: rest here from now on, and keep what the tilt did (29 December 2026: a slow, steady roll held past 22 degrees was undone, and the jitter jumped back) */   /* kept still out there: the phone was put somewhere new. Put back what the swing pushed, and rest here */
     return true;
   }
   let lastT = 0, mud = 0, seen = true;
