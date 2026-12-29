@@ -13,3 +13,12 @@ notes where the statement on teaching and the list of workshops should be. It is
   `_tools/site2_build.py`), then the Hebrew (through yarden-hebrew-humanizer).
 - To bring it back: set `TEACHING = True` in `_tools/site2_build.py` and rebuild. The menu, the homepage door, and the
   page come back together.
+
+## Site build inputs (noted 29 December 2026)
+
+The scripts that rebuild the site from its sources (`build_v3.sh`, `build_he.sh`, `rebuild.sh`) and their inputs (the old
+site's pictures in `site_img1600`, the portfolio crops and full pictures, the review page's Hebrew store, the muddler toolpaths
+`cura_nosupport.json` and `vase.json`) lived in a working folder outside the repo and were lost when the working machine was
+replaced. The built pages and the `_tools/` scripts are all here. Until the inputs are gathered again, small fixes go into both
+the `_tools/` source and the built pages by hand (as the 28 December muddler fix did). `rebuild.sh` also lent the Digital Tools
+step the research page's frame and moved its menu link after Research: see the notes in `_tools/site2_build.py`.
