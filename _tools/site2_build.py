@@ -444,7 +444,8 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
 .doors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 @media (min-width: 901px) { .doors:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); } }   /* two doors while the teaching page is archived */
 .doors a { display: block; text-decoration: none; }
-.doors .ph { aspect-ratio: 3 / 2; overflow: hidden; background: #ece7df; }
+.doors .ph { aspect-ratio: 3 / 2; overflow: hidden; background: #ece7df; position: relative; }
+html[dir=rtl] .doors .credit { left: auto; right: 0; }
 .doors .ph img { width: 100%; height: 100%; object-fit: cover; }
 .doors h3 { margin: 14px 0 4px; font-size: 24px; font-weight: 500; }
 .doors p { margin: 0; color: var(--muted); font-size: 16px; }
@@ -1087,7 +1088,16 @@ def home():
              ('/tools/', 'Tooling', 'My scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.', 'X1522804173501214152094558128086', '50% 60%'),
              ('/teaching/', 'Teaching', 'Workshops and courses, from the digital file to the machine.', BY['laser-cutting-for-visual-communication']['items'][1], '50% 50%')]
     if not TEACHING: doors = doors[:3]
-    doorh = ''.join('<li><a href="%s"><div class="ph">%s</div><h3>%s</h3><p>%s</p></a></li>' % (u, img(i, t).replace('<img ', '<img style="%s" ' % ('object-fit:contain;background:#fff' if pos == 'contain' else 'object-position:' + pos), 1), t, sb.glue(d)) for u, t, d, i, pos in doors)
+    # a door may also name one project for its picture (Making: the candelabra): the picture links there, with its name in the
+    # corner; the heading and line still link to the section (2 January 2027)
+    PIC = {'/work/': ('/work/coral-candelabra/', 'Coral candelabra')}
+    def door(u, t, d, i, pos):
+        pic = img(i, t).replace('<img ', '<img style="%s" ' % ('object-fit:contain;background:#fff' if pos == 'contain' else 'object-position:' + pos), 1)
+        if u in PIC:
+            return ('<li><a class="door-pic" href="%s"><div class="ph">%s<span class="credit">%s&nbsp;→</span></div></a><a href="%s"><h3>%s</h3><p>%s</p></a></li>'
+                    % (PIC[u][0], pic, PIC[u][1], u, t, sb.glue(d)))
+        return '<li><a href="%s"><div class="ph">%s</div><h3>%s</h3><p>%s</p></a></li>' % (u, pic, t, sb.glue(d))
+    doorh = ''.join(door(*x) for x in doors)
     six = []
     for s in SIX:
         p = BY.get(s) or next(x for x in PORTFOLIOS if x['slug'] == s)
