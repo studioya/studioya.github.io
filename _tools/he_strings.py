@@ -159,7 +159,7 @@ HE = {
     'Haggadah pot holders': 'תחתיות לסירים בהשראת ההגדה',
     'Creative research': 'מחקר יוצר',
     'Tooling': 'כלים',
-    'Coral candelabra&nbsp;→': 'חנוכיית אלמוג&nbsp;←',
+    'aria-label="Coral candelabra"': 'aria-label="חנוכיית אלמוג"',
     'My scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.':
         'הסקריפטים שלי, שנבנו מחדש כדי לרוץ בדפדפן: מבלבל G‑code, שני מקודדי עבודת היד, ודוגמיות לכיול לייזר.',   # Yarden's name for it (2 January 2027)
     '(3D printing, clay tablet, parametric design, CNC milling from a bitmap height map)':

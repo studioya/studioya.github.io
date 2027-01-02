@@ -1083,19 +1083,19 @@ def home():
     # a student etched for teaching. pos: where the 3:2 crop sits in the photo, or contain: the whole photo (on white)
     doors = [('/research/', 'Research', 'The Craft of Crafting: what makes a digital piece crafted, and a laser that glazes clay.', 'crop/matrix-3x3.jpg', 'contain'),   # one 3x3 matrix test tile, etched after bisque firing
              # Making shows the clay coral candelabra fresh off the printer (2 January 2027: something more cutting-edge than the
-             # turntable console); Tooling, the bowl printed from muddled G-code, leads to the Digital Tools
+             # turntable console); Tooling shows the muddler tool and leads to the Digital Tools
              ('/work/', 'Making', 'Furniture, objects, spaces, and code, made for clients, shows, and myself.', 'CLAYCAND01', '50% 45%'),
-             ('/tools/', 'Tooling', 'My scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.', 'X1522804173501214152094558128086', '50% 60%'),
+             ('/tools/', 'Tooling', 'My scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.', '/tools/thumbs/muddler.jpg', '50% 50%'),   # the muddler tool itself, as the Digital Tools page shows it
              ('/teaching/', 'Teaching', 'Workshops and courses, from the digital file to the machine.', BY['laser-cutting-for-visual-communication']['items'][1], '50% 50%')]
     if not TEACHING: doors = doors[:3]
-    # a door may also name one project for its picture (Making: the candelabra): the picture links there, with its name in the
-    # corner; the heading and line still link to the section (2 January 2027)
+    # a door's picture may link to the one project it shows (Making: the candelabra), with no caption on it; the heading and
+    # line still link to the section (2 January 2027)
     PIC = {'/work/': ('/work/coral-candelabra/', 'Coral candelabra')}
     def door(u, t, d, i, pos):
-        pic = img(i, t).replace('<img ', '<img style="%s" ' % ('object-fit:contain;background:#fff' if pos == 'contain' else 'object-position:' + pos), 1)
+        pic = ('<img src="%s" alt="%s" loading="lazy" decoding="async">' % (i, esc(t)) if i.startswith('/') else img(i, t)).replace('<img ', '<img style="%s" ' % ('object-fit:contain;background:#fff' if pos == 'contain' else 'object-position:' + pos), 1)
         if u in PIC:
-            return ('<li><a class="door-pic" href="%s"><div class="ph">%s<span class="credit">%s&nbsp;→</span></div></a><a href="%s"><h3>%s</h3><p>%s</p></a></li>'
-                    % (PIC[u][0], pic, PIC[u][1], u, t, sb.glue(d)))
+            return ('<li><a class="door-pic" href="%s" aria-label="%s"><div class="ph">%s</div></a><a href="%s"><h3>%s</h3><p>%s</p></a></li>'
+                    % (PIC[u][0], PIC[u][1], pic, u, t, sb.glue(d)))
         return '<li><a href="%s"><div class="ph">%s</div><h3>%s</h3><p>%s</p></a></li>' % (u, pic, t, sb.glue(d))
     doorh = ''.join(door(*x) for x in doors)
     six = []
