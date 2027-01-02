@@ -1081,9 +1081,12 @@ def home():
     # each door shows the work at its own stage: a test piece for research, the finished console for making, a piece
     # a student etched for teaching. pos: where the 3:2 crop sits in the photo, or contain: the whole photo (on white)
     doors = [('/research/', 'Research', 'The Craft of Crafting: what makes a digital piece crafted, and a laser that glazes clay.', 'crop/matrix-3x3.jpg', 'contain'),   # one 3x3 matrix test tile, etched after bisque firing
-             ('/work/', 'Making', 'Furniture, objects, spaces, and code, made for clients, shows, and myself.', BY['turntable-console']['items'][0], '50% 90%'),   # the whole console's centre at the frame's centre
+             # Making shows the clay coral candelabra fresh off the printer (2 January 2027: something more cutting-edge than the
+             # turntable console); Tooling, the bowl printed from muddled G-code, leads to the Digital Tools
+             ('/work/', 'Making', 'Furniture, objects, spaces, and code, made for clients, shows, and myself.', 'CLAYCAND01', '50% 45%'),
+             ('/tools/', 'Tooling', 'My scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.', 'X1522804173501214152094558128086', '50% 60%'),
              ('/teaching/', 'Teaching', 'Workshops and courses, from the digital file to the machine.', BY['laser-cutting-for-visual-communication']['items'][1], '50% 50%')]
-    if not TEACHING: doors = doors[:2]
+    if not TEACHING: doors = doors[:3]
     doorh = ''.join('<li><a href="%s"><div class="ph">%s</div><h3>%s</h3><p>%s</p></a></li>' % (u, img(i, t).replace('<img ', '<img style="%s" ' % ('object-fit:contain;background:#fff' if pos == 'contain' else 'object-position:' + pos), 1), t, sb.glue(d)) for u, t, d, i, pos in doors)
     six = []
     for s in SIX:
