@@ -448,7 +448,7 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
 @media (min-width: 901px) { .doors:has(> li:nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); } }   /* two doors while the teaching page is archived */
 .doors a { display: block; text-decoration: none; }
 .doors .ph { aspect-ratio: 3 / 2; overflow: hidden; background: #ece7df; position: relative; }
-html[dir=rtl] .doors .credit { left: auto; right: 0; }
+html[dir=rtl] .doors .credit, html[dir=rtl] .credit { left: auto; right: 0; }   /* on Hebrew pages photo credits sit in the right corner (2 January 2027) */
 .doors .ph img { width: 100%; height: 100%; object-fit: cover; }
 .doors h3 { margin: 14px 0 4px; font-size: 24px; font-weight: 500; }
 .doors p { margin: 0; color: var(--muted); font-size: 16px; }

@@ -243,6 +243,7 @@ h3 { font-size: 21px; line-height: 1.3; font-weight: 600; }
 .ptext h3 .yr { font-style: normal; font-weight: 400; }
 /* skin: photo credit in the picture's corner */
 .credit { position: absolute; left: 0; bottom: 0; background: rgba(255,255,255,.9); color: var(--ink); font: 400 12px/1 var(--mono); padding: 6px 8px 5px; }
+html[dir=rtl] .credit { left: auto; right: 0; }   /* on Hebrew pages photo credits sit in the right corner (2 January 2027) */
 .pager { display: flex; justify-content: space-between; gap: 24px; padding: 32px 0 8px; font: 500 14px/1.4 var(--mono); background: HAND left top/100% 4px no-repeat; }
 .pager a { text-decoration: none; } .pager a span { text-decoration: underline; text-underline-offset: 3px; }
 
