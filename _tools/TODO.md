@@ -33,3 +33,10 @@ needs is kept in the repo.
 
 The Digital Tools step no longer needs a workaround: since 2 January 2027 (PR 7) `site2_tools.py` takes its frame from the
 research page and places its menu link after Research and Documents.
+
+## End-of-rebrand updates (after the site changes go live; agreed 2 January 2027)
+
+Once the held changes are live and settled: bring the "Yarden Amir" design system in line with the site as built; add
+this month's rules to the yarden-design skill (layout before smaller text on phones, Hebrew mirroring of credits, arrows
+and labels); add Yarden's word choices to yarden-hebrew-humanizer (מחקר יוצר, מייקינג, כלים, and the like); write the
+yarden-voice skill from the approved English texts. Drafts go to Yarden before anything is replaced.
