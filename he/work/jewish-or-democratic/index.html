@@ -150,6 +150,23 @@ body:has(.cta) .foot-ask { display: none; }
 /* phones: the links behind a three-line button, opening as a list under the header */
 .navtoggle { display: none; }
 .carn { display: none; }
+@media (max-width: 1000px) {   /* the menu folds behind the three-line button up to 1000px wide */
+  .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
+  .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
+  .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
+  .navtoggle path { transition: transform .15s, opacity .15s; transform-origin: 11px 11px; }
+  .navtoggle[aria-expanded="true"] .l1 { transform: translateY(5px) rotate(45deg); } .navtoggle[aria-expanded="true"] .l2 { opacity: 0; } .navtoggle[aria-expanded="true"] .l3 { transform: translateY(-5px) rotate(-45deg); }
+  .navtoggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* the open menu lies over the page instead of pushing it down (Yarden, 19 December 2026) */
+  .top.hasmenu .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 30; box-sizing: border-box; padding: 0 16px 14px; flex-direction: column; flex-wrap: nowrap; gap: 0; font-size: 16px; background: #ffffff; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); box-shadow: 0 14px 24px rgba(38,36,34,.16); max-height: calc(100vh - 100%); max-height: calc(100dvh - 80px); overflow-y: auto; }
+  .top.hasmenu .nav.open { display: flex; }
+  .top.hasmenu .nav > a { padding: 13px 2px; border-bottom: 1px solid rgba(38,36,34,.18); }
+  .top.hasmenu .nav .lang { top: 0; font-size: 18px; }
+  .top.hasmenu .cmenu { padding: 12px 0 2px; }
+  .top.hasmenu .nav .contact { padding: 9px 12px; font-size: 15px; }
+  .top.hasmenu .menu { position: static; margin-top: 8px; }
+}
+@media (min-width: 901px) and (max-width: 1000px) { .top.hasmenu .nav { padding-left: 44px; padding-right: 44px; } }   /* the open menu lines up with the header, which has 48px sides from 901px */
 @media (max-width: 700px) { .carn { display: block; } }
 img { color: transparent; }   /* the alt text is for readers and screen readers, not drawn in the frame while a picture loads */
 img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5px, transparent 1.5px 7px) #efebe4 !important; }   /* the empty frame: paper, lightly hatched */
@@ -196,20 +213,6 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
   .fclear { display: inline-flex; align-items: center; height: 36px; margin: 0 0 6px; vertical-align: top; padding: 0; border: 0; background: none; color: var(--ink); font: 500 12px/1 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .fclear[hidden] { display: none; }
   .fclear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .top.hasmenu { position: relative; z-index: 30; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0; }
-  .top.hasmenu .navtoggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; color: var(--ink); cursor: pointer; }
-  .top.hasmenu .navtoggle[aria-expanded="true"] { background: var(--ink); color: #ffffff; }
-  .navtoggle path { transition: transform .15s, opacity .15s; transform-origin: 11px 11px; }
-  .navtoggle[aria-expanded="true"] .l1 { transform: translateY(5px) rotate(45deg); } .navtoggle[aria-expanded="true"] .l2 { opacity: 0; } .navtoggle[aria-expanded="true"] .l3 { transform: translateY(-5px) rotate(-45deg); }
-  .navtoggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  /* the open menu lies over the page instead of pushing it down (Yarden, 19 December 2026) */
-  .top.hasmenu .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 30; box-sizing: border-box; padding: 0 16px 14px; flex-direction: column; flex-wrap: nowrap; gap: 0; font-size: 16px; background: #ffffff; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); box-shadow: 0 14px 24px rgba(38,36,34,.16); max-height: calc(100vh - 100%); max-height: calc(100dvh - 80px); overflow-y: auto; }
-  .top.hasmenu .nav.open { display: flex; }
-  .top.hasmenu .nav > a { padding: 13px 2px; border-bottom: 1px solid rgba(38,36,34,.18); }
-  .top.hasmenu .nav .lang { top: 0; font-size: 18px; }
-  .top.hasmenu .cmenu { padding: 12px 0 2px; }
-  .top.hasmenu .nav .contact { padding: 9px 12px; font-size: 15px; }
-  .top.hasmenu .menu { position: static; margin-top: 8px; }
 }
 .nav .menu a:hover { background: var(--ink); color: #ffffff; text-decoration: none; }
 .lead { margin: 0; }
