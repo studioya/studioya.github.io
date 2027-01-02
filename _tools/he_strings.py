@@ -159,7 +159,7 @@ HE = {
     'Haggadah pot holders': 'תחתיות לסירים בהשראת ההגדה',
     'Creative research': 'מחקר יוצר',   # Yarden's name for it (2 January 2027)
     '(3D printing, clay tablet, parametric design, CNC milling from a bitmap height map)':
-        '(הדפסת תלת־ממד, לוח חימר, עיצוב פרמטרי, כרסום CNC ממפת גבהים של תמונה)',
+        '(הדפסת תלת־ממד, לוח חימר, עיצוב פרמטרי, כרסום CNC ממפת גבהים)',
     '(laser-cut parts, string, 3D prints, pine, laser cutting, parametric design, 3D printing, CNC milling)':
         '(חלקים בחיתוך לייזר וחוט, הדפסות תלת־ממד, ואורן; עיצוב פרמטרי, חיתוך בלייזר, הדפסת תלת־ממד, וכרסום CNC)',
     'Cave painting to CNC': 'מציור מערות ל־CNC',
