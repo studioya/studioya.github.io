@@ -381,8 +381,8 @@ HE = {
 
 # strings written by the homepage's script, replaced in its code: (English code, Hebrew code)
 SCRIPT = [
-    ("' · layer ' + Math.round(nz / layers[0].z) + ' of ' + layers.length + ' · move ' + i.toLocaleString('en') + ' of ' + NP.toLocaleString('en')",
-     "' · שכבה ' + Math.round(nz / layers[0].z) + ' מתוך ' + layers.length + ' · תנועה ' + i.toLocaleString('en') + ' מתוך ' + NP.toLocaleString('en')"),
+    ("' · <span style=\"white-space:nowrap\">layer ' + Math.round(nz / layers[0].z) + ' of ' + layers.length + '</span> · <span style=\"white-space:nowrap\">move ' + i.toLocaleString('en') + ' of ' + NP.toLocaleString('en') + '</span>'",
+     "' · <span style=\"white-space:nowrap\">שכבה ' + Math.round(nz / layers[0].z) + ' מתוך ' + layers.length + '</span> · <span style=\"white-space:nowrap\">תנועה ' + i.toLocaleString('en') + ' מתוך ' + NP.toLocaleString('en') + '</span>'"),
     ("'<b>Printed</b> · ' + layers.length + ' layers, ' + NP.toLocaleString('en') + (MOBILE ? ' moves' : ' moves, ' + NS.toLocaleString('en') + ' of them laying plastic')",
      "'<b>הודפס</b> · ' + layers.length + ' שכבות, ' + NP.toLocaleString('en') + (MOBILE ? ' תנועות' : ' תנועות, ' + NS.toLocaleString('en') + ' מהן מניחות פלסטיק')"),
     ("'<b>Ready</b> · move the mouse across to print'", "'<b>מוכן</b> · הזיזו את העכבר לרוחב כדי להדפיס'"),
@@ -397,7 +397,7 @@ SCRIPT = [
      "((T.PUSH ? t - Math.max(RA.pushed || 0, TA.pushed || 0) < 500 : RA.on || TA.on) ? 'היגוי' : 'צפייה') + ' · צד \\u2066' + roll.toFixed(0) + '°\\u2069 · קדימה \\u2066' + tip.toFixed(0) + '°\\u2069' + (gyro ? ' · ג׳ירוסקופ' : '')"),
     ("'No tilt sensors: it prints by itself.'", "'אין כאן חיישני הטיה: ההדפסה ממשיכה לבד.'"),
     ("'Tilt is off until you allow it.'", "'ההטיה כבויה עד שתאשרו אותה.'"),
-    ("'Tap the print to steer it by tilting.'", "'הקישו על ההדפסה כדי לנווט אותה בהטיה.'"),
+    ("'Tap the print to steer it by tilting.'", "'הקישו על ההדפסה כדי לנווט אותה בהטיה.'"),
     ("'Tilt was refused, so the print carries on by itself. To allow it, close this tab, open the page again, and tap Allow.'",
      "'ההטיה נדחתה, אז ההדפסה ממשיכה לבד. כדי לאשר אותה, סגרו את הלשונית, פתחו את הדף מחדש, ואשרו.'"),
     ("'Tilt could not be switched on ('", "'לא הצלחתי להפעיל את ההטיה ('"),

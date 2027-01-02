@@ -563,7 +563,7 @@ JS = r"""
     g1.clearRect(0, 0, W, H);
     if (q > 0 && q < NP - 1) {
       nozzle(P(nx, ny, nz), QE[i] === 1);   /* the hot tip shows while it extrudes */
-      ro.innerHTML = (QE[i] ? '<b class="on">G1</b>' : '<b>G0</b>') + ' · layer ' + Math.round(nz / layers[0].z) + ' of ' + layers.length + ' · move ' + i.toLocaleString('en') + ' of ' + NP.toLocaleString('en');
+      ro.innerHTML = (QE[i] ? '<b class="on">G1</b>' : '<b>G0</b>') + ' · <span style="white-space:nowrap">layer ' + Math.round(nz / layers[0].z) + ' of ' + layers.length + '</span> · <span style="white-space:nowrap">move ' + i.toLocaleString('en') + ' of ' + NP.toLocaleString('en') + '</span>';   /* each item in one piece: the line breaks only at the dots */
     } else ro.innerHTML = q ? '<b>Printed</b> · ' + layers.length + ' layers, ' + NP.toLocaleString('en') + (MOBILE ? ' moves' : ' moves, ' + NS.toLocaleString('en') + ' of them laying plastic') : '<b>Ready</b> · move the mouse across to print';
   }
   const go = () => show(at * (NP - 1));
@@ -1140,7 +1140,7 @@ if (document.querySelector('.stage').dataset.mobile === '1' || matchMedia('(max-
     /* a word for iPhone users: why the page asks, and a button that asks. A tap on the machine asks too */
     const allow = document.querySelector('.tiltask');
     const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   /* the note names the iPhone, so only iPhones and iPads see it */
-    setTimeout(() => { if (!got) { out.textContent = IOS ? 'Tilt is off until you allow it.' : 'Tap the print to steer it by tilting.'; if (allow && IOS) allow.hidden = false; } }, 400);
+    setTimeout(() => { if (!got) { out.textContent = IOS ? 'Tilt is off until you allow it.' : 'Tap the print to steer it by tilting.'; if (allow && IOS) allow.hidden = false; } }, 400);
     if (allow) allow.addEventListener('click', (e) => { e.stopPropagation(); allow.hidden = true; ask(); });
     let asking = false;
     const ask = () => {

@@ -404,7 +404,7 @@ img.wait { background: repeating-linear-gradient(45deg, rgba(38,36,34,.07) 0 1.5
   /* and a page's heading and the paragraph under it come down two points (Yarden, 20 December 2026); the gallery cards keep their size */
   .page-head h1 { font-size: 30px; }
   .page-head .prose p:first-child { font-size: 20px; }
-  .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* minmax(0): a long word in a title must not widen the page */
+  .wrap .cards, .wrap .cards.three { grid-template-columns: minmax(0, 1fr); }   /* one card per row on phones (2 January 2027: two across left lone words in the captions); minmax(0): a long word in a title must not widen the page */
   .filters.drops { position: relative; z-index: 5; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
   .filters.drops > [role=group] { display: contents; }
   .filters.drops > [role=group] .label { order: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 40px; margin: 0; padding: 0 10px; align-self: stretch; border: 1px solid var(--ink); background: #ffffff; color: var(--ink); font: 500 12px/1.2 var(--mono); cursor: pointer; text-align: start; }
