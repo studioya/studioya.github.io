@@ -23,6 +23,10 @@ is temporary: after the session sat idle from 26 to 28 December the machine was 
 GitHub came back. Nothing was moved elsewhere: a search of the new machine, the studio's GitHub code and Google Drive found
 no copies (Drive has the vase toolpath exports from the reel work, under names like `s-vase vessel ... sim 1.4 ...json`).
 
+Archived (2 January 2027) in the private repository github.com/studioya/yardenamir-site-archive: a catalog of where
+every part of the site lives and how to get it back (its README), the build scripts recovered from the session's log, the
+review store, the muddler recordings and videos, and the bowl toolpath files.
+
 Still here: every built page, all the pictures (`img/`), the PDFs, and the `_tools/` scripts. Until the inputs are
 gathered again, small fixes go into both the `_tools/` source and the built pages by hand. From now on, anything the build
 needs is kept in the repo.
