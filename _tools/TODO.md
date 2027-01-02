@@ -14,11 +14,18 @@ notes where the statement on teaching and the list of workshops should be. It is
 - To bring it back: set `TEACHING = True` in `_tools/site2_build.py` and rebuild. The menu, the homepage door, and the
   page come back together.
 
-## Site build inputs (noted 29 December 2026)
+## Site build inputs (noted 29 December 2026, updated 2 January 2027)
 
-The scripts that rebuild the site from its sources (`build_v3.sh`, `build_he.sh`, `rebuild.sh`) and their inputs (the old
-site's pictures in `site_img1600`, the portfolio crops and full pictures, the review page's Hebrew store, the muddler toolpaths
-`cura_nosupport.json` and `vase.json`) lived in a working folder outside the repo and were lost when the working machine was
-replaced. The built pages and the `_tools/` scripts are all here. Until the inputs are gathered again, small fixes go into both
-the `_tools/` source and the built pages by hand (as the 28 December muddler fix did). `rebuild.sh` also lent the Digital Tools
-step the research page's frame and moved its menu link after Research: see the notes in `_tools/site2_build.py`.
+What happened: the build scripts (`build_v3.sh`, `build_he.sh`, `rebuild.sh`) and their inputs (the old site's text and
+picture lists from Cargo, `site_content.json` and `site_media.json`; the review page's Hebrew store; the muddler toolpaths)
+were kept in the working session's scratch folder, not in this repo. That folder lives on the session's cloud machine, which
+is temporary: after the session sat idle from 26 to 28 December the machine was replaced, and only what had been pushed to
+GitHub came back. Nothing was moved elsewhere: a search of the new machine, the studio's GitHub code and Google Drive found
+no copies (Drive has the vase toolpath exports from the reel work, under names like `s-vase vessel ... sim 1.4 ...json`).
+
+Still here: every built page, all the pictures (`img/`), the PDFs, and the `_tools/` scripts. Until the inputs are
+gathered again, small fixes go into both the `_tools/` source and the built pages by hand. From now on, anything the build
+needs is kept in the repo.
+
+The Digital Tools step no longer needs a workaround: since 2 January 2027 (PR 7) `site2_tools.py` takes its frame from the
+research page and places its menu link after Research and Documents.
