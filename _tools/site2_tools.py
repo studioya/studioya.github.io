@@ -2,7 +2,7 @@
 """Website 2.0: the Digital Tools section, /tools/, where Yarden's scripts run in the browser.
 
 It works on the repo itself, after site2_deploy.py: the page shell (head, styles, header, footer, scripts) is taken
-from the repo's own Documents page, so the tools pages always wear the site's current skin, and the Digital Tools
+from the repo's own Research page, so the tools pages always wear the site's current skin, and the Digital Tools
 link is added to the main nav of every English page that does not have it yet. Running it twice changes nothing.
 
 TOOLS below is the list. A tool with a `page` gets "Open the tool"; one without is shown as being built.
@@ -19,8 +19,8 @@ Usage: site2_tools.py <studioya.github.io checkout> [--engine <the U1 viewer's i
 import html, os, re, sys
 
 REPO = sys.argv[1]
-NAV_AFTER = '<a href="/teaching/">Teaching</a>'            # the link goes after Teaching (also when Teaching is the current page)
-NAV_AFTER_CUR = '<a href="/teaching/" aria-current="page">Teaching</a>'
+NAV_AFTER = '<a href="/research/">Research and Documents</a>'            # the link goes after Research (also when Research is the current page)
+NAV_AFTER_CUR = '<a href="/research/" aria-current="page">Research and Documents</a>'
 LINK = '<a href="/tools/">Digital Tools</a>'
 LINK_CUR = '<a href="/tools/" aria-current="page">Digital Tools</a>'
 SKIP = {'he', '_tools', '.git', 'cv', 'lasers-ceramics', 'parametric-objects', 'aumbry-2.0', 'pdf', 'img'}   # Hebrew review site, and pages with their own header
@@ -349,13 +349,24 @@ def laser():
 
 
 
-def shell(title, desc, body, head='', script=''):
-    h = open(os.path.join(REPO, 'documents', 'index.html'), encoding='utf-8').read()
+def frame():
+    """the Research page, whose frame the tools pages wear; stops the run if it has become a redirect or its menu link was renamed"""
+    h = open(os.path.join(REPO, 'research', 'index.html'), encoding='utf-8').read()
+    if '<main>' not in h or (NAV_AFTER not in h and NAV_AFTER_CUR not in h):
+        sys.exit('site2_tools.py: research/index.html has no <main>, or no "Research and Documents" link in its menu. Nothing was written.')
+    return h
+
+
+def shell(path, title, desc, body, head='', script=''):
+    """the Research page's frame around a tools page; path is the page's own address, such as /tools/muddler/"""
+    h = frame()
     h = re.sub(r'<title>.*?</title>', lambda m: '<title>%s</title>' % html.escape(title), h, count=1)
     h = re.sub(r'<meta name="description" content="[^"]*">', lambda m: '<meta name="description" content="%s">' % html.escape(desc), h, count=1)
-    h = h.replace('<a href="/documents/" aria-current="page">Documents</a>', '<a href="/documents/">Documents</a>')
+    h = h.replace(NAV_AFTER_CUR, NAV_AFTER)                            # the Research page marks itself as the current one
     h = h.replace(LINK_CUR, LINK).replace(LINK, '')                      # then put the link back as the current page
     h = h.replace(NAV_AFTER, NAV_AFTER + LINK_CUR, 1)
+    he = '/he' + path if os.path.exists(os.path.join(REPO, 'he', path.strip('/'), 'index.html')) else '/he/tools/'
+    h = re.sub(r'(<a class="lang" href=")[^"]*"', lambda m: m.group(1) + he + '"', h)   # the language button opens this page in Hebrew, not Research
     h = re.sub(r'<main>[\s\S]*?</main>', lambda m: '<main>\n%s\n</main>' % body, h, count=1)
     h = h.replace('</style>', CSS + '</style>' + head, 1)
     return h.replace('</body>', script + '</body>', 1)
@@ -378,10 +389,11 @@ def add_nav():
 
 
 if __name__ == '__main__':
+    frame()                                                              # checked before anything is written
     n = add_nav()                                                        # first, so the shell below already carries the link
     os.makedirs(os.path.join(REPO, 'tools'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'index.html'), 'w', encoding='utf-8').write(
-        shell('Digital Tools — Yarden Amir', 'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.', index(),
+        shell('/tools/', 'Digital Tools — Yarden Amir', 'Yarden Amir’s scripts, rebuilt to run in the browser: the G-code muddler, the two Handmade Encoders, and laser calibration coupons.', index(),
               FEEDBACK_CSS, FEEDBACK_JS))
     if '--engine' in sys.argv:                                           # the muddler's engine, as the U1 viewer has it now
         v = open(sys.argv[sys.argv.index('--engine') + 1], encoding='utf-8').read()
@@ -391,23 +403,23 @@ if __name__ == '__main__':
             '   Do not edit it here: copy it again with _tools/site2_tools.py <repo> --engine <the viewer\'s index.html>. */\n' + src + '\n')
     os.makedirs(os.path.join(REPO, 'tools', 'muddler'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'muddler', 'index.html'), 'w', encoding='utf-8').write(
-        shell('G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
+        shell('/tools/muddler/', 'G-code muddler — Digital Tools — Yarden Amir', 'Muddle a sliced 3D print in the browser: shift its coordinates and jitter their order, then save the G-code.',
               muddler(), '\n<link rel="stylesheet" href="bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
               '<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script src="bench.js?v=33"></script>\n'))
     os.makedirs(os.path.join(REPO, 'tools', 'weaving-encoder'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'weaving-encoder', 'index.html'), 'w', encoding='utf-8').write(
-        shell('Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
+        shell('/tools/weaving-encoder/', 'Handmade Encoder: weave — Digital Tools — Yarden Amir', 'Weave a message of your own into a plain weave, in the browser, and save it as an STL or a weaving draft.',
               weaver(), '\n<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;display=swap" rel="stylesheet">'
               '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=32">\n<link rel="stylesheet" href="weave.css?v=18">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
               '<script src="weave-engine.js?v=9"></script>\n<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script src="weave.js?v=24"></script>\n'))
     os.makedirs(os.path.join(REPO, 'tools', 'dovetail-encoder'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'dovetail-encoder', 'index.html'), 'w', encoding='utf-8').write(
-        shell('Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
+        shell('/tools/dovetail-encoder/', 'Handmade Encoder: dovetail — Digital Tools — Yarden Amir', 'Cut a message of your own into a dovetail joint, in the browser, and save the two halves as STLs to 3D print.',
               dovetailer(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=32">\n<link rel="stylesheet" href="dove.css?v=11">\n<link rel="stylesheet" href="/tools/share.css?v=3">' + FEEDBACK_CSS,
               '<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script type="module" src="dove.js?v=19"></script>\n'))
     os.makedirs(os.path.join(REPO, 'tools', 'laser-calibration'), exist_ok=True)
     open(os.path.join(REPO, 'tools', 'laser-calibration', 'index.html'), 'w', encoding='utf-8').write(
-        shell('Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
+        shell('/tools/laser-calibration/', 'Laser calibration — Digital Tools — Yarden Amir', 'Make laser cutter test coupons in the browser: power and speed grids per material, kerf and fit, scan offset, as RDWorks, Ruida, LightBurn, SVG, or DXF.',
               laser(), '\n<link rel="stylesheet" href="/tools/muddler/bench.css?v=32">\n<link rel="stylesheet" href="/tools/share.css?v=3">\n<link rel="stylesheet" href="laser.css?v=5">' + FEEDBACK_CSS,
               '<script src="laser-engine.js?v=7"></script>\n<script src="/tools/share.js?v=3"></script>\n' + FEEDBACK_JS + '<script src="laser.js?v=8"></script>\n'))
     print('tools/index.html written; Digital Tools added to the nav of', n, 'pages')
