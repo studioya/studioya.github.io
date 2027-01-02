@@ -157,7 +157,9 @@ HE = {
     'Two Lack tables': 'שני שולחנות Lack',
     '(a statement on crafting videos)': '(אמירה על סרטוני מלאכה)',
     'Haggadah pot holders': 'תחתיות לסירים בהשראת ההגדה',
-    'Creative research': 'מחקר יצירתי',
+    'Creative research': 'מחקר יוצר',   # Yarden's name for it (2 January 2027)
+    '(3D printing, clay tablet, parametric design, CNC milling from a bitmap height map)':
+        '(הדפסת תלת־ממד, לוח חימר, עיצוב פרמטרי, כרסום CNC ממפת גבהים של תמונה)',
     '(laser-cut parts, string, 3D prints, pine, laser cutting, parametric design, 3D printing, CNC milling)':
         '(חלקים בחיתוך לייזר וחוט, הדפסות תלת־ממד, ואורן; עיצוב פרמטרי, חיתוך בלייזר, הדפסת תלת־ממד, וכרסום CNC)',
     'Cave painting to CNC': 'מציור מערות ל־CNC',
@@ -289,7 +291,7 @@ HE = {
         'עבודת המחקר שלי בתואר השני עוסקת בשאלות של מלאכה ושל הערכה, ובמיוחד בהבדלים הנתפסים בין מלאכה דיגיטלית למלאכה מסורתית. הנושא הזה קרוב מאוד לליבי, ואני מאמין שחשוב לדון בו לאור המהפכה הדיגיטלית שמשפיעה על התעשייה שלנו ועל החברה שלנו.',
     '01 The method': '01 השיטה',
     'The method was creative research: testing different connections between materials and digital techniques. That testing led me to laser glazing, a way to selectively glaze ceramic material with a laser engraving machine, and it became my MDes thesis. Structuring a new type of craft gave me insight into digital craftsmanship and its relation to more traditional crafts. Some of those tests are on the':
-        'השיטה הייתה מחקר יצירתי: בדיקה של חיבורים שונים בין חומרים לטכניקות דיגיטליות. הבדיקות האלה הובילו אותי לזיגוג בלייזר, שיטה לזיגוג נקודתי של חימר במכונת חריטה בלייזר, והיא הפכה לעבודת המחקר שלי בתואר השני. הבנייה של סוג מלאכה חדש נתנה לי תובנות על מלאכה דיגיטלית ועל הקשר שלה למלאכות מסורתיות יותר. חלק מהבדיקות האלה מופיעות בעמוד',
+        'השיטה הייתה מחקר יוצר: בדיקה של חיבורים שונים בין חומרים לטכניקות דיגיטליות. הבדיקות האלה הובילו אותי לזיגוג בלייזר, שיטה לזיגוג נקודתי של חימר במכונת חריטה בלייזר, והיא הפכה לעבודת המחקר שלי בתואר השני. הבנייה של סוג מלאכה חדש נתנה לי תובנות על מלאכה דיגיטלית ועל הקשר שלה למלאכות מסורתיות יותר. חלק מהבדיקות האלה מופיעות בעמוד',
     'page.': '.',
     '02 The work': '02 העבודה',
     'What came out of it': 'מה יצא מזה',

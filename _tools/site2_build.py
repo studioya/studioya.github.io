@@ -929,7 +929,8 @@ for _k, _d in REVIEW.items():   # the review page's client, collaborators, recog
                    **{'with': (_d.get('collaborators') or '').strip()})
     PAGE_CREDITS[_k] = (_d.get('photography') or '').strip()
 # card captions that say what a piece is rather than what it is made of
-CAPTIONS = {'two-lack-tables': '(a statement on crafting videos)'}
+CAPTIONS = {'two-lack-tables': '(a statement on crafting videos)',
+            'creative-research': '(3D printing, clay tablet, parametric design, CNC milling from a bitmap height map)'}   # its studies' materials and methods, each named once (2 January 2027: 3D prints and 3D printing said the same)
 # card pictures shown whole rather than cropped to the frame, on a ground matching the photo's own
 WHOLE = {'porcelain-dishes': '#fff', 'two-lack-tables': '#000', 'cave-painting-to-cnc': '#000'}
 # where a card's crop sits in its picture, when not the middle
